@@ -1,0 +1,333 @@
+--!native
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Types = require("@Types")
+local Entity = require("./Entity")
+local PlayerRecord = require("./PlayerRecord")
+local SnapshotBuffer = require("./SnapshotBuffer")
+local TableUtilities = require("@Utilities/TableUtilities")
+
+local SimulationEvent = ReplicatedStorage:WaitForChild("SimulationEvent") :: UnreliableRemoteEvent
+
+type Buffer = Types.Buffer
+type Entity = Types.Entity
+type PlayerRecord = PlayerRecord.PlayerRecord
+type SnapshotBuffer = SnapshotBuffer.SnapshotBuffer
+
+type SendQueue = {
+	BufferQueue: { buffer },
+	CurrentBuffer: Buffer,
+	CurrentDataSizeBytes: number,
+	WriteMetadata: (b: Buffer) -> ()?,
+}
+
+local UNRELIABLE_BUFFER_MAXIMUM_SIZE = 950 -- Unreliable packets have 1000 byte size limit
+local ENTITY_BUFFER_CACHE_MAXIMUM_TICK_LIFETIME = 60 -- In ticks
+
+local entityBufferCache: {
+	[number]: { -- Entity ID
+		[number]: { -- Server tick
+			Full: buffer?, -- The full snapshot
+			[number]: buffer, -- Delta snapshots (keys are comparison ticks)
+		},
+	},
+} =
+	{}
+
+local playerSendQueues: { [Player]: SendQueue } = {}
+
+local function setWriteMetadataFunction(self: SendQueue, fn: (b: Buffer) -> ()): ()
+	self.WriteMetadata = fn
+
+	if self.CurrentBuffer.Cursor == 2 then -- No metadata written, so write it now
+		fn(self.CurrentBuffer)
+	else -- Overwrite previous header (if there's already data written, well, we're fucked)
+		self.CurrentBuffer.Cursor = 2
+		fn(self.CurrentBuffer)
+	end
+end
+
+local function queueNewBuffer(self: SendQueue): ()
+	local newBuffer = buffer.create(UNRELIABLE_BUFFER_MAXIMUM_SIZE)
+	buffer.writeu8(newBuffer, 0, #self.BufferQueue + 1)
+	buffer.writeu8(newBuffer, 1, #self.BufferQueue + 1)
+
+	self.CurrentBuffer.Buffer = newBuffer
+	self.CurrentBuffer.Cursor = 2
+
+	if self.WriteMetadata then
+		self.WriteMetadata(self.CurrentBuffer)
+	end
+end
+
+local function queueCurrentBuffer(self: SendQueue): ()
+	if self.CurrentDataSizeBytes == 0 then
+		return
+	end
+
+	local currentBuffer, currentOffset = self.CurrentBuffer.Buffer, self.CurrentBuffer.Cursor
+
+	local resizedBuffer = buffer.create(currentOffset)
+	buffer.copy(resizedBuffer, 0, currentBuffer, 0, currentOffset)
+	table.insert(self.BufferQueue, resizedBuffer)
+
+	-- Update header IDs
+	for i, buf in self.BufferQueue do
+		buffer.writeu8(buf, 1, #self.BufferQueue)
+	end
+
+	self.CurrentDataSizeBytes = 0
+	queueNewBuffer(self)
+end
+
+local function copyBuffer(self: SendQueue, source: buffer, sourceOffset: number?, sourceLength: number?): ()
+	local size = buffer.len(source)
+
+	if self.CurrentBuffer.Cursor + size > UNRELIABLE_BUFFER_MAXIMUM_SIZE then
+		queueCurrentBuffer(self)
+	end
+
+	self.CurrentDataSizeBytes += size
+
+	buffer.copy(self.CurrentBuffer.Buffer, self.CurrentBuffer.Cursor, source, sourceOffset, sourceLength)
+
+	self.CurrentBuffer.Cursor += size
+end
+
+local function clear(self: SendQueue): ()
+	table.clear(self.BufferQueue)
+
+	self.CurrentDataSizeBytes = 0
+
+	queueNewBuffer(self)
+end
+
+-- This is dumb
+local function newSendQueue(): SendQueue
+	local self = {
+		BufferQueue = {},
+
+		CurrentBuffer = {
+			Buffer = buffer.create(0),
+			Cursor = 0,
+		},
+
+		CurrentDataSizeBytes = 0,
+
+		WriteMetadata = nil,
+	} :: SendQueue
+
+	queueNewBuffer(self)
+
+	return self
+end
+
+local function getCachedEntityBuffer(entityId: number, serverTick: number, comparisonTick: number?): buffer?
+	local entityBuffers = entityBufferCache[entityId]
+	if not entityBuffers then
+		return nil
+	end
+
+	local buffersAtTick = entityBuffers[serverTick]
+	if not buffersAtTick then
+		return nil
+	end
+
+	if not comparisonTick then
+		return buffersAtTick.Full
+	end
+
+	return buffersAtTick[comparisonTick]
+end
+
+local function cacheEntityBuffer(
+	entityId: number,
+	serverTick: number,
+	entityBuffer: buffer,
+	comparisonTick: number?
+): ()
+	local entityBuffers = entityBufferCache[entityId]
+	if not entityBuffers then -- Register new entity
+		entityBuffers = {}
+		entityBufferCache[entityId] = entityBuffers
+	end
+
+	local buffersAtTick = entityBuffers[serverTick]
+	if not buffersAtTick then -- Create buffer table under this tick
+		buffersAtTick = {} :: any -- RETARDED
+		entityBuffers[serverTick] = buffersAtTick
+	end
+
+	if not comparisonTick then -- Save full snapshot under Full key
+		buffersAtTick.Full = entityBuffer
+	else -- Save delta snapshot
+		buffersAtTick[comparisonTick] = entityBuffer
+	end
+
+	-- Invalidate old saved ticks
+	for pastTick in entityBuffers do
+		if serverTick - pastTick > ENTITY_BUFFER_CACHE_MAXIMUM_TICK_LIFETIME then
+			entityBuffers[pastTick] = nil
+		end
+	end
+end
+
+local function getFullSnapshotMetadataWriter(serverTick: number): (b: Buffer) -> ()
+	local serverTime = workspace:GetServerTimeNow()
+
+	return function(b: Buffer)
+		local buf, cursor = b.Buffer, b.Cursor
+
+		buffer.writeu8(buf, cursor, 1)
+		cursor += 1
+
+		buffer.writef64(buf, cursor, serverTime)
+		cursor += 8
+
+		buffer.writeu32(buf, cursor, serverTick)
+		cursor += 4
+
+		b.Cursor = cursor
+	end
+end
+
+local function serializeFullSnapshot(player: Player, serverTick: number, entities: { Entity }): ()
+	local sendQueue = playerSendQueues[player]
+
+	setWriteMetadataFunction(sendQueue, getFullSnapshotMetadataWriter(serverTick))
+
+	for entityId, entity in entities do
+		local cachedBuffer = getCachedEntityBuffer(entityId, serverTick)
+
+		if cachedBuffer then
+			copyBuffer(sendQueue, cachedBuffer)
+		else
+			local entityBuffer = Entity.SerializeFull(entity)
+			if not entityBuffer then
+				continue
+			end
+
+			cacheEntityBuffer(entityId, serverTick, entityBuffer)
+			copyBuffer(sendQueue, entityBuffer)
+		end
+	end
+
+	queueCurrentBuffer(sendQueue)
+end
+
+local function getDeltaSnapshotMetadataWriter(serverTick: number, comparisonTick: number): (b: Buffer) -> ()
+	local serverTime = workspace:GetServerTimeNow()
+
+	return function(b: Buffer)
+		local buf, cursor = b.Buffer, b.Cursor
+
+		buffer.writeu8(buf, cursor, 0)
+		cursor += 1
+
+		buffer.writef64(buf, cursor, serverTime)
+		cursor += 8
+
+		buffer.writeu32(buf, cursor, serverTick)
+		cursor += 4
+
+		buffer.writeu32(buf, cursor, comparisonTick)
+		cursor += 4
+
+		b.Cursor = cursor
+	end
+end
+
+local function serializeDeltaSnapshot(
+	player: Player,
+	serverTick: number,
+	comparisonTick: number,
+	entities: { Entity },
+	comparisonEntities: { Entity }
+): ()
+	local sendQueue = playerSendQueues[player]
+
+	setWriteMetadataFunction(sendQueue, getDeltaSnapshotMetadataWriter(serverTick, comparisonTick))
+
+	for entityId, entity in entities do
+		local cachedBuffer = getCachedEntityBuffer(entityId, serverTick, comparisonTick)
+
+		if cachedBuffer then
+			copyBuffer(sendQueue, cachedBuffer)
+		else
+			local deltas = TableUtilities.GenerateDeltas(comparisonEntities[entityId], entity)
+
+			local entityBuffer = Entity.SerializeDelta(entity, deltas)
+			if not entityBuffer then
+				continue
+			end
+
+			cacheEntityBuffer(entityId, serverTick, entityBuffer, comparisonTick)
+			copyBuffer(sendQueue, entityBuffer)
+		end
+	end
+
+	-- Now serialize deletions
+	for id, pastEntity in comparisonEntities do
+		if not entities[id] then
+			local deletionBuffer = Entity.SerializeDelta(pastEntity, nil)
+			if not deletionBuffer then
+				continue
+			end
+
+			cacheEntityBuffer(id, serverTick, deletionBuffer, comparisonTick)
+			copyBuffer(sendQueue, deletionBuffer)
+		end
+	end
+
+	queueCurrentBuffer(sendQueue)
+end
+
+local NetworkSend = {}
+
+function NetworkSend.PlayerAdded(player: Player): ()
+	playerSendQueues[player] = newSendQueue()
+end
+
+function NetworkSend.PlayerRemoving(player: Player): ()
+	playerSendQueues[player] = nil
+end
+
+function NetworkSend.Generate(
+	playerRecords: { [Player]: PlayerRecord },
+	snapshotBuffer: SnapshotBuffer,
+	serverTick: number,
+	currentTime: number
+): ()
+	local currentSnapshot = snapshotBuffer:FromTick(serverTick)
+	local currentEntities = currentSnapshot.State
+
+	for player, playerRecord in playerRecords do
+		local shouldSendUpdate = playerRecord:ShouldSendUpdateToClient(currentTime)
+		if not shouldSendUpdate then
+			continue
+		end
+
+		local comparisonTick = playerRecord.LastAcknowledgedUpdateTick
+		local comparisonSnapshot = snapshotBuffer:FromTick(comparisonTick)
+
+		if not comparisonSnapshot then
+			serializeFullSnapshot(player, serverTick, currentEntities)
+			playerRecord.LastAcknowledgedUpdateTick = 0
+			continue
+		end
+
+		serializeDeltaSnapshot(player, serverTick, comparisonTick, currentEntities, comparisonSnapshot.State)
+	end
+end
+
+function NetworkSend.Dispatch(): ()
+	for player, sendQueue in playerSendQueues do
+		for i, buf in sendQueue.BufferQueue do
+			SimulationEvent:FireClient(player, buf)
+		end
+
+		clear(sendQueue)
+	end
+end
+
+return NetworkSend

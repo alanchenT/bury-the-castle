@@ -1,0 +1,11 @@
+# Project place file
+# /bury-the-castle.rbxlx
+
+# Roblox Studio lock files
+/*.rbxlx.lock
+/*.rbxl.lock
+
+# Darklua processed
+/build
+
+sourcemap.json

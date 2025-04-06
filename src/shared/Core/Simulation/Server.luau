@@ -1,0 +1,119 @@
+--!native
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Types = require("@Types")
+local Globals = require("@Shared/Globals")
+local SnapshotBuffer = require("./SnapshotBuffer")
+local Shared = require("./Shared")
+local PlayerRecord = require("./PlayerRecord")
+local NetworkSend = require("./NetworkSend")
+
+local CommandEvent = ReplicatedStorage:WaitForChild("CommandEvent") :: UnreliableRemoteEvent
+
+type Entity = Types.Entity
+type PlayerRecord = PlayerRecord.PlayerRecord
+
+local networkedEntityTable = {}
+local networkedEntityIds = Shared.IdAllocator(Globals.MAX_NETWORKED_ENTITIES)
+local networkedEntitySnapshotBuffer = SnapshotBuffer.new()
+
+local localEntityTable = {}
+local localEntityIds = Shared.IdAllocator(Globals.MAX_LOCAL_ENTITIES)
+
+local playerRecords: { [Player]: PlayerRecord } = {}
+
+local Server = {
+	CurrentTick = 0,
+	NextTickTime = workspace:GetServerTimeNow(),
+
+	NetworkedEntities = networkedEntityTable,
+	LocalEntities = localEntityTable,
+}
+
+local function scheduleNextTickTime(currentTime: number)
+	local ticksAhead = math.floor((currentTime - Server.NextTickTime) / Globals.DELTA_TIME) + 1
+	Server.NextTickTime += ticksAhead * Globals.DELTA_TIME
+
+	if ticksAhead > 5 then
+		warn(`Server lag: {ticksAhead - 1}`)
+	end
+
+	Server.CurrentTick += ticksAhead
+end
+
+CommandEvent.OnServerEvent:Connect(function(player: Player, commandBuffer: buffer)
+	playerRecords[player]:ReceiveCommandBuffer(commandBuffer)
+end)
+
+RunService.PostSimulation:Connect(function(deltaTime: number)
+	local currentTime = workspace:GetServerTimeNow()
+	if currentTime < Server.NextTickTime then
+		return
+	end
+
+	scheduleNextTickTime(currentTime)
+
+	local oldestSnapshot = networkedEntitySnapshotBuffer:Oldest()
+	if oldestSnapshot then
+		for player, playerRecord in playerRecords do
+			playerRecord:ProcessCommands(oldestSnapshot.Tick, Server.CurrentTick)
+		end
+	end
+
+	Shared.Update(networkedEntityTable)
+	Shared.Update(localEntityTable)
+
+	local currentSnapshot = Shared.GenerateSnapshot(networkedEntityTable, Server.CurrentTick)
+	networkedEntitySnapshotBuffer:Insert(currentSnapshot)
+
+	networkedEntitySnapshotBuffer:RemoveExpired()
+
+	NetworkSend.Generate(playerRecords, networkedEntitySnapshotBuffer, Server.CurrentTick, currentTime)
+	NetworkSend.Dispatch()
+
+	Shared.PostUpdate(networkedEntityTable)
+	Shared.PostUpdate(localEntityTable)
+end)
+
+Players.PlayerAdded:Connect(function(player: Player)
+	playerRecords[player] = PlayerRecord.new(player)
+	NetworkSend.PlayerAdded(player)
+end)
+
+Players.PlayerRemoving:Connect(function(player: Player)
+	playerRecords[player] = nil
+	NetworkSend.PlayerRemoving(player)
+end)
+
+function Server.Insert(entity: Entity): ()
+	local isLocal = entity.IsLocal
+
+	if isLocal then
+		local id = localEntityIds.Allocate()
+		entity.Id = id
+		localEntityTable[id] = entity
+	else
+		local id = networkedEntityIds.Allocate()
+		entity.Id = id
+		networkedEntityTable[id] = entity
+	end
+end
+
+function Server.Remove(entity: Entity): ()
+	local id = entity.Id
+
+	if entity.Local then
+		localEntityIds.Release(id)
+		localEntityTable[id] = nil
+	else
+		networkedEntityIds.Release(id)
+		networkedEntityTable[id] = nil
+	end
+
+	entity:Destroy()
+end
+
+return Server

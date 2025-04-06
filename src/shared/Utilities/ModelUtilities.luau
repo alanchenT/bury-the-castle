@@ -1,0 +1,81 @@
+local LOCK_TRANSPARENCY_NAME = "LockTransparency"
+
+local ModelUtilities = {}
+
+function ModelUtilities.SetTransparency(model: Model, transparency: number, excludeList: { string }?): ()
+	for i, descendant in model:GetDescendants() do
+		if not descendant:IsA("BasePart") then
+			continue
+		end
+
+		descendant.Transparency = transparency
+	end
+end
+
+function ModelUtilities.SetCollisionGroup(model: Model, collisionGroup: string): ()
+	for i, descendant in model:GetDescendants() do
+		if not descendant:IsA("BasePart") then
+			continue
+		end
+
+		descendant.CollisionGroup = collisionGroup
+	end
+end
+
+function ModelUtilities.SetInteractive(model: Model, state: boolean): ()
+	for i, descendant in model:GetDescendants() do
+		if not descendant:IsA("BasePart") then
+			continue
+		end
+
+		descendant.CanCollide = state
+		descendant.CanTouch = state
+		descendant.CanQuery = state
+	end
+end
+
+function ModelUtilities.SetElasticity(model: Model, elasticity: number, weight: number?): ()
+	for i, part in model:GetChildren() do
+		if not part:IsA("BasePart") then
+			continue
+		end
+
+		if part.CanCollide == false then
+			continue
+		end
+
+		local current = part.CurrentPhysicalProperties
+
+		part.CustomPhysicalProperties = PhysicalProperties.new(
+			current.Density,
+			current.Friction,
+			elasticity,
+			current.FrictionWeight,
+			weight or current.ElasticityWeight
+		)
+	end
+end
+
+function ModelUtilities.GetTotalMass(model: Model): number
+	local mass = 0
+
+	for i, child in model:GetChildren() do
+		if not child:IsA("BasePart") then
+			continue
+		end
+
+		if child.Massless then
+			continue
+		end
+
+		if child.Anchored then
+			return math.huge
+		end
+
+		mass += child.AssemblyMass
+	end
+
+	return mass
+end
+
+return ModelUtilities
