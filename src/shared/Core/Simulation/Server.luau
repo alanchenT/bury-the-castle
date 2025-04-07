@@ -100,6 +100,10 @@ function Server.Insert(entity: Entity): ()
 		entity.Id = id
 		networkedEntityTable[id] = entity
 	end
+
+	if entity.Init then
+		entity:Init()
+	end
 end
 
 function Server.Remove(entity: Entity): ()

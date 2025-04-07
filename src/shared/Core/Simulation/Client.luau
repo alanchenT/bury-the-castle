@@ -8,18 +8,62 @@ local SnapshotBuffer = require("./SnapshotBuffer")
 local Shared = require("./Shared")
 local PlayerRecord = require("./PlayerRecord")
 local NetworkReceive = require("./NetworkReceive")
+local TableUtilities = require("@Utilities/TableUtilities")
 
 local SimulationEvent = ReplicatedStorage:WaitForChild("SimulationEvent") :: UnreliableRemoteEvent
 
 type Entity = Types.Entity
 
 -- Server only entities
-local networkedEntityTable = {}
+local networkedEntityTable = {} :: { Entity }
 local networkedEntitySnapshotBuffer = SnapshotBuffer.new()
 
 local localEntityTable = {}
 
 local localPlayerRecord = PlayerRecord.new(Players.LocalPlayer)
+
+local function clientUpdate(): ()
+	for entityId, entity in networkedEntityTable do
+		if entity.ClientUpdate then
+			entity:ClientUpdate()
+		end
+	end
+end
+
+local function updateEntity(old: any, new: any): ()
+	for key, value in new do
+		old[key] = value
+	end
+end
+
+local function updateNetworkedEntities(newEntities: { Entity }): ()
+	for entityId, entity in networkedEntityTable do
+		local newEntity = newEntities[entityId] :: Entity?
+
+		if not newEntity or (newEntity and newEntity.ClassName ~= entity.ClassName) then
+			entity:Destroy()
+			networkedEntityTable[entityId] = nil
+		end
+	end
+
+	for entityId, entity in newEntities do
+		local previousEntity = networkedEntityTable[entityId] :: Entity?
+
+		-- Make a copy to run our client-side functions on
+		if not previousEntity or (previousEntity and previousEntity.ClassName ~= entity.ClassName) then
+			local entityCopy = TableUtilities.DeepCopy(entity)
+			setmetatable(entityCopy, getmetatable(entity :: any))
+
+			if entityCopy.Init then
+				entityCopy:Init()
+			end
+
+			networkedEntityTable[entityId] = entityCopy
+		else -- Just copy over the fields
+			updateEntity(previousEntity, entity)
+		end
+	end
+end
 
 local Client = {
 	CurrentTick = 0,
@@ -43,10 +87,12 @@ SimulationEvent.OnClientEvent:Connect(function(b: buffer)
 		CreationTime = metadata.ServerTime,
 		Tick = metadata.ServerTick,
 		State = serverState,
-		ReceiveTime = workspace:GetServerTimeNow(),
+		-- ReceiveTime = workspace:GetServerTimeNow(),
 	}
 
 	networkedEntitySnapshotBuffer:Insert(serverSnapshot)
+
+	updateNetworkedEntities(serverState)
 end)
 
 RunService.PostSimulation:Connect(function(deltaTime: number)
@@ -84,6 +130,7 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 	localPlayerRecord:GenerateCommmand(Client.CurrentTick, latestSnapshot.Tick)
 
 	Shared.Update(localEntityTable)
+	clientUpdate()
 
 	networkedEntitySnapshotBuffer:RemoveExpired()
 

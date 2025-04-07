@@ -1,6 +1,8 @@
 local p = require("@Network/Protocol")
+local i = require("@Core/Simulation/Interpolator")
 
 type Protocol<T = any> = p.Protocol<T>
+type Interpolator = i.Interpolator
 
 export type Buffer = {
 	Buffer: buffer,
@@ -14,9 +16,14 @@ export type Entity<T = any> = {
 	IsLocal: boolean,
 
 	Protocol: Protocol<T>,
+	Interpolator: Interpolator,
 
-	Update: (self: T) -> (),
-	PostUpdate: (self: T) -> (),
+	Init: (self: T) -> ()?,
+
+	ClientUpdate: (self: T) -> ()?, -- Every frame
+
+	Update: (self: T) -> (), -- Before replication
+	PostUpdate: (self: T) -> (), -- Ater replication
 
 	Destroy: (self: T) -> (),
 }
@@ -28,6 +35,7 @@ export type EntityMetatable<T = any> = {
 	IsLocal: boolean,
 
 	Protocol: Protocol<T>,
+	Interpolator: Interpolator,
 
 	Update: (self: T) -> (),
 	PostUpdate: (self: T) -> (),

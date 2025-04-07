@@ -1,8 +1,6 @@
 --!native
 
-export type FieldDataType = "u8" | "u16"
-
-type PrimitiveDataType = "number" | "string" | "vector" | "array" | "map" | "cframe" | "nil" | "boolean" | "table"
+type DataType = "number" | "string" | "vector" | "array" | "map" | "cframe" | "nil" | "boolean" | "table"
 
 export type Buffer = {
 	Buffer: buffer,
@@ -10,7 +8,7 @@ export type Buffer = {
 }
 
 export type Field<T> = {
-	Type: PrimitiveDataType,
+	Type: DataType,
 
 	DefaultValue: T?,
 
@@ -488,6 +486,12 @@ function Protocol.table(tableFields: { [string]: Field<any> }, proxy: Proxy?, in
 				continue
 			end
 
+			-- Serialize default values
+			if field.DefaultValue and not table[fieldName] then
+				field.Serialize(b, field.DefaultValue)
+				continue
+			end
+
 			field.Serialize(b, table[fieldName])
 		end
 	end
@@ -554,8 +558,6 @@ function Protocol.table(tableFields: { [string]: Field<any> }, proxy: Proxy?, in
 		DeserializeDeltas = deserializeDeltas,
 	}
 end
-
-function Protocol.wrap<T>(field: Field<T>) end
 
 function Protocol.build<T>(field: T): Protocol<T>
 	local protocol: any = field

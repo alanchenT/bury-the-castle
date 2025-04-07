@@ -90,7 +90,11 @@ local function deserializeSnapshot(b: Buffer, metadata: SnapshotMetadata, snapsh
 			deserializedEntity = metatable.Protocol.Deserialize(b)
 			setmetatable(deserializedEntity, metatable)
 		else
-			if not comparisonSnapshot or isDeletion then
+			if not comparisonSnapshot then
+				continue
+			end
+
+			if isDeletion then
 				continue
 			end
 

@@ -8,14 +8,26 @@
 
     If 15th bit is true, 2 bytes will follow the metadata to encode the entity's class
     If the class is different, effectively the old entity under that ID was destroyed and replaced with a new one
-
-    1 byte: bit buffer length in bytes
-    Followed by bit buffer contents
-
-    Rest: byte buffer contents
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local IS_CLIENT = RunService:IsClient()
+local IS_SERVER = RunService:IsServer()
+
 local Types = require("@Types")
+
+local Models = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Models") :: Folder
+
+local EntityModels = Instance.new("Folder")
+EntityModels.Name = "EntityModels"
+
+if IS_SERVER then
+	EntityModels.Parent = workspace.CurrentCamera
+else
+	EntityModels.Parent = workspace
+end
 
 type Buffer = Types.Buffer
 type Entity = Types.Entity
@@ -31,7 +43,7 @@ local entityBuffer = {
 
 local classNameToId = {}
 local idToClassName = {}
-local classNameToMetatable = {}
+local classNameToMetatable = {} :: { [string]: EntityMetatable }
 
 local function generateId(className: string)
 	local n = 0
@@ -52,6 +64,9 @@ local Entity = {
 	ClassNameToId = classNameToId,
 	IdToClassName = idToClassName,
 	ClassNameToMetatable = classNameToMetatable,
+
+	ErrorModel = Models:WaitForChild("Error") :: Model,
+	EntityModelsFolder = EntityModels,
 }
 
 -- Used to fill in functions that are still required to satisfy the typechecker
@@ -60,17 +75,14 @@ function Entity.DUMMY_FUNCTION<T>(self: T): ()
 	return
 end
 
-function Entity.RegisterClass(metatable: EntityMetatable): ()
+-- This is dumb (metatables are v2's kryptonite)
+function Entity.RegisterClass(metatable: any): ()
 	local classId = generateId(metatable.ClassName)
 
 	idToClassName[classId] = metatable.ClassName
 	classNameToId[metatable.ClassName] = classId
 
 	classNameToMetatable[metatable.ClassName] = metatable
-end
-
-function Entity.Interpolate(past: Entity, target: Entity, alpha: number): Entity
-	return target
 end
 
 function Entity.SerializeFull(entity: Entity): buffer?

@@ -52,10 +52,10 @@ bufferTest.Cursor = 0
 print(format.Deserialize(bufferTest))
 ]]
 
+task.wait(3)
 local bomb = Bomb.new()
 
-local e = bomb
-
 Simulation.Insert(bomb :: Types.Entity)
+bomb:SetPosition(Vector3.new(-1.672, 14.86, -40.14))
 
 print("Hello world, from server!")

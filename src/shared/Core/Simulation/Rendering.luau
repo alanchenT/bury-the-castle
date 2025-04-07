@@ -2,7 +2,6 @@ local RunService = game:GetService("RunService")
 
 local Types = require("@Types")
 local Client = require("./Client")
-local Entity = require("./Entity")
 local Globals = require("@Shared/Globals")
 local ModelUtilities = require("@Utilities/ModelUtilities")
 local SnapshotBuffer = require("./SnapshotBuffer")
@@ -15,6 +14,7 @@ type Entity = Types.Entity
 type Snapshot = SnapshotBuffer.Snapshot
 
 local networkedEntitiesSnapshotBuffer = Client.NetworkedEntitiesSnapshotBuffer
+local networkedEntities = Client.NetworkedEntities
 
 local interpolatedEntities: { Entity } = {}
 local entityModels: { Model } = {}
@@ -37,8 +37,9 @@ local function interpolateServerEntities(pastSnapshot: Snapshot, targetSnapshot:
 
 	for id, pastEntity in pastEntityTable do
 		local goalEntity = goalEntityTable[id] :: Entity?
-		if goalEntity then
-			interpolatedEntities[id] = Entity.Interpolate(pastEntity, goalEntity, alpha)
+
+		if goalEntity and goalEntity.Interpolator then
+			interpolatedEntities[id] = goalEntity.Interpolator.Interpolate(pastEntity, goalEntity, alpha)
 		end
 	end
 
@@ -65,38 +66,30 @@ end
 
 local function updateEntityModels()
 	for id, entity in interpolatedEntities do
-		local currentEntityModel = entityModels[id]
+		local interpolator = entity.Interpolator
 
-		local entityModelData = entity.ModelData
-
-		-- No model data, so remove the current model
-		if entityModelData == nil then
-			if currentEntityModel ~= nil then
-				currentEntityModel:Destroy()
-				entityModels[id] = nil
-			end
-
+		if not interpolator then
 			continue
 		end
 
-		local modelName = entityModelData.Name
-		-- Changed model name or model name doesn't exist, so create a new one
-		if not currentEntityModel or currentEntityModel:GetAttribute("ModelName") ~= modelName then
-			local worldModel = EntityUtilities.CloneWorldModel(entity)
-			EntityUtilities.SetWorldModelProperties(entity, worldModel)
-			ModelUtilities.SetInteractive(worldModel, false)
+		local modelFields = interpolator.Models
 
-			worldModel.Parent = RenderedModels
-			worldModel.Name = tostring(id)
-
-			entityModels[id] = worldModel
-
-			-- Destroy the old model if it exists
-			if currentEntityModel then
-				currentEntityModel:Destroy()
-			end
+		for fieldName in modelFields do
+			entityModels[id] = (networkedEntities[id] :: any)[fieldName]
 		end
 	end
+end
+
+local function getEntityPosition(entity: any): Vector3
+	local cFrame = entity.CFrame :: CFrame?
+
+	if cFrame then
+		return cFrame.Position
+	end
+
+	local position = entity.Position :: Vector3?
+
+	return position or Vector3.zero
 end
 
 local function prepareBulkMoveEntityList()
@@ -110,17 +103,12 @@ local function prepareBulkMoveEntityList()
 
 		-- TODO: Welds and orientation
 
-		--[[
-		local position: Vector3 = if entity.CFrame then entity.CFrame.Position else (entity.Position or Vector3.zero)
+		local position = getEntityPosition(entity)
+
+		-- ??
 		local offset = Vector3.zero
 
-		local modelData = entity.ModelData
-		if modelData then
-			offset = modelData.Offset
-		end
-
 		table.insert(bulkMoveCFrameList, CFrame.new(position + offset))
-        ]]
 	end
 end
 
