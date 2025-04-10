@@ -1,6 +1,6 @@
 --!native
 
-type DataType = "number" | "string" | "vector" | "array" | "map" | "cframe" | "nil" | "boolean" | "table"
+type DataType = "number" | "string" | "vector" | "array" | "map" | "cframe" | "nil" | "boolean" | "table" | "optional"
 
 export type Buffer = {
 	Buffer: buffer,
@@ -260,7 +260,7 @@ Protocol.vector3 = {
 	end,
 } :: Field<Vector3>
 
-local FP_EPSILON = 1e-6
+local FP_EPSILON = 1e-5
 local I16_PRECISION = 2 ^ 15 - 1
 
 Protocol.cframe = {
@@ -294,9 +294,9 @@ Protocol.cframe = {
 			end
 		end
 
-		buffer.writeu16(buf, cursor + 12, qx * I16_PRECISION)
-		buffer.writeu16(buf, cursor + 14, qy * I16_PRECISION)
-		buffer.writeu16(buf, cursor + 16, qz * I16_PRECISION)
+		buffer.writei16(buf, cursor + 12, math.floor(qx * I16_PRECISION + 0.5))
+		buffer.writei16(buf, cursor + 14, math.floor(qy * I16_PRECISION + 0.5))
+		buffer.writei16(buf, cursor + 16, math.floor(qz * I16_PRECISION + 0.5))
 
 		b.Cursor += 18
 	end,
@@ -307,9 +307,9 @@ Protocol.cframe = {
 		local x, y, z = buffer.readf32(buf, cursor), buffer.readf32(buf, cursor + 4), buffer.readf32(buf, cursor + 8)
 
 		local qx, qy, qz =
-			buffer.readu16(buf, cursor + 12) / I16_PRECISION,
-			buffer.readu16(buf, cursor + 14) / I16_PRECISION,
-			buffer.readu16(buf, cursor + 16) / I16_PRECISION
+			buffer.readi16(buf, cursor + 12) / I16_PRECISION,
+			buffer.readi16(buf, cursor + 14) / I16_PRECISION,
+			buffer.readi16(buf, cursor + 16) / I16_PRECISION
 		local qw = (1 - (qx ^ 2 + qy ^ 2 + qz ^ 2)) ^ 0.5
 
 		b.Cursor += 18
@@ -559,6 +559,81 @@ function Protocol.table(tableFields: { [string]: Field<any> }, proxy: Proxy?, in
 	}
 end
 
+function Protocol.optional<T>(field: Field<T>): Field<T?>
+	local serializeBoolean = Protocol.boolean.Serialize
+	local deserializeBoolean = Protocol.boolean.Deserialize
+
+	local serialize = field.Serialize
+	local deserialize = field.Deserialize
+
+	return {
+		Type = "optional",
+
+		Serialize = function(b: Buffer, data: T?): ()
+			serializeBoolean(b, data)
+			if data ~= nil then
+				serialize(b, data)
+			end
+		end,
+
+		Deserialize = function(b: Buffer): T?
+			local bool = deserializeBoolean(b)
+			if bool then
+				return deserialize(b)
+			end
+
+			return nil
+		end,
+	}
+end
+
+-- All fields in table are optional. Uses bitfield
+function Protocol.partial(tableFields: { [string]: Field<any> }): Field<any>
+	local fields = {}
+	local fieldOrder = {}
+
+	for fieldName, field in tableFields do
+		fields[fieldName] = field
+		table.insert(fieldOrder, fieldName)
+	end
+	table.sort(fieldOrder)
+
+	local keysBitfield = Protocol.bitfield(tableFields)
+	local serializeKeys = keysBitfield.Serialize
+	local deserializeKeys = keysBitfield.Deserialize
+
+	return {
+		Type = "table",
+
+		Serialize = function(b: Buffer, data: any): ()
+			serializeKeys(b, data)
+
+			for i, fieldName in fieldOrder do
+				if not data[fieldName] then
+					continue
+				end
+
+				fields[fieldName].Serialize(b, data[fieldName])
+			end
+		end,
+
+		Deserialize = function(b: Buffer): any
+			local changedKeys = deserializeKeys(b)
+			local data = {}
+
+			for i, fieldName in fieldOrder do
+				if not changedKeys[fieldName] then
+					continue
+				end
+
+				data[fieldName] = fields[fieldName].Deserialize(b)
+			end
+
+			return data
+		end,
+	}
+end
+
 function Protocol.build<T>(field: T): Protocol<T>
 	local protocol: any = field
 
@@ -619,6 +694,9 @@ type ProtocolLibrary = {
 	bitfield: <T>(items: T) -> { [keyof<T>]: boolean },
 
 	table: <T>(tableFields: T) -> T,
+
+	optional: <T>(type: T) -> T?,
+	partial: <T>(tableFields: T) -> T, -- USE A TYPE FUNCTION TO MAKE KEYS OPTIONAL
 
 	build: <T>(field: T) -> Protocol<T>,
 	compose: <T, U>(first: T, second: U) -> T & U,

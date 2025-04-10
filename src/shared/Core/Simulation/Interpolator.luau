@@ -13,6 +13,10 @@ local Interpolator = {}
 Interpolator.angle = MathUtilities.LerpAngle
 Interpolator.lerp = MathUtilities.Lerp
 
+function Interpolator.cframe(a: CFrame, b: CFrame, alpha: number): CFrame
+	return a:Lerp(b, alpha)
+end
+
 function Interpolator.constant(a: any, b: any, alpha: number): any
 	return b
 end
@@ -32,6 +36,7 @@ function Interpolator.build(
 
 		for key, value in goalTable do
 			local interpolationFunction = interpolatedFields[key]
+
 			if interpolationFunction then
 				interpolatedTable[key] = interpolationFunction(pastTable[key], goalTable[key], alpha)
 			else

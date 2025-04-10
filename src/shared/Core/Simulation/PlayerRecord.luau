@@ -260,9 +260,6 @@ local function new(player: Player): PlayerRecord
 
 		CurrentCommandId = -1,
 
-		--LastAcknowledgedUpdate: Types.EntitySnapshot?, -- The snapshot the client has last seen and can delta compress against
-		--SentSnapshots: { Types.EntitySnapshot },
-
 		CommandBuffer = {},
 		CommandDeficit = 0,
 

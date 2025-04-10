@@ -19,14 +19,27 @@ local networkedEntityTable = {} :: { Entity }
 local networkedEntitySnapshotBuffer = SnapshotBuffer.new()
 
 local localEntityTable = {}
+local localEntityIds = Shared.IdAllocator(Globals.MAX_LOCAL_ENTITIES)
 
 local localPlayerRecord = PlayerRecord.new(Players.LocalPlayer)
 
+-- This is dumb (true false)
 local function clientUpdate(): ()
 	for entityId, entity in networkedEntityTable do
+		if entity.Updated then
+			continue
+		end
+
 		if entity.ClientUpdate then
 			entity:ClientUpdate()
 		end
+
+		entity.Updated = true :: false
+	end
+
+	-- Essentially the post update step
+	for entityId, entity in networkedEntityTable do
+		entity.Updated = false
 	end
 end
 
@@ -40,6 +53,7 @@ local function updateNetworkedEntities(newEntities: { Entity }): ()
 	for entityId, entity in networkedEntityTable do
 		local newEntity = newEntities[entityId] :: Entity?
 
+		-- Destroy our local copy
 		if not newEntity or (newEntity and newEntity.ClassName ~= entity.ClassName) then
 			entity:Destroy()
 			networkedEntityTable[entityId] = nil
@@ -74,6 +88,7 @@ local Client = {
 	NetworkedEntitiesSnapshotBuffer = networkedEntitySnapshotBuffer,
 
 	LocalEntities = localEntityTable,
+	PlayerRecords = { [Players.LocalPlayer] = localPlayerRecord },
 }
 
 SimulationEvent.OnClientEvent:Connect(function(b: buffer)
@@ -139,8 +154,29 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 	Shared.PostUpdate(localEntityTable)
 end)
 
-function Client.Insert(entity: Entity) end
+function Client.Insert(entity: Entity): ()
+	local isLocal = entity.IsLocal
 
-function Client.Remove(entity: Entity) end
+	if isLocal then
+		local id = localEntityIds.Allocate()
+		entity.Id = id
+		localEntityTable[id] = entity
+	end
+
+	if entity.Init then
+		entity:Init()
+	end
+end
+
+function Client.Remove(entity: Entity): ()
+	local id = entity.Id
+
+	if entity.Local then
+		localEntityIds.Release(id)
+		localEntityTable[id] = nil
+	end
+
+	entity:Destroy()
+end
 
 return Client

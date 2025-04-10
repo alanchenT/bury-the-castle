@@ -35,13 +35,12 @@ function SnapshotBuffer.Insert(self: SnapshotBuffer, snapshot: Snapshot): ()
 end
 
 function SnapshotBuffer.RemoveExpired(self: SnapshotBuffer): ()
+	local currentTime = workspace:GetServerTimeNow()
+
 	while true do
 		local oldestSnapshot = self.Snapshots[1]
 
-		if
-			oldestSnapshot
-			and (workspace:GetServerTimeNow() - oldestSnapshot.CreationTime) > MAXIMUM_SNAPSHOT_LIFETIME
-		then
+		if oldestSnapshot and (currentTime - oldestSnapshot.CreationTime) > MAXIMUM_SNAPSHOT_LIFETIME then
 			table.remove(self.Snapshots, 1)
 			self.SnapshotTickMap[oldestSnapshot.Tick] = nil
 		else

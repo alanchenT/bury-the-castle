@@ -1,28 +1,32 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local IS_CLIENT = RunService:IsClient()
 local IS_SERVER = RunService:IsServer()
 
-local Types = require("@Types")
 local Globals = require("@Shared/Globals")
 local Definitions = require("./Definitions")
 local Entity = require("@Core/Simulation/Entity")
+local Projectile = require("@Shared/Projectiles/Projectile")
+local Simulation = require("@Core/Simulation/Simulation")
 
 local p = require("@Network/Protocol")
 local i = require("@Core/Simulation/Interpolator")
 
-local Assets = ReplicatedStorage:WaitForChild("Assets") :: Folder
-local Models = Assets:WaitForChild("Models") :: Folder
+type BombType = Definitions.BombType
+
+export type BombConstructorParams = {
+	Name: BombType,
+	Player: Player?,
+}
 
 local protocol = p.build(p.table({
 	Name = p.keys(Definitions),
 	Fuse = p.f16,
-	Position = p.vector3,
+	CFrame = p.cframe,
 }))
 
 local interpolator = i.build({
-	Position = i.lerp,
+	CFrame = i.cframe,
 }, {
 	Model = true,
 })
@@ -41,9 +45,9 @@ type Fields = {
 
 	Model: Model,
 
-	Name: string,
+	Name: BombType,
 	Fuse: number,
-	Position: Vector3,
+	CFrame: CFrame,
 }
 
 type Metatable = {
@@ -53,14 +57,11 @@ type Metatable = {
 export type Bomb = setmetatable<Fields, Metatable>
 
 function Bomb.Init(self: Bomb): ()
-	warn("hey everyone")
+	local definition = Definitions[self.Name]
+	local model = Projectile.InitModel(definition)
 
-	local model = Models:WaitForChild("Bomb"):Clone() :: Model
 	local primaryPart = model.PrimaryPart :: BasePart
-
 	primaryPart.Anchored = false
-
-	model.Parent = Entity.EntityModelsFolder
 
 	self.Model = model
 end
@@ -68,30 +69,46 @@ end
 function Bomb.ClientUpdate(self: Bomb): () end
 
 function Bomb.Update(self: Bomb): ()
-	self.Position = self.Model:GetPivot().Position
-
+	self.CFrame = self.Model:GetPivot()
 	self.Fuse -= Globals.DELTA_TIME
+
+	local primaryPart = self.Model.PrimaryPart :: BasePart
+	local touchingParts = Projectile.GetTouchingParts(primaryPart)
+
+	if #touchingParts > 0 then
+		for i, part in touchingParts do
+			local modelAncestor = part:FindFirstAncestorOfClass("Model")
+		end
+	end
 end
 
-function Bomb.PostUpdate(self: Bomb): () end
+function Bomb.PostUpdate(self: Bomb): ()
+	if self.Fuse <= 0 then
+		Simulation.Remove(self)
+	end
+end
 
 function Bomb.SetPosition(self: Bomb, position: Vector3): ()
-	self.Position = position
-	self.Model:PivotTo(CFrame.new(position))
+	self.CFrame = CFrame.new(position)
+	self.Model:PivotTo(self.CFrame)
 end
 
-function Bomb.Destroy(self: Bomb): () end
+function Bomb.Destroy(self: Bomb): ()
+	self.Model:Destroy()
+end
 
 Entity.RegisterClass(Bomb)
 
-local function new(): Bomb
+local function new(params: BombConstructorParams): Bomb
+	local properties = Definitions[params.Name]
+
 	local self = {
 		Id = -1,
 		Model = Entity.ErrorModel,
 
-		Name = "Bomb",
-		Fuse = 4,
-		Position = Vector3.zero,
+		Name = params.Name,
+		Fuse = properties.Fuse,
+		CFrame = CFrame.new(),
 	}
 	setmetatable(self, Bomb)
 

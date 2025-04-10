@@ -42,16 +42,6 @@ local function interpolateServerEntities(pastSnapshot: Snapshot, targetSnapshot:
 			interpolatedEntities[id] = goalEntity.Interpolator.Interpolate(pastEntity, goalEntity, alpha)
 		end
 	end
-
-	--[[
-	for id, goalEntity in goalEntityTable do
-		local pastEntity = pastEntityTable[id] :: Entity?
-
-		if goalEntity.Render and (pastEntity and pastEntity.ClassName == goalEntity.ClassName) and entityModels[id] then
-			goalEntity:Render(pastEntity, entityModels[id])
-		end
-	end
-    ]]
 end
 
 local function cullEntityModels()
@@ -72,12 +62,36 @@ local function updateEntityModels()
 			continue
 		end
 
+		local clientEntity = networkedEntities[id]
+
+		if not clientEntity then
+			entityModels[id] = nil
+			continue
+		end
+
 		local modelFields = interpolator.Models
 
+		-- No, this does not support multiple models
 		for fieldName in modelFields do
-			entityModels[id] = (networkedEntities[id] :: any)[fieldName]
+			entityModels[id] = (clientEntity :: any)[fieldName]
 		end
 	end
+end
+
+local function getEntityCFrame(entity: any): CFrame
+	local cFrame = entity.CFrame :: CFrame?
+
+	if cFrame then
+		return cFrame
+	end
+
+	local position = entity.Position :: Vector3?
+
+	if position then
+		return CFrame.new(position)
+	end
+
+	return CFrame.new()
 end
 
 local function getEntityPosition(entity: any): Vector3
@@ -103,12 +117,12 @@ local function prepareBulkMoveEntityList()
 
 		-- TODO: Welds and orientation
 
-		local position = getEntityPosition(entity)
+		local cFrame = getEntityCFrame(entity)
 
 		-- ??
-		local offset = Vector3.zero
+		-- local offset = Vector3.zero
 
-		table.insert(bulkMoveCFrameList, CFrame.new(position + offset))
+		table.insert(bulkMoveCFrameList, cFrame)
 	end
 end
 

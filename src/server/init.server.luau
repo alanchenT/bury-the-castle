@@ -1,8 +1,12 @@
 local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
 local Types = require("@Types")
 local Simulation = require("@Core/Simulation/Simulation")
+local Network = require("@Network/Network")
 
 local Bomb = require("@Shared/Bombs/Bomb")
+local Character = require("@Shared/Character/Character")
 
 local Protocol = require("@Network/Protocol")
 
@@ -52,10 +56,15 @@ bufferTest.Cursor = 0
 print(format.Deserialize(bufferTest))
 ]]
 
-task.wait(3)
-local bomb = Bomb.new()
+Players.PlayerAdded:Connect(function(player: Player)
+	local character = Character.new(player)
+	Simulation.Insert(character)
+end)
 
-Simulation.Insert(bomb :: Types.Entity)
-bomb:SetPosition(Vector3.new(-1.672, 14.86, -40.14))
+task.wait(3)
+local bomb = Bomb.new({ Name = "BouncyBomb" })
+
+Simulation.Insert(bomb)
+bomb:SetPosition(Vector3.new(-186.703, 41.243, -40.934))
 
 print("Hello world, from server!")

@@ -31,6 +31,8 @@ local Server = {
 
 	NetworkedEntities = networkedEntityTable,
 	LocalEntities = localEntityTable,
+
+	PlayerRecords = playerRecords,
 }
 
 local function scheduleNextTickTime(currentTime: number)

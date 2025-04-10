@@ -34,8 +34,11 @@ function Shared.IdAllocator(size: number): IdAllocator
 		return table.remove(freeIds, #freeIds) :: number
 	end
 
+	-- Is this a good idea? I dunno
 	local function release(id: number): ()
-		table.insert(freeIds, id)
+		task.delay(1, function()
+			table.insert(freeIds, id)
+		end)
 	end
 
 	return {
@@ -44,15 +47,20 @@ function Shared.IdAllocator(size: number): IdAllocator
 	}
 end
 
+-- This is dumb (true false)
 function Shared.Update(entityTable: { Entity }): ()
 	for i, entity in entityTable do
-		entity:Update()
+		if entity.Updated == false then
+			entity:Update()
+			entity.Updated = true :: false
+		end
 	end
 end
 
 function Shared.PostUpdate(entityTable: { Entity }): ()
 	for i, entity in entityTable do
 		entity:PostUpdate()
+		entity.Updated = false
 	end
 end
 

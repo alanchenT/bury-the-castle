@@ -23,12 +23,13 @@ type SendQueue = {
 
 local UNRELIABLE_BUFFER_MAXIMUM_SIZE = 950 -- Unreliable packets have 1000 byte size limit
 local ENTITY_BUFFER_CACHE_MAXIMUM_TICK_LIFETIME = 60 -- In ticks
+local EMPTY_BUFFER = buffer.create(0)
 
 local entityBufferCache: {
 	[number]: { -- Entity ID
 		[number]: { -- Server tick
 			Full: buffer?, -- The full snapshot
-			[number]: buffer, -- Delta snapshots (keys are comparison ticks)
+			[number]: buffer, -- Delta snapshots (keys are comparison ticks); empty buffer indicates no changes
 		},
 	},
 } =
@@ -251,10 +252,20 @@ local function serializeDeltaSnapshot(
 	for entityId, entity in entities do
 		local cachedBuffer = getCachedEntityBuffer(entityId, serverTick, comparisonTick)
 
+		if cachedBuffer == EMPTY_BUFFER then
+			continue
+		end
+
 		if cachedBuffer then
 			copyBuffer(sendQueue, cachedBuffer)
 		else
 			local deltas = TableUtilities.GenerateDeltas(comparisonEntities[entityId], entity)
+
+			-- Don't send empty deltas
+			if not next(deltas) then
+				cacheEntityBuffer(entityId, serverTick, EMPTY_BUFFER, comparisonTick)
+				continue
+			end
 
 			local entityBuffer = Entity.SerializeDelta(entity, deltas)
 			if not entityBuffer then
