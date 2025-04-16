@@ -3,6 +3,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require("@Types")
+local Input = require("@Client/Input")
 local Globals = require("@Shared/Globals")
 local SnapshotBuffer = require("./SnapshotBuffer")
 local Shared = require("./Shared")
@@ -13,15 +14,21 @@ local TableUtilities = require("@Utilities/TableUtilities")
 local SimulationEvent = ReplicatedStorage:WaitForChild("SimulationEvent") :: UnreliableRemoteEvent
 
 type Entity = Types.Entity
+type PlayerRecord = PlayerRecord.PlayerRecord
+
+local localInputState = Input.InputState
 
 -- Server only entities
 local networkedEntityTable = {} :: { Entity }
 local networkedEntitySnapshotBuffer = SnapshotBuffer.new()
 
+local clientOwnedEntities = {} :: { Entity }
+
 local localEntityTable = {}
 local localEntityIds = Shared.IdAllocator(Globals.MAX_LOCAL_ENTITIES)
 
 local localPlayerRecord = PlayerRecord.new(Players.LocalPlayer)
+local playerRecords = { [Players.LocalPlayer] = localPlayerRecord } -- For compatability with shared Simulation
 
 -- This is dumb (true false)
 local function clientUpdate(): ()
@@ -77,6 +84,17 @@ local function updateNetworkedEntities(newEntities: { Entity }): ()
 			updateEntity(previousEntity, entity)
 		end
 	end
+
+	for entityId, entity in networkedEntityTable do
+		-- Check entities that we own
+		if entity.PlayerId then
+			if not clientOwnedEntities[entityId] and entity.PlayerId == localPlayerRecord.PlayerId then
+				clientOwnedEntities[entityId] = networkedEntityTable[entityId]
+			else
+				clientOwnedEntities[entityId] = nil
+			end
+		end
+	end
 end
 
 local Client = {
@@ -88,7 +106,7 @@ local Client = {
 	NetworkedEntitiesSnapshotBuffer = networkedEntitySnapshotBuffer,
 
 	LocalEntities = localEntityTable,
-	PlayerRecords = { [Players.LocalPlayer] = localPlayerRecord },
+	PlayerRecords = playerRecords,
 }
 
 SimulationEvent.OnClientEvent:Connect(function(b: buffer)
@@ -125,6 +143,11 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 		warn(`Client lag: {ticksAhead}`)
 	end
 
+	if not localPlayerRecord then
+		warn("No local player record")
+		return
+	end
+
 	local latestSnapshot = networkedEntitySnapshotBuffer:Latest()
 
 	if not latestSnapshot then
@@ -142,7 +165,8 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 		Client.CurrentTick += 1 -- We're about even, so keep going
 	end
 
-	localPlayerRecord:GenerateCommmand(Client.CurrentTick, latestSnapshot.Tick)
+	localInputState:Update()
+	localPlayerRecord:GenerateCommmand(localInputState:GetStates(), Client.CurrentTick, latestSnapshot.Tick)
 
 	Shared.Update(localEntityTable)
 	clientUpdate()

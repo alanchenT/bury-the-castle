@@ -1,7 +1,19 @@
 local InputState = require("@Shared/Input/InputState")
+local PlayerClass = require("@Shared/Character/Definitions/PlayerClass")
 
 local p = require("@Network/Protocol")
 local i = require("@Core/Simulation/Interpolator")
+
+export type PlayerClass = PlayerClass.PlayerClass
+
+export type Value<T> = { Value: T }
+export type Resolvable<T> = T | ((...any) -> T) | Value<T>
+
+export type AnimatingRig = Model & {
+	Humanoid: Humanoid & {
+		Animator: Animator,
+	},
+}
 
 export type Input = InputState.Input
 export type InputInfoState = InputState.InputInfoState
@@ -24,6 +36,14 @@ export type EffectData = {
 	EntityId: number?,
 }
 
+export type Proxy<T = any> = (sendToPlayer: Player, entity: T) -> boolean
+
+export type EntityProtocol<T = any> = {
+	Id: number,
+	Protocol: Protocol<T>,
+	Proxy: Proxy<T>?,
+}
+
 export type Entity<T = any> = {
 	Id: number,
 
@@ -32,6 +52,9 @@ export type Entity<T = any> = {
 
 	Protocol: Protocol<T>,
 	Interpolator: Interpolator,
+
+	PlayerId: number?, -- The player who "owns" the entity
+	Player: Player?, -- Player Instance owner
 
 	Updated: boolean, -- Allows you to call Update on nested entities
 

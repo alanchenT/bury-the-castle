@@ -19,6 +19,8 @@ type Simulation = {
 
 	CurrentTick: () -> number,
 	GetPlayerRecord: (player: Player?) -> PlayerRecord,
+	GetPlayerId: (player: Player?) -> number,
+	IsOwnedByPlayer: (entity: any, playerId: number?) -> boolean,
 }
 
 local module = if IS_SERVER then require("./Server") else require("./Client")
@@ -42,6 +44,23 @@ function Simulation.GetPlayerRecord(player: Player?): PlayerRecord
 	end
 
 	return Simulation.PlayerRecords[Players.LocalPlayer]
+end
+
+function Simulation.GetPlayerId(player: Player?): number
+	if player then
+		return Simulation.PlayerRecords[player].PlayerId
+	end
+
+	return Simulation.PlayerRecords[Players.LocalPlayer].PlayerId
+end
+
+function Simulation.IsOwnedByPlayer(entity: any, playerId: number?): boolean
+	if playerId then
+		return entity.PlayerId == playerId
+	end
+
+	-- Client-side comparison
+	return Simulation.GetPlayerRecord().PlayerId == entity.PlayerId
 end
 
 return Simulation :: Simulation

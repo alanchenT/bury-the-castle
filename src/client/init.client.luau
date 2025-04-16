@@ -1,3 +1,5 @@
+local Players = game:GetService("Players")
+
 local Simulation = require("@Core/Simulation/Simulation")
 local Network = require("@Network/Network")
 local Rendering = require("@Core/Simulation/Rendering")

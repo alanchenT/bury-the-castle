@@ -32,12 +32,13 @@ end
 type Buffer = Types.Buffer
 type Entity = Types.Entity
 type EntityMetatable = Types.EntityMetatable
+type Protocol<T = any> = Types.Protocol<T>
 
 local NEW_ENTITY = 2 ^ 14
 local DELETE_ENTITY = 2 ^ 15
 
 local entityBuffer = {
-	Buffer = buffer.create(10000),
+	Buffer = buffer.create(800), -- Yeah, we can't handle that much per entity
 	Cursor = 0,
 }
 
@@ -71,7 +72,7 @@ local Entity = {
 
 -- Used to fill in functions that are still required to satisfy the typechecker
 -- This is dumb, really dumb
-function Entity.DUMMY_FUNCTION<T>(self: T): ()
+local function DUMMY_FUNCTION<T>(self: T): ()
 	return
 end
 
@@ -83,7 +84,14 @@ function Entity.RegisterClass(metatable: any): ()
 	classNameToId[metatable.ClassName] = classId
 
 	classNameToMetatable[metatable.ClassName] = metatable
+
+	-- SUPER DUMB!!!
+	metatable.Update = metatable.Update or DUMMY_FUNCTION
+	metatable.PostUpdate = metatable.PostUpdate or DUMMY_FUNCTION
+	metatable.Destroy = metatable.Destroy or DUMMY_FUNCTION
 end
+
+function Entity.CreateProtocol<T>(protocol: Protocol<T>) end
 
 function Entity.SerializeFull(entity: Entity): buffer?
 	local protocol = entity.Protocol
@@ -145,6 +153,13 @@ function Entity.DeserializeEntityId(b: Buffer): (number, boolean, boolean)
 	local isDeletion = bit32.band(entityId, DELETE_ENTITY) == DELETE_ENTITY
 
 	return deserializedEntityId, isFullSnapshot, isDeletion
+end
+
+function Entity.PlayerProxy(player: Player, entity: any): boolean
+	local owner = entity.PlayerId
+	local playerId = player:GetAttribute("PlayerId") :: number
+
+	return owner == playerId
 end
 
 return Entity

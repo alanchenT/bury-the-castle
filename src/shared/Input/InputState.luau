@@ -71,6 +71,25 @@ function InputState.SetStates(self: InputState, states: InputTable): ()
 	end
 end
 
+function InputState.GetStates(self: InputState): InputTable
+	local states = {}
+
+	for inputName, state in self.HeldInputs do
+		states[inputName] = true
+	end
+
+	for inputName, state in self.JustHeldInputs do
+		states[inputName] = true
+	end
+
+	-- Just in case?
+	for inputName, state in self.JustReleasedInputs do
+		states[inputName] = nil
+	end
+
+	return states
+end
+
 function InputState.Update(self: InputState): ()
 	-- Handle the immediate input events first so we don't fire "BEGIN" and "HOLD" at the same update
 	for input in self.JustHeldInputs do

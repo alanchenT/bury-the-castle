@@ -30,4 +30,6 @@ return {
 	["8"] = true,
 	["9"] = true,
 	["0"] = true,
+
+	INVALID = true,
 }

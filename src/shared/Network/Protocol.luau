@@ -36,10 +36,6 @@ export type Protocol<T = any> = Field<T> & {
 	Typeof: () -> T,
 }
 
-export type Proxy = (data: any, send: any, recv: any, recipients: { [Player]: true }?) -> ()
-
-export type Interpolator<T = any> = (a: T, b: T, alpha: number) -> T
-
 local Protocol = {}
 
 Protocol.Lerp = function(a: number, b: number, alpha: number): number
@@ -374,6 +370,44 @@ function Protocol.string(sizeField: Field<number>?): Field<string>
 	}
 end
 
+function Protocol.map<K, V>(key: Field<K>, value: Field<V>, sizeField: Field<number>?): Field<{ [K]: V }>
+	local serializeKey, deserializeKey = key.Serialize, key.Deserialize
+	local serializeValue, deserializeValue = value.Serialize, value.Deserialize
+
+	local serializeSize = if sizeField then sizeField.Serialize else Protocol.u8.Serialize
+	local deserializeSize = if sizeField then sizeField.Deserialize else Protocol.u8.Deserialize
+
+	return {
+		Type = "map",
+
+		Serialize = function(b: Buffer, data: { [K]: V }): ()
+			local size = 0
+			for key in data do
+				size += 1
+			end
+
+			serializeSize(b, size)
+
+			for key, value in data do
+				serializeKey(b, key)
+				serializeValue(b, value)
+			end
+		end,
+
+		Deserialize = function(b: Buffer): { [K]: V }
+			local size = deserializeSize(b)
+			local map = {}
+
+			for i = 1, size do
+				local key, value = deserializeKey(b), deserializeValue(b)
+				map[key] = value
+			end
+
+			return map
+		end,
+	}
+end
+
 -- BOUNDED GENERICS (This is dumb)
 function Protocol.keys(keys: { [string]: any }): Field<string>
 	local idToKey = {}
@@ -468,7 +502,7 @@ end
 --[[
     We do not consider INSERTIONS or DELETIONS for building deltas!
 ]]
-function Protocol.table(tableFields: { [string]: Field<any> }, proxy: Proxy?, interpolator: Interpolator?)
+function Protocol.table(tableFields: { [string]: Field<any> })
 	local fields = {}
 	local fieldOrder = {}
 
@@ -542,8 +576,6 @@ function Protocol.table(tableFields: { [string]: Field<any> }, proxy: Proxy?, in
 
 		return deltas
 	end
-
-	local function sendProxy(data: any, send: any, recv: any, recipients: { [Player]: any }) end
 
 	return {
 		Type = "table",
@@ -690,8 +722,9 @@ type ProtocolLibrary = {
 
 	array: <T>(type: T, size: number?) -> { T },
 	string: (size: number?) -> string,
+	map: <K, V>(key: K, value: V, size: number?) -> { [K]: V },
 	keys: <T>(keys: T) -> keyof<T>,
-	bitfield: <T>(items: T) -> { [keyof<T>]: boolean },
+	bitfield: <T>(items: T) -> { [keyof<T>]: true },
 
 	table: <T>(tableFields: T) -> T,
 

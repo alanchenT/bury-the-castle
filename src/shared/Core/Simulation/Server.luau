@@ -80,17 +80,17 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 	Shared.PostUpdate(localEntityTable)
 end)
 
-Players.PlayerAdded:Connect(function(player: Player)
+function Server.PlayerAdded(player: Player): ()
 	playerRecords[player] = PlayerRecord.new(player)
 	NetworkSend.PlayerAdded(player)
-end)
+end
 
-Players.PlayerRemoving:Connect(function(player: Player)
+function Server.PlayerRemoving(player: Player): ()
 	playerRecords[player] = nil
 	NetworkSend.PlayerRemoving(player)
-end)
+end
 
-function Server.Insert(entity: Entity): ()
+function Server.Insert(entity: any): ()
 	local isLocal = entity.IsLocal
 
 	if isLocal then
@@ -108,7 +108,7 @@ function Server.Insert(entity: Entity): ()
 	end
 end
 
-function Server.Remove(entity: Entity): ()
+function Server.Remove(entity: any): ()
 	local id = entity.Id
 
 	if entity.Local then

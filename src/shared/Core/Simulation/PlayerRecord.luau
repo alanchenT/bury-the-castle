@@ -1,11 +1,18 @@
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local IS_CLIENT = RunService:IsClient()
+
 local Inputs = require("@Core/Inputs")
 local Globals = require("@Shared/Globals")
+local InputState = require("@Shared/Input/InputState")
+
 local p = require("@Network/Protocol")
 
 local CommandEvent = ReplicatedStorage:WaitForChild("CommandEvent") :: UnreliableRemoteEvent
+
+type InputState = InputState.InputState
+type InputTable = InputState.InputTable
 
 export type Command = {
 	ClientTick: number,
@@ -15,50 +22,8 @@ export type Command = {
 	MoveVector: Vector3,
 	Pitch: number,
 	Yaw: number,
-	Inputs: { [keyof<typeof(Inputs)>]: boolean },
+	Inputs: { [keyof<typeof(Inputs)>]: true },
 }
-
-type Fields = {
-	Player: Player,
-
-	ViewInterpolationDelay: number,
-	UpdateRate: number,
-	CommandRate: number,
-
-	LatestCommand: Command?,
-
-	-- CLIENT ONLY
-	NextCommandSendTime: number, -- Client only: when to send next command to server
-
-	-- SERVER ONLY
-	LatestAppliedCommandId: number,
-	NextUpdateTime: number,
-	LastAcknowledgedUpdateTick: number, -- If -1, the client has not confirmed a full snapshot
-
-	CurrentCommandId: number, -- Commands arriving with IDs lower than this will be dropped
-
-	--LastAcknowledgedUpdate: Types.EntitySnapshot?, -- The snapshot the client has last seen and can delta compress against
-	--SentSnapshots: { Types.EntitySnapshot },
-
-	CommandBuffer: { Command }, -- Unprocessed commands
-	CommandDeficit: number,
-
-	CommandQueue: { Command }, -- Client: Commands to send; Server: Processed commands to send to character
-}
-
-type Metatable = {
-	__index: Metatable,
-
-	ShouldSendUpdateToClient: (self: PlayerRecord, currentTime: number) -> boolean,
-	ReceiveCommandBuffer: (self: PlayerRecord, commandBuffer: buffer) -> (),
-	ProcessCommands: (self: PlayerRecord, oldestSavedServerTick: number, currentServerTick: number) -> (),
-
-	ShouldSendUpdateToServer: (self: PlayerRecord) -> boolean,
-	GenerateCommmand: (self: PlayerRecord, clientTick: number, latestUpdateTick: number?) -> (),
-	SendCommandsToServer: (self: PlayerRecord) -> (),
-}
-
-export type PlayerRecord = setmetatable<Fields, Metatable>
 
 local MAXIMUM_QUEUED_COMMANDS = 6
 
@@ -87,8 +52,9 @@ local commandProtocol = p.build(p.table({
 }))
 
 local currentCommandId = -1
+local currentPlayerId = 0
 
-local function generateCommand(clientTick: number, latestUpdateTick: number?): Command
+local function generateCommand(inputs: InputTable, clientTick: number, latestUpdateTick: number?): Command
 	local lookVector = workspace.CurrentCamera.CFrame.LookVector
 
 	currentCommandId += 1
@@ -101,12 +67,41 @@ local function generateCommand(clientTick: number, latestUpdateTick: number?): C
 		MoveVector = Vector3.zero,
 		Pitch = math.atan(lookVector.Y / math.cos(math.asin(lookVector.Y))),
 		Yaw = math.atan2(lookVector.Z, -lookVector.X) + math.pi / 2,
-		Inputs = {},
+		Inputs = inputs,
 	}
 end
 
 local PlayerRecord = {}
 PlayerRecord.__index = PlayerRecord
+
+type Fields = {
+	Player: Player,
+	PlayerId: number,
+	InputState: InputState?,
+
+	ViewInterpolationDelay: number,
+	UpdateRate: number,
+	CommandRate: number,
+
+	LatestCommand: Command?,
+
+	-- CLIENT ONLY
+	NextCommandSendTime: number, -- Client only: when to send next command to server
+
+	-- SERVER ONLY
+	LatestAppliedCommandId: number,
+	NextUpdateTime: number,
+	LastAcknowledgedUpdateTick: number, -- If -1, the client has not confirmed a full snapshot
+
+	CurrentCommandId: number, -- Commands arriving with IDs lower than this will be dropped
+
+	CommandBuffer: { Command }, -- Unprocessed commands
+	CommandDeficit: number,
+
+	CommandQueue: { Command }, -- Client: Commands to send; Server: Processed commands to send to character
+}
+
+export type PlayerRecord = setmetatable<Fields, { __index: typeof(PlayerRecord) }>
 
 function PlayerRecord.ShouldSendUpdateToClient(self: PlayerRecord, currentTime: number): boolean
 	if self.NextUpdateTime <= currentTime then
@@ -207,8 +202,13 @@ function PlayerRecord.ShouldSendUpdateToServer(self: PlayerRecord): boolean
 	return false
 end
 
-function PlayerRecord.GenerateCommmand(self: PlayerRecord, clientTick: number, latestUpdateTick: number?): ()
-	local command = generateCommand(clientTick, latestUpdateTick)
+function PlayerRecord.GenerateCommmand(
+	self: PlayerRecord,
+	inputs: InputTable,
+	clientTick: number,
+	latestUpdateTick: number?
+): ()
+	local command = generateCommand(inputs, clientTick, latestUpdateTick)
 	table.insert(self.CommandQueue, command)
 
 	self.LatestCommand = command
@@ -246,26 +246,32 @@ end
 local function new(player: Player): PlayerRecord
 	local self = {
 		Player = player,
+		PlayerId = currentPlayerId,
+		InputState = nil,
 
 		ViewInterpolationDelay = Globals.VIEW_INTERPOLATION_DELAY,
 		UpdateRate = Globals.NETWORK_UPDATE_RATE,
 		CommandRate = Globals.NETWORK_UPDATE_RATE,
 
-		LatestCommand = nil :: Command?, -- This is dumb
-
+		LatestCommand = nil,
 		NextCommandSendTime = workspace:GetServerTimeNow(),
 		LatestAppliedCommandId = -1,
 		NextUpdateTime = workspace:GetServerTimeNow(),
 		LastAcknowledgedUpdateTick = -1,
-
 		CurrentCommandId = -1,
-
 		CommandBuffer = {},
 		CommandDeficit = 0,
-
 		CommandQueue = {},
-	}
+	} :: Fields
 	setmetatable(self, PlayerRecord)
+
+	if IS_CLIENT then
+		self.PlayerId = player:GetAttribute("PlayerId") :: number
+	else
+		player:SetAttribute("PlayerId", self.PlayerId) -- Replicate the player id to client with attributes
+	end
+
+	currentPlayerId += 1
 
 	return self
 end
