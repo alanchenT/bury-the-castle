@@ -11,7 +11,6 @@ type PlayerClass = PlayerClass.PlayerClass
 export type InventorySlot = {
 	Name: string,
 	Input: Input,
-	IsActive: boolean,
 	Item: BaseItem?,
 }
 
@@ -41,11 +40,17 @@ export type Inventory = setmetatable<Fields, { __index: typeof(Inventory) }>
 
 function Inventory.ApplySlotsDefinition(self: Inventory, slots: { [string]: Input }): ()
 	for slotName, input in slots do
+		local existingSlot = self.Slots[slotName]
+		if existingSlot then
+			existingSlot.Input = input
+
+			continue
+		end
+
 		self.Slots[slotName] = {
 			Name = slotName,
 			Input = input,
 			Item = nil,
-			IsActive = false,
 		} :: InventorySlot
 	end
 end
@@ -58,8 +63,10 @@ function Inventory.AddItemToSlot(self: Inventory, item: BaseItem, slotName: stri
 	slot.Item = item
 end
 
-function Inventory.AddItem(self: Inventory, item: BaseItem, playerClass: PlayerClass?): ()
-	self:AddItemToSlot(item, getItemSlotName(item, playerClass))
+function Inventory.AddItem(self: Inventory, item: BaseItem, playerClass: PlayerClass?): string
+	local slotName = getItemSlotName(item, playerClass)
+	self:AddItemToSlot(item, slotName)
+	return slotName
 end
 
 function Inventory.GetItems(self: Inventory): { BaseItem }
@@ -78,10 +85,35 @@ function Inventory.GetItems(self: Inventory): { BaseItem }
 	return items
 end
 
-function Inventory.OnInput(self: Inventory, inputInfo: InputInfo)
-	local itemToEquip: BaseItem.BaseItem? = nil
-
+function Inventory.SetActive(self: Inventory, slotName: string, inputInfo: InputInfo?): ()
 	local items = self:GetItems()
+
+	local slot = self.Slots[slotName]
+	if not slot then
+		return
+	end
+
+	local item = slot.Item
+	if not item then
+		return
+	end
+
+	inputInfo = inputInfo or { Name = slot.Input, State = "END" } :: InputInfo
+
+	for i, otherItem in items do
+		if item == otherItem then
+			continue
+		end
+
+		-- Unequip all other items
+		otherItem.OnOtherItemSetActive:Fire(item, inputInfo, not item.IsActive)
+	end
+
+	item.OnSetActive:Fire(inputInfo, not item.IsActive)
+end
+
+function Inventory.OnInput(self: Inventory, inputInfo: InputInfo)
+	local slotToSetActive: string? = nil
 
 	for slotName, slot in self.Slots do
 		local item = slot.Item
@@ -91,25 +123,16 @@ function Inventory.OnInput(self: Inventory, inputInfo: InputInfo)
 		end
 
 		if slot.Input == inputInfo.Name then
-			itemToEquip = item
+			slotToSetActive = slotName
 			break
 		end
 	end
 
-	if itemToEquip ~= nil then
-		for i, item in items do
-			if item == itemToEquip then
-				continue
-			end
-
-			-- Unequip all other items
-			item.OnOtherItemSetActive:Fire(itemToEquip, inputInfo, not itemToEquip.IsActive)
-		end
-
-		itemToEquip.OnSetActive:Fire(inputInfo, not itemToEquip.IsActive)
+	if slotToSetActive ~= nil then
+		self:SetActive(slotToSetActive, inputInfo)
 	else
-		for i, item in items do
-			item:OnInput(inputInfo)
+		for i, item in self:GetItems() do
+			item.OnInput:Fire(inputInfo)
 		end
 	end
 end

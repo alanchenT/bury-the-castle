@@ -1,4 +1,5 @@
 local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
 
 local IS_CLIENT = RunService:IsClient()
 
@@ -8,33 +9,60 @@ local ItemSchema = require("@Shared/Items/ItemSchema")
 local Entity = require("@Core/Simulation/Entity")
 local Simulation = require("@Core/Simulation/Simulation")
 local PlayerClass = require("./Definitions/PlayerClass")
+local BaseItem = require("@Shared/Items/BaseItem")
 local Inventory = require("./Inventory")
+local Input = require("@Client/Input")
 
 local p = require("@Network/Protocol")
 local i = require("@Core/Simulation/Interpolator")
 
+type InputInfo = InputState.InputInfo
 type InputState = InputState.InputState
 type PlayerRecord = Simulation.PlayerRecord
 type PlayerClass = PlayerClass.PlayerClass
 type Inventory = Inventory.Inventory
+type BaseItem = BaseItem.BaseItem
 
-local protocol = p.build(p.table({
-	PlayerId = p.u8,
-	PlayerClass = p.keys(PlayerClass),
-}))
+local protocol
+do
+	-- I pray to God there be better ways
+	local allPossibleItemSlotNames = {}
+	for class, classDefinition in PlayerClass :: { [string]: any } do
+		local inventory = classDefinition.Inventory
 
+		if not inventory then
+			continue
+		end
+
+		for slotName in inventory do
+			if not allPossibleItemSlotNames[slotName] then
+				allPossibleItemSlotNames[slotName] = true
+			end
+		end
+	end
+
+	protocol = p.build(p.table({
+		PlayerId = p.u8,
+		PlayerClass = p.keys(PlayerClass),
+
+		ItemMap = p.map(p.keys(allPossibleItemSlotNames), p.keys(ItemSchema.Definitions)),
+	}))
+end
+
+--[[
 local interpolator = i.build({
 	Position = i.lerp,
 }, {
 	WorldModel = true,
 })
+    ]]
 
 local Character = {
 	ClassName = "Character",
 	IsLocal = false,
 
 	Protocol = protocol,
-	Interpolator = interpolator,
+	--Interpolator = interpolator,
 }
 Character.__index = Character
 
@@ -48,6 +76,8 @@ type Fields = {
 	Inventory: Inventory,
 
 	Position: Vector3,
+
+	ItemMap: { [string]: string },
 }
 
 type Metatable = {
@@ -56,20 +86,70 @@ type Metatable = {
 
 export type Character = setmetatable<Fields, Metatable>
 
-function Character.SetPlayerClass(self: Character, class: PlayerClass): () end
+function Character.SetPlayerClass(self: Character, class: PlayerClass): ()
+	-- This is dumb
+	local classInformation = (PlayerClass :: { [PlayerClass]: any })[class]
 
-function Character.AddItem(self: Character): () end
+	self.PlayerClass = class
+	self.Inventory:ApplySlotsDefinition(classInformation.Inventory)
+end
+
+function Character.SetWorldModel(self: Character, model: Model?): ()
+	if model == self.WorldModel then
+		return
+	end
+
+	self.WorldModel = model
+
+	for i, item in self.Inventory:GetItems() do
+		item:SetCharacterOwner(model)
+	end
+end
+
+function Character.AddItem(self: Character, item: BaseItem): ()
+	item:SetCharacterOwner(self.WorldModel)
+
+	local slotName = self.Inventory:AddItem(item, self.PlayerClass)
+	self.ItemMap[slotName] = item.Name
+end
 
 function Character.Init(self: Character): ()
-	if IS_CLIENT then -- Set local player record
+	self.InputState = InputState.new()
+	self.Inventory = Inventory.new()
+
+	if IS_CLIENT and Simulation.IsOwnedByPlayer(self) then
 		self.PlayerRecord = Simulation.GetPlayerRecord()
+		self.InputState = Input.InputState
 	end
+
+	self.InputState.OnInput:Connect(function(inputInfo: InputInfo)
+		self.Inventory:OnInput(inputInfo)
+	end)
 end
 
 function Character.ClientUpdate(self: Character): ()
 	-- We do not update the input state here. Client simulation does that for us.
 	if Simulation.IsOwnedByPlayer(self) then
-		return
+		self:SetPlayerClass(self.PlayerClass)
+		self:SetWorldModel(Players.LocalPlayer.Character)
+
+		-- Create items locally
+		for slotName, itemName in self.ItemMap do
+			local currentSlot = self.Inventory.Slots[slotName]
+
+			if not currentSlot then
+				continue
+			end
+
+			local item = currentSlot.Item
+			if item and item.Name == itemName then
+				continue
+			end
+
+			local newItem = BaseItem.new(ItemSchema.Definitions[itemName])
+			newItem:SetCharacterOwner(self.WorldModel)
+			self.Inventory:AddItemToSlot(newItem, slotName)
+		end
 	end
 end
 
@@ -107,13 +187,11 @@ local function new(player: Player?): Character
 
 		Position = Vector3.zero,
 
-		Inventory = Inventory.new(),
+		ItemMap = {},
 	} :: Fields
 	setmetatable(self, Character)
 
-	if playerRecord then
-		playerRecord.InputState = self.InputState
-	end
+	self:Init()
 
 	return self
 end

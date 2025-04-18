@@ -1,3 +1,7 @@
+local RunService = game:GetService("RunService")
+
+local IS_CLIENT = RunService:IsClient()
+
 local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local AnimationController = require("@Shared/Effects/Animations/AnimationController")
@@ -23,10 +27,12 @@ export type ActionDefinition = {
 export type ItemDefinition = {
 	Name: string,
 	DisplayName: string,
+	Module: string,
 
 	Tags: {
 		Equippable: boolean?,
 		Unequippable: boolean?,
+		AlwaysActive: boolean?,
 	},
 
 	UsedByClasses: {
@@ -74,40 +80,83 @@ local BaseItem = {
 BaseItem.__index = BaseItem
 
 type Fields = {
+	Name: string,
+
+	CharacterOwner: Model?,
+
 	Values: { [string]: number },
 	AnimationController: AnimationController,
 	IsActive: boolean,
 	Definition: ItemDefinition,
+	WorldModel: ItemWorldModel?,
 
 	OnOtherItemSetActive: Signal<BaseItem, InputInfo, boolean>,
 	OnSetActive: Signal<InputInfo, boolean>,
+	OnInput: Signal<InputInfo>,
 }
 
 export type BaseItem = setmetatable<Fields, { __index: typeof(BaseItem) }>
 
-function BaseItem.SetOwner(self: BaseItem, owner: any): () end
+function BaseItem.SetCharacterOwner(self: BaseItem, model: Model?)
+	self.CharacterOwner = model
+
+	local worldModel = self.WorldModel
+
+	if not model then -- Remove owner
+		if worldModel ~= nil then
+			worldModel:Detach()
+		end
+
+		self.AnimationController:SetRig(nil)
+	else
+		if worldModel ~= nil then
+			worldModel:Attach(model)
+		end
+
+		self.AnimationController:SetRig(model :: any)
+	end
+
+	-- Forcefully set the item active. Ignore all other items
+	local tags = self.Definition.Tags
+	if tags and tags.AlwaysActive == true then
+		self.OnSetActive:Fire({ Name = "INVALID", State = "END" }, true)
+	end
+end
 
 function BaseItem.AddAction(self: BaseItem, definition: ActionDefinition): () end
 
-function BaseItem.OnInput(self: BaseItem, inputInfo: InputInfo): () end
+function BaseItem.HandleInput(self: BaseItem, inputInfo: InputInfo) end
 
 function BaseItem.Update(self: BaseItem): () end
 
-local function new(definition: ItemDefinition)
+function BaseItem.Equip(self: BaseItem): () end
+
+function BaseItem.Unequip(self: BaseItem): () end
+
+local function new(definition: ItemDefinition): BaseItem
 	local self = {
+		Name = definition.Name,
+
+		CharacterOwner = nil,
+
 		Values = {},
 		AnimationController = AnimationController.new(),
 		IsActive = false,
 		Definition = definition,
+		WorldModel = ItemWorldModel.new(definition.WorldModel),
 
 		OnOtherItemSetActive = Signal.new(),
 		OnSetActive = Signal.new(),
-	}
+		OnInput = Signal.new(),
+	} :: Fields
 	setmetatable(self, BaseItem)
 
 	loadItemAnimations(definition, self.AnimationController)
 
-	return self
+	local implModule = script.Parent:FindFirstChild(definition.Module, true)
+	local impl = require(implModule) :: (BaseItem) -> BaseItem
+
+	return impl(self)
 end
 
 return {

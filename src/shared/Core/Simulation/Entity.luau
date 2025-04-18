@@ -18,6 +18,8 @@ local IS_SERVER = RunService:IsServer()
 
 local Types = require("@Types")
 
+local p = require("@Network/Protocol")
+
 local Models = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Models") :: Folder
 
 local EntityModels = Instance.new("Folder")
@@ -90,8 +92,6 @@ function Entity.RegisterClass(metatable: any): ()
 	metatable.PostUpdate = metatable.PostUpdate or DUMMY_FUNCTION
 	metatable.Destroy = metatable.Destroy or DUMMY_FUNCTION
 end
-
-function Entity.CreateProtocol<T>(protocol: Protocol<T>) end
 
 function Entity.SerializeFull(entity: Entity): buffer?
 	local protocol = entity.Protocol

@@ -13,8 +13,8 @@ local PlayerClass = {
 		},
 
 		Inventory = {
-			Primary = "NONE",
-			Secondary = "NONE",
+			Primary = "INVALID",
+			Secondary = "INVALID",
 			Bomb1 = "1",
 			Bomb2 = "2",
 			Bomb3 = "3",

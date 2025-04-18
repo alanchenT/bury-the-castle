@@ -45,11 +45,11 @@ function NetworkEvent.Fire(self: NetworkEvent, data: any, player: Player): ()
 	end
 end
 
-function NetworkEvent.FireAll(self: NetworkEvent, data: any, player: Player): ()
+function NetworkEvent.FireAll(self: NetworkEvent, data: any): ()
 	if self.Reliability == "RELIABLE" then
-		Server.SendAllReliable(self.Id, self.Protocol, data, player)
+		Server.SendAllReliable(self.Id, self.Protocol, data)
 	else
-		Server.SendAllUnreliable(self.Id, self.Protocol, data, player)
+		Server.SendAllUnreliable(self.Id, self.Protocol, data)
 	end
 end
 

@@ -24,6 +24,8 @@ local function applyPhysicalProperties(primaryPart: BasePart, properties: Custom
 	primaryPart.CustomPhysicalProperties = props
 end
 
+local function setupBoundingBox() end
+
 local Projectile = {}
 
 function Projectile.InitModel(definition: ProjectileDefinition): Model
@@ -90,7 +92,20 @@ function Projectile.SetMaxTorque(primaryPart: BasePart, maxTorque: number): ()
 	angularVelocity.MaxTorque = maxTorque
 end
 
-function Projectile.ApplyImpulse() end
+function Projectile.ApplyImpulse(
+	primaryPart: BasePart,
+	direction: Vector3,
+	velocity: number,
+	multiplyByMass: boolean?
+): ()
+	local velocityVector = direction * velocity
+
+	if multiplyByMass == true then
+		velocityVector *= primaryPart.AssemblyMass
+	end
+
+	primaryPart:ApplyImpulse(velocityVector)
+end
 
 function Projectile.GetTouchingParts(primaryPart: BasePart): { BasePart }
 	local overlapParams = OverlapParams.new()

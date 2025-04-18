@@ -73,6 +73,7 @@ local function updateNetworkedEntities(newEntities: { Entity }): ()
 		-- Make a copy to run our client-side functions on
 		if not previousEntity or (previousEntity and previousEntity.ClassName ~= entity.ClassName) then
 			local entityCopy = TableUtilities.DeepCopy(entity)
+			entityCopy.Id = entityId -- The copy doesn't come with the ID!
 			setmetatable(entityCopy, getmetatable(entity :: any))
 
 			if entityCopy.Init then
@@ -97,19 +98,7 @@ local function updateNetworkedEntities(newEntities: { Entity }): ()
 	end
 end
 
-local Client = {
-	CurrentTick = 0,
-	PreviousTickTime = -1,
-	NextTickTime = workspace:GetServerTimeNow(),
-
-	NetworkedEntities = networkedEntityTable,
-	NetworkedEntitiesSnapshotBuffer = networkedEntitySnapshotBuffer,
-
-	LocalEntities = localEntityTable,
-	PlayerRecords = playerRecords,
-}
-
-SimulationEvent.OnClientEvent:Connect(function(b: buffer)
+local function receiveServerSnapshot(b: buffer): ()
 	local metadata, serverState = NetworkReceive.Build(b, networkedEntitySnapshotBuffer)
 
 	if not serverState then
@@ -126,9 +115,21 @@ SimulationEvent.OnClientEvent:Connect(function(b: buffer)
 	networkedEntitySnapshotBuffer:Insert(serverSnapshot)
 
 	updateNetworkedEntities(serverState)
-end)
+end
 
-RunService.PostSimulation:Connect(function(deltaTime: number)
+local Client = {
+	CurrentTick = 0,
+	PreviousTickTime = -1,
+	NextTickTime = workspace:GetServerTimeNow(),
+
+	NetworkedEntities = networkedEntityTable,
+	NetworkedEntitiesSnapshotBuffer = networkedEntitySnapshotBuffer,
+
+	LocalEntities = localEntityTable,
+	PlayerRecords = playerRecords,
+}
+
+local function main(): ()
 	local currentTime = workspace:GetServerTimeNow()
 	if currentTime < Client.NextTickTime then
 		return
@@ -138,10 +139,6 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 
 	local ticksAhead = math.floor((currentTime - Client.NextTickTime) / Globals.DELTA_TIME) + 1
 	Client.NextTickTime += ticksAhead * Globals.DELTA_TIME
-
-	if ticksAhead > 5 then
-		warn(`Client lag: {ticksAhead}`)
-	end
 
 	if not localPlayerRecord then
 		warn("No local player record")
@@ -165,8 +162,8 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 		Client.CurrentTick += 1 -- We're about even, so keep going
 	end
 
-	localInputState:Update()
 	localPlayerRecord:GenerateCommmand(localInputState:GetStates(), Client.CurrentTick, latestSnapshot.Tick)
+	localInputState:Update()
 
 	Shared.Update(localEntityTable)
 	clientUpdate()
@@ -176,7 +173,12 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 	localPlayerRecord:SendCommandsToServer()
 
 	Shared.PostUpdate(localEntityTable)
-end)
+end
+
+function Client.Init(): ()
+	SimulationEvent.OnClientEvent:Connect(receiveServerSnapshot)
+	RunService.PostSimulation:Connect(main)
+end
 
 function Client.Insert(entity: Entity): ()
 	local isLocal = entity.IsLocal
@@ -187,9 +189,11 @@ function Client.Insert(entity: Entity): ()
 		localEntityTable[id] = entity
 	end
 
+	--[[
 	if entity.Init then
 		entity:Init()
 	end
+    ]]
 end
 
 function Client.Remove(entity: Entity): ()

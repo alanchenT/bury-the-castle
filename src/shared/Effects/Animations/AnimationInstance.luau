@@ -139,7 +139,7 @@ function AnimationInstance.GetAdjustedTimeOfKeyframeMarker(self: AnimationInstan
 		return 0
 	end
 
-	return self.KeyframeMarkers[markerName] * self:GetPlaybackSpeed()
+	return self:GetPlaybackSpeed() * self.KeyframeMarkers[markerName]
 end
 
 -- Call before playing the animation!

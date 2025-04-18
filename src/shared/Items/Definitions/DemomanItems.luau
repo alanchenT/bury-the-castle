@@ -2,15 +2,19 @@ return {
 	RightArm = {
 		Name = "RightArm",
 		DisplayName = "Right Arm",
+		Module = "DemomanRightArm",
 
 		Tags = {
 			Equippable = false,
 			Unequippable = false,
+			AlwaysActive = true,
 		},
 
 		UsedByClasses = {
 			Demoman = true,
 		},
+
+		DefaultInventorySlot = "Primary",
 
 		Animations = {
 			Underhand = {
@@ -34,21 +38,26 @@ return {
 	LeftArm = {
 		Name = "LeftArm",
 		DisplayName = "Left Arm",
+		Module = "DemomanLeftArm",
 
 		Tags = {
 			Equippable = false,
 			Unequippable = false,
+			AlwaysActive = true,
 		},
 
 		UsedByClasses = {
 			Demoman = true,
 		},
 
+		DefaultInventorySlot = "Secondary",
+
 		Animations = {
-			Underhand = {
+			Swing = {
 				Path = "items/left_arm/swing",
 				Properties = {
 					Priority = Enum.AnimationPriority.Action4,
+					Speed = 1.5,
 				},
 			},
 		},

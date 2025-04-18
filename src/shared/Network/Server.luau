@@ -16,7 +16,7 @@ type Protocol<T> = Types.Protocol<T>
 
 local function newChannel(): Buffer
 	return {
-		Buffer = buffer.create(50000),
+		Buffer = buffer.create(25000),
 		Cursor = 0,
 	}
 end
@@ -66,6 +66,12 @@ function Server.SendAllUnreliable<T>(eventId: number, protocol: Protocol<T>, dat
 end
 
 if IS_SERVER then
+	-- For studio? I don't know why this is a problem
+	for i, player in Players:GetPlayers() do
+		playerReliableChannels[player] = newChannel()
+		playerUnreliableChannels[player] = newChannel()
+	end
+
 	Players.PlayerAdded:Connect(function(player: Player)
 		playerReliableChannels[player] = newChannel()
 		playerUnreliableChannels[player] = newChannel()

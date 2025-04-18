@@ -1,5 +1,8 @@
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+local AssetManager = require("@Shared/Assets/AssetManager")
 
 local Types = require("@Types")
 local Simulation = require("@Core/Simulation/Simulation")
@@ -7,28 +10,59 @@ local Server = require("@Core/Simulation/Server")
 local Network = require("@Network/Network")
 
 local ItemSchema = require("@Shared/Items/ItemSchema")
+local BaseItem = require("@Shared/Items/BaseItem")
 
 local Bomb = require("@Shared/Bombs/Bomb")
 local Character = require("@Shared/Character/Character")
 
-local demomanLoadout = {
-	Primary = "DemomanRightArm",
-	Secondary = "DemomanLeftArm",
-}
+local demomanItems = { "RightArm", "LeftArm" }
 
-local function setClassDemoman(player: Player): ()
-	local definition = ItemSchema.Definitions.DemomanRightArm
+local function setClassDemoman(character: Character.Character): ()
+	character:SetPlayerClass("Demoman")
+
+	for i, itemName in demomanItems do
+		local item = BaseItem.new(ItemSchema.Definitions[itemName])
+		character:AddItem(item)
+	end
 end
 
-Players.PlayerAdded:Connect(function(player: Player)
+local function playerAdded(player: Player): ()
 	Server.PlayerAdded(player)
 	local character = Character.new(player)
 	Simulation.Insert(character)
+
+	setClassDemoman(character)
+
+	if player.Character then
+		character:SetWorldModel(player.Character)
+	end
+
+	player.CharacterAdded:Connect(function(model: Model)
+		if model:IsAncestorOf(workspace) then
+			character:SetWorldModel(model)
+		else
+			model.AncestryChanged:Once(function(child: Instance, parent: Instance?)
+				if parent == workspace then
+					character:SetWorldModel(model)
+				end
+			end)
+		end
+	end)
+end
+
+for i, player in Players:GetPlayers() do
+	playerAdded(player)
+end
+
+Players.PlayerAdded:Connect(function(player: Player)
+	playerAdded(player)
 end)
 
 Players.PlayerRemoving:Connect(function(player: Player)
 	Server.PlayerRemoving(player)
 end)
+
+Simulation.Init()
 
 task.wait(3)
 local bomb = Bomb.new({ Name = "BouncyBomb" })

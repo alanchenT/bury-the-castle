@@ -1,3 +1,8 @@
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local IS_SERVER = RunService:IsServer()
+
 local DynamicEnum = require("@Utilities/DynamicEnum")
 local AnimationInstance = require("./AnimationInstance")
 local Signal = require("@Utilities/Signal")
@@ -91,7 +96,7 @@ function AnimationController.ResetAnimationProperties(self: AnimationController)
 end
 
 function AnimationController.SetRig(self: AnimationController, rig: AnimatingRig?): ()
-	if rig == nil then
+	if rig == nil or rig == self.Rig then
 		return
 	end
 
@@ -125,6 +130,11 @@ function AnimationController.Play(self: AnimationController, alias: string): ()
     ]]
 
 	self.AnimationPlayed:Fire(alias)
+
+	-- The client is the one playing the animation. Not the server
+	if IS_SERVER and self.Rig and Players:GetPlayerFromCharacter(self.Rig) then
+		return
+	end
 
 	animationInstance:Play()
 end

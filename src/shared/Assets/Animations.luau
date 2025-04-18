@@ -1,11 +1,11 @@
 return {
 	items = {
 		right_arm = {
-			underhand_throw = 132808077051111,
-			idle = 137543258179289,
+			underhand_throw = { Id = 132808077051111 },
+			idle = { Id = 122761489149555 },
 		},
 		left_arm = {
-			swing = 97379560395858,
+			swing = { Id = 97379560395858 },
 		},
 	},
 }

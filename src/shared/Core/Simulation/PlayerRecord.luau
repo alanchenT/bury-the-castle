@@ -75,9 +75,10 @@ local PlayerRecord = {}
 PlayerRecord.__index = PlayerRecord
 
 type Fields = {
+	IsBot: boolean,
+
 	Player: Player,
 	PlayerId: number,
-	InputState: InputState?,
 
 	ViewInterpolationDelay: number,
 	UpdateRate: number,
@@ -104,6 +105,10 @@ type Fields = {
 export type PlayerRecord = setmetatable<Fields, { __index: typeof(PlayerRecord) }>
 
 function PlayerRecord.ShouldSendUpdateToClient(self: PlayerRecord, currentTime: number): boolean
+	if self.IsBot then
+		return false
+	end
+
 	if self.NextUpdateTime <= currentTime then
 		local updateInterval = 1 / self.UpdateRate
 
@@ -243,11 +248,12 @@ function PlayerRecord.SendCommandsToServer(self: PlayerRecord): ()
 	table.clear(self.CommandQueue)
 end
 
-local function new(player: Player): PlayerRecord
+local function new(player: Player?): PlayerRecord
 	local self = {
+		IsBot = player == nil,
+
 		Player = player,
 		PlayerId = currentPlayerId,
-		InputState = nil,
 
 		ViewInterpolationDelay = Globals.VIEW_INTERPOLATION_DELAY,
 		UpdateRate = Globals.NETWORK_UPDATE_RATE,
@@ -256,7 +262,7 @@ local function new(player: Player): PlayerRecord
 		LatestCommand = nil,
 		NextCommandSendTime = workspace:GetServerTimeNow(),
 		LatestAppliedCommandId = -1,
-		NextUpdateTime = workspace:GetServerTimeNow(),
+		NextUpdateTime = workspace:GetServerTimeNow() + 1, -- Bruh, so retarded: remote event invocation queue exhausted
 		LastAcknowledgedUpdateTick = -1,
 		CurrentCommandId = -1,
 		CommandBuffer = {},
@@ -265,10 +271,21 @@ local function new(player: Player): PlayerRecord
 	} :: Fields
 	setmetatable(self, PlayerRecord)
 
-	if IS_CLIENT then
-		self.PlayerId = player:GetAttribute("PlayerId") :: number
-	else
-		player:SetAttribute("PlayerId", self.PlayerId) -- Replicate the player id to client with attributes
+	if player then
+		if IS_CLIENT then
+			-- Yes, this looks terrible, but it is absolutely necessary (including the yield) that the client gets their player ID.
+			-- Should only really ever be a problem in Studio, where the client joins way quicker than it actually does.
+			local id = nil
+			repeat
+				id = player:GetAttribute("PlayerId")
+				task.wait()
+			until id ~= nil
+
+			warn(`We are player {id}`)
+			self.PlayerId = id :: number
+		else
+			player:SetAttribute("PlayerId", self.PlayerId) -- Replicate the player id to client with attributes
+		end
 	end
 
 	currentPlayerId += 1

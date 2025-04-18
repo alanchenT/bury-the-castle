@@ -58,7 +58,7 @@ export type Entity<T = any> = {
 
 	Updated: boolean, -- Allows you to call Update on nested entities
 
-	Init: (self: T) -> ()?,
+	Init: (self: T) -> ()?, -- Like a shared constructor. The "new" constructor is SERVER-SIDE only for networked entities
 
 	ClientUpdate: (self: T) -> ()?, -- Every frame
 

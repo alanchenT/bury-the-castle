@@ -39,18 +39,14 @@ local function scheduleNextTickTime(currentTime: number)
 	local ticksAhead = math.floor((currentTime - Server.NextTickTime) / Globals.DELTA_TIME) + 1
 	Server.NextTickTime += ticksAhead * Globals.DELTA_TIME
 
-	if ticksAhead > 5 then
-		warn(`Server lag: {ticksAhead - 1}`)
-	end
-
 	Server.CurrentTick += ticksAhead
 end
 
-CommandEvent.OnServerEvent:Connect(function(player: Player, commandBuffer: buffer)
+local function receiveCommandBuffer(player: Player, commandBuffer: buffer): ()
 	playerRecords[player]:ReceiveCommandBuffer(commandBuffer)
-end)
+end
 
-RunService.PostSimulation:Connect(function(deltaTime: number)
+local function main(): ()
 	local currentTime = workspace:GetServerTimeNow()
 	if currentTime < Server.NextTickTime then
 		return
@@ -78,7 +74,12 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 
 	Shared.PostUpdate(networkedEntityTable)
 	Shared.PostUpdate(localEntityTable)
-end)
+end
+
+function Server.Init(): ()
+	CommandEvent.OnServerEvent:Connect(receiveCommandBuffer)
+	RunService.PostSimulation:Connect(main)
+end
 
 function Server.PlayerAdded(player: Player): ()
 	playerRecords[player] = PlayerRecord.new(player)
@@ -103,9 +104,11 @@ function Server.Insert(entity: any): ()
 		networkedEntityTable[id] = entity
 	end
 
+	--[[
 	if entity.Init then
 		entity:Init()
 	end
+    ]]
 end
 
 function Server.Remove(entity: any): ()

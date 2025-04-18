@@ -8,6 +8,7 @@ local Definitions = require("./Definitions")
 local Entity = require("@Core/Simulation/Entity")
 local Projectile = require("@Shared/Projectiles/Projectile")
 local Simulation = require("@Core/Simulation/Simulation")
+local Network = require("@Network/Network")
 
 local p = require("@Network/Protocol")
 local i = require("@Core/Simulation/Interpolator")
@@ -18,6 +19,8 @@ export type BombConstructorParams = {
 	Name: BombType,
 	Player: Player?,
 }
+
+local effectEvent = Network.Event("Effect")
 
 local protocol = p.build(p.table({
 	Name = p.keys(Definitions),
@@ -41,20 +44,30 @@ local Bomb = {
 Bomb.__index = Bomb
 
 type Fields = {
-	Id: number,
-
 	Model: Model,
+	PrimaryPart: BasePart,
 
 	Name: BombType,
 	Fuse: number,
 	CFrame: CFrame,
 }
 
-type Metatable = {
-	__index: typeof(Bomb),
-}
+export type Bomb = setmetatable<Fields, { __index: typeof(Bomb) }>
 
-export type Bomb = setmetatable<Fields, Metatable>
+function Bomb.Explode(self: Bomb): ()
+	effectEvent:FireAll({
+		CFrame = self.CFrame,
+	})
+end
+
+function Bomb.SetPosition(self: Bomb, position: Vector3): ()
+	self.CFrame = CFrame.new(position)
+	self.Model:PivotTo(self.CFrame)
+end
+
+function Bomb.ApplyImpulse(self: Bomb, direction: Vector3, velocity: number): ()
+	Projectile.ApplyImpulse(self.PrimaryPart, direction, velocity, true)
+end
 
 function Bomb.Init(self: Bomb): ()
 	local definition = Definitions[self.Name]
@@ -64,16 +77,24 @@ function Bomb.Init(self: Bomb): ()
 	primaryPart.Anchored = false
 
 	self.Model = model
+	self.PrimaryPart = primaryPart
 end
 
-function Bomb.ClientUpdate(self: Bomb): () end
+function Bomb.ClientUpdate(self: Bomb): ()
+	if self.Fuse <= 0 then
+		warn("oh shit!")
+	end
+end
 
 function Bomb.Update(self: Bomb): ()
 	self.CFrame = self.Model:GetPivot()
 	self.Fuse -= Globals.DELTA_TIME
 
-	local primaryPart = self.Model.PrimaryPart :: BasePart
-	local touchingParts = Projectile.GetTouchingParts(primaryPart)
+	if not self.PrimaryPart then
+		return
+	end
+
+	local touchingParts = Projectile.GetTouchingParts(self.PrimaryPart)
 
 	if #touchingParts > 0 then
 		for i, part in touchingParts do
@@ -88,11 +109,6 @@ function Bomb.PostUpdate(self: Bomb): ()
 	end
 end
 
-function Bomb.SetPosition(self: Bomb, position: Vector3): ()
-	self.CFrame = CFrame.new(position)
-	self.Model:PivotTo(self.CFrame)
-end
-
 function Bomb.Destroy(self: Bomb): ()
 	self.Model:Destroy()
 end
@@ -103,16 +119,13 @@ local function new(params: BombConstructorParams): Bomb
 	local properties = Definitions[params.Name]
 
 	local self = {
-		Id = -1,
-		Model = Entity.ErrorModel,
-
 		Name = params.Name,
 		Fuse = properties.Fuse,
 		CFrame = CFrame.new(),
-	}
+	} :: Fields
 	setmetatable(self, Bomb)
 
-	-- self:Init()
+	self:Init()
 
 	return self
 end
