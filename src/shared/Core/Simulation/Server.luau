@@ -26,6 +26,7 @@ local localEntityIds = Shared.IdAllocator(Globals.MAX_LOCAL_ENTITIES)
 local playerRecords: { [Player]: PlayerRecord } = {}
 
 local Server = {
+	CurrentTime = workspace:GetServerTimeNow(),
 	CurrentTick = 0,
 	NextTickTime = workspace:GetServerTimeNow(),
 
@@ -48,6 +49,8 @@ end
 
 local function main(): ()
 	local currentTime = workspace:GetServerTimeNow()
+	Server.CurrentTime = currentTime
+
 	if currentTime < Server.NextTickTime then
 		return
 	end

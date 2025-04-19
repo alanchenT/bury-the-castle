@@ -3,8 +3,11 @@
 	"path/to/asset"
 ]]
 
+local RunService = game:GetService("RunService")
 local ContentProvider = game:GetService("ContentProvider")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
+
+local IS_CLIENT = RunService:IsClient()
 
 local Animations = require("./Animations") :: RawAssetList
 local Audio = require("./Audio") :: RawAssetList
@@ -216,7 +219,9 @@ local function init(): ()
 	preload("Audio")
 	preload("Image")
 
-	print(`[AssetManager]: Loaded all assets in {os.clock() - startTime} seconds`)
+	if IS_CLIENT then
+		print(`[AssetManager]: Loaded all assets in {os.clock() - startTime} seconds`)
+	end
 end
 
 local function getId(assetType: AssetType, path: string): string

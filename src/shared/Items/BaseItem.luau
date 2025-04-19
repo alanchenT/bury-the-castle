@@ -8,6 +8,8 @@ local AnimationController = require("@Shared/Effects/Animations/AnimationControl
 local Signal = require("@Utilities/Signal")
 local ItemWorldModel = require("./ItemWorldModel")
 
+local ItemScripts = script.Parent.Scripts
+
 type Input = Types.Input
 type InputInfo = Types.InputInfo
 type PlayerClass = Types.PlayerClass
@@ -108,18 +110,21 @@ function BaseItem.SetCharacterOwner(self: BaseItem, model: Model?)
 		end
 
 		self.AnimationController:SetRig(nil)
+
+		-- Always set inactive when there's no characer
+		self.OnSetActive:Fire({ Name = "INVALID", State = "END" }, false)
 	else
 		if worldModel ~= nil then
 			worldModel:Attach(model)
 		end
 
 		self.AnimationController:SetRig(model :: any)
-	end
 
-	-- Forcefully set the item active. Ignore all other items
-	local tags = self.Definition.Tags
-	if tags and tags.AlwaysActive == true then
-		self.OnSetActive:Fire({ Name = "INVALID", State = "END" }, true)
+		-- Forcefully set the item active. Ignore all other items
+		local tags = self.Definition.Tags
+		if tags and tags.AlwaysActive == true then
+			self.OnSetActive:Fire({ Name = "INVALID", State = "END" }, true)
+		end
 	end
 end
 
@@ -153,7 +158,7 @@ local function new(definition: ItemDefinition): BaseItem
 
 	loadItemAnimations(definition, self.AnimationController)
 
-	local implModule = script.Parent:FindFirstChild(definition.Module, true)
+	local implModule = ItemScripts:FindFirstChild(definition.Module, true)
 	local impl = require(implModule) :: (BaseItem) -> BaseItem
 
 	return impl(self)

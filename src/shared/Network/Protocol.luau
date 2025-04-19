@@ -306,7 +306,9 @@ Protocol.cframe = {
 			buffer.readi16(buf, cursor + 12) / I16_PRECISION,
 			buffer.readi16(buf, cursor + 14) / I16_PRECISION,
 			buffer.readi16(buf, cursor + 16) / I16_PRECISION
-		local qw = (1 - (qx ^ 2 + qy ^ 2 + qz ^ 2)) ^ 0.5
+
+		-- Somehow we get NaN's because the expression sometimes evaluates to ever so slightly less than 0, so math.max is the bandaid for that
+		local qw = math.max(0, (1 - (qx ^ 2 + qy ^ 2 + qz ^ 2))) ^ 0.5
 
 		b.Cursor += 18
 

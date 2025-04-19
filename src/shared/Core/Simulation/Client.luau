@@ -118,6 +118,7 @@ local function receiveServerSnapshot(b: buffer): ()
 end
 
 local Client = {
+	CurrentTime = workspace:GetServerTimeNow(),
 	CurrentTick = 0,
 	PreviousTickTime = -1,
 	NextTickTime = workspace:GetServerTimeNow(),
@@ -131,6 +132,8 @@ local Client = {
 
 local function main(): ()
 	local currentTime = workspace:GetServerTimeNow()
+	Client.CurrentTime = currentTime
+
 	if currentTime < Client.NextTickTime then
 		return
 	end

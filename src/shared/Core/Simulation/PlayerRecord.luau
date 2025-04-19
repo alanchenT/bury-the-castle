@@ -1,3 +1,4 @@
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,7 +20,7 @@ export type Command = {
 	LatestUpdateTick: number,
 	Id: number,
 
-	MoveVector: Vector3,
+	Position: Vector3, -- For the client's character
 	Pitch: number,
 	Yaw: number,
 	Inputs: { [keyof<typeof(Inputs)>]: true },
@@ -32,7 +33,7 @@ local DUMMY_COMMAND = {
 	LatestUpdateTick = 0,
 	Id = -1,
 
-	MoveVector = Vector3.zero,
+	Position = Vector3.zero,
 	Pitch = 0,
 	Yaw = 0,
 
@@ -44,7 +45,7 @@ local commandProtocol = p.build(p.table({
 	LatestUpdateTick = p.u32,
 	Id = p.u32,
 
-	MoveVector = p.vector3,
+	Position = p.vector3,
 	Pitch = p.f16,
 	Yaw = p.f16,
 
@@ -55,7 +56,9 @@ local currentCommandId = -1
 local currentPlayerId = 0
 
 local function generateCommand(inputs: InputTable, clientTick: number, latestUpdateTick: number?): Command
-	local lookVector = workspace.CurrentCamera.CFrame.LookVector
+	local cameraCFrame = workspace.CurrentCamera.CFrame
+	local lookVector = cameraCFrame.LookVector
+	local localCharacter = Players.LocalPlayer.Character
 
 	currentCommandId += 1
 
@@ -64,7 +67,7 @@ local function generateCommand(inputs: InputTable, clientTick: number, latestUpd
 		LatestUpdateTick = latestUpdateTick or 0,
 		Id = currentCommandId,
 
-		MoveVector = Vector3.zero,
+		Position = if localCharacter then localCharacter:GetPivot().Position else cameraCFrame.Position,
 		Pitch = math.atan(lookVector.Y / math.cos(math.asin(lookVector.Y))),
 		Yaw = math.atan2(lookVector.Z, -lookVector.X) + math.pi / 2,
 		Inputs = inputs,
@@ -80,11 +83,13 @@ type Fields = {
 	Player: Player,
 	PlayerId: number,
 
+	CharacterModel: Model?,
+
 	ViewInterpolationDelay: number,
 	UpdateRate: number,
 	CommandRate: number,
 
-	LatestCommand: Command?,
+	LatestCommand: Command,
 
 	-- CLIENT ONLY
 	NextCommandSendTime: number, -- Client only: when to send next command to server
@@ -103,6 +108,26 @@ type Fields = {
 }
 
 export type PlayerRecord = setmetatable<Fields, { __index: typeof(PlayerRecord) }>
+
+function PlayerRecord.GetLookVector(self: PlayerRecord): Vector3
+	local latestCommand = self.LatestCommand
+
+	local pitch, yaw = latestCommand.Pitch, latestCommand.Yaw
+
+	return CFrame.fromEulerAnglesYXZ(pitch, yaw, 0).LookVector
+end
+
+function PlayerRecord.GetPosition(self: PlayerRecord): Vector3
+	if self.IsBot then
+		if not self.CharacterModel then
+			return Vector3.zero
+		end
+
+		return self.CharacterModel:GetPivot().Position
+	end
+
+	return self.LatestCommand.Position
+end
 
 function PlayerRecord.ShouldSendUpdateToClient(self: PlayerRecord, currentTime: number): boolean
 	if self.IsBot then
@@ -255,11 +280,13 @@ local function new(player: Player?): PlayerRecord
 		Player = player,
 		PlayerId = currentPlayerId,
 
+		CharacterModel = nil,
+
 		ViewInterpolationDelay = Globals.VIEW_INTERPOLATION_DELAY,
 		UpdateRate = Globals.NETWORK_UPDATE_RATE,
 		CommandRate = Globals.NETWORK_UPDATE_RATE,
 
-		LatestCommand = nil,
+		LatestCommand = DUMMY_COMMAND,
 		NextCommandSendTime = workspace:GetServerTimeNow(),
 		LatestAppliedCommandId = -1,
 		NextUpdateTime = workspace:GetServerTimeNow() + 1, -- Bruh, so retarded: remote event invocation queue exhausted

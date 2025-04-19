@@ -94,6 +94,8 @@ function NetworkEvent.Connect(self: NetworkEvent, callback: (...any) -> ()): ()
 end
 
 local function new(definition: NetworkEventDefinition): NetworkEvent
+	currentEventId += 1
+
 	local self = {
 		Id = currentEventId,
 		Reliability = definition.Reliability,
@@ -101,8 +103,6 @@ local function new(definition: NetworkEventDefinition): NetworkEvent
 		ReceiveSignal = Signal.new(),
 	}
 	setmetatable(self, NetworkEvent)
-
-	currentEventId += 1
 
 	return self
 end

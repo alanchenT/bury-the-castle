@@ -88,7 +88,7 @@ if IS_SERVER then
 		end
 
 		if globalUnreliableChannel.Cursor > 0 then
-			NetworkUnreliableEvent:FireAllClients(exportChannel(globalReliableChannel))
+			NetworkUnreliableEvent:FireAllClients(exportChannel(globalUnreliableChannel))
 		end
 
 		for i, player in Players:GetPlayers() do

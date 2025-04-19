@@ -5,6 +5,8 @@ local Client = require("./Client")
 local Globals = require("@Shared/Globals")
 local ModelUtilities = require("@Utilities/ModelUtilities")
 local SnapshotBuffer = require("./SnapshotBuffer")
+local BaseEffect = require("@Shared/Effects/BaseEffect")
+local Network = require("@Network/Network")
 
 local RenderedModels = Instance.new("Folder")
 RenderedModels.Name = "RenderedModels"
@@ -12,6 +14,9 @@ RenderedModels.Parent = workspace
 
 type Entity = Types.Entity
 type Snapshot = SnapshotBuffer.Snapshot
+type EffectDefinition = BaseEffect.EffectDefinition
+
+local effectEvent = Network.Event("Effect")
 
 local networkedEntitiesSnapshotBuffer = Client.NetworkedEntitiesSnapshotBuffer
 local networkedEntities = Client.NetworkedEntities
@@ -22,7 +27,9 @@ local entityModels: { Model } = {}
 local bulkMovePartList: { BasePart } = {}
 local bulkMoveCFrameList: { CFrame } = {}
 
-local function interpolateServerEntities(pastSnapshot: Snapshot, targetSnapshot: Snapshot, alpha: number)
+local queuedEffects: { EffectDefinition } = {}
+
+local function interpolateServerEntities(pastSnapshot: Snapshot, targetSnapshot: Snapshot, alpha: number): ()
 	local pastEntityTable = pastSnapshot.State :: { Entity }
 
 	if not targetSnapshot then
@@ -44,7 +51,7 @@ local function interpolateServerEntities(pastSnapshot: Snapshot, targetSnapshot:
 	end
 end
 
-local function cullEntityModels()
+local function cullEntityModels(): ()
 	for id, model in entityModels do
 		if not interpolatedEntities[id] then
 			model:Destroy()
@@ -54,7 +61,7 @@ local function cullEntityModels()
 	end
 end
 
-local function updateEntityModels()
+local function updateEntityModels(): ()
 	for id, entity in interpolatedEntities do
 		local interpolator = entity.Interpolator
 
@@ -106,7 +113,7 @@ local function getEntityPosition(entity: any): Vector3
 	return position or Vector3.zero
 end
 
-local function prepareBulkMoveEntityList()
+local function prepareBulkMoveEntityList(): ()
 	for id, model in entityModels do
 		local entity = interpolatedEntities[id]
 
@@ -126,12 +133,24 @@ local function prepareBulkMoveEntityList()
 	end
 end
 
-local function bulkMove()
+local function bulkMove(): ()
 	workspace:BulkMoveTo(bulkMovePartList, bulkMoveCFrameList, Enum.BulkMoveMode.FireCFrameChanged)
 
 	table.clear(bulkMovePartList)
 	table.clear(bulkMoveCFrameList)
 end
+
+local function playQueuedEffects(): ()
+	for i, effectDefinition in queuedEffects do
+		BaseEffect.new(effectDefinition)
+	end
+
+	table.clear(queuedEffects)
+end
+
+effectEvent:Connect(function(effectDefinition: EffectDefinition)
+	table.insert(queuedEffects, effectDefinition)
+end)
 
 RunService.PreRender:Connect(function(deltaTime: number)
 	local timeToRender = workspace:GetServerTimeNow() - Globals.VIEW_INTERPOLATION_DELAY - Globals.NETWORK_DELTA_TIME
@@ -156,6 +175,8 @@ RunService.PreRender:Connect(function(deltaTime: number)
 	bulkMove()
 
 	table.clear(interpolatedEntities)
+
+	playQueuedEffects()
 end)
 
 return nil

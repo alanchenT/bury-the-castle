@@ -5,13 +5,13 @@ local IS_SERVER = RunService:IsServer()
 
 local Types = require("@Types")
 local Simulation = require("@Core/Simulation/Simulation")
-local BaseItem = require("./BaseItem")
+local BaseItem = require("../BaseItem")
 local Bomb = require("@Shared/Bombs/Bomb")
 
 type InputInfo = Types.InputInfo
 type BaseItem = BaseItem.BaseItem
 
-local function parry(self: BaseItem)
+local function spawnBomb(self: BaseItem): ()
 	if self.CharacterOwner == nil then
 		return
 	end
@@ -23,27 +23,18 @@ local function parry(self: BaseItem)
 		return
 	end
 
-	local latestCommand = playerRecord.LatestCommand
+	local lookVector = playerRecord:GetLookVector()
 
-	if latestCommand == nil then
-		return
-	end
-
-	local pitch, yaw = latestCommand.Pitch, latestCommand.Yaw
-
-	local lookVector = CFrame.fromEulerAnglesYXZ(pitch, yaw, 0).LookVector
-
-	local size = Vector3.new(5, 5, -10)
-
-	local result =
-		workspace:Blockcast(CFrame.new(self.CharacterOwner:GetPivot().Position + lookVector * 3), size, lookVector)
-
-	print(result)
+	local bomb = Bomb.new({ Name = "BouncyBomb" })
+	Simulation.Insert(bomb)
+	bomb:SetPosition(playerRecord:GetPosition() + lookVector * 3)
+	bomb:ApplyImpulse(lookVector, 100)
 end
 
 return function(self: BaseItem): BaseItem
 	self.OnSetActive:Connect(function(inputInfo: InputInfo, state: boolean)
 		if state then
+			self.AnimationController:Play("Idle")
 			self.IsActive = true
 		else
 			self.AnimationController:StopAll()
@@ -57,11 +48,11 @@ return function(self: BaseItem): BaseItem
 		end
 
 		local input = inputInfo.Name
-		if input == "MOUSE2" and inputInfo.State == "BEGIN" then
-			self.AnimationController:Play("Swing")
+		if input == "MOUSE1" and inputInfo.State == "END" then
+			self.AnimationController:Play("Underhand")
 
 			if IS_SERVER then
-				parry(self)
+				spawnBomb(self)
 			end
 		end
 	end)

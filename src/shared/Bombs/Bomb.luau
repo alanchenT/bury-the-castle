@@ -56,7 +56,11 @@ export type Bomb = setmetatable<Fields, { __index: typeof(Bomb) }>
 
 function Bomb.Explode(self: Bomb): ()
 	effectEvent:FireAll({
-		CFrame = self.CFrame,
+		Name = "Explosion",
+		EffectData = {
+			CFrame = self.CFrame,
+			Scale = 2,
+		},
 	})
 end
 
@@ -82,7 +86,6 @@ end
 
 function Bomb.ClientUpdate(self: Bomb): ()
 	if self.Fuse <= 0 then
-		warn("oh shit!")
 	end
 end
 
@@ -105,6 +108,7 @@ end
 
 function Bomb.PostUpdate(self: Bomb): ()
 	if self.Fuse <= 0 then
+		self:Explode()
 		Simulation.Remove(self)
 	end
 end

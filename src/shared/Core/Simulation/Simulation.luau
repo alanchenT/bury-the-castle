@@ -21,6 +21,7 @@ type Simulation = {
 	PlayerRecords: { [Player]: PlayerRecord },
 
 	CurrentTick: () -> number,
+	CurrentTime: () -> number,
 	GetPlayerRecord: (player: Player?) -> PlayerRecord,
 	GetPlayerId: (player: Player?) -> number,
 	IsOwnedByPlayer: (entity: any, playerId: number?) -> boolean,
@@ -41,6 +42,10 @@ Simulation.Remove = module.Remove
 
 function Simulation.CurrentTick(): number
 	return module.CurrentTick
+end
+
+function Simulation.CurrentTime(): number
+	return module.CurrentTime
 end
 
 -- Pass in no argument on the client to get the local player record
