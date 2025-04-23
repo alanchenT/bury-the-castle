@@ -56,22 +56,26 @@ local function updateEntity(old: any, new: any): ()
 	end
 end
 
-local function updateNetworkedEntities(newEntities: { Entity }): ()
-	for entityId, entity in networkedEntityTable do
-		local newEntity = newEntities[entityId] :: Entity?
+local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: number?): ()
+	local comparisonSnapshot = if comparisonTick then networkedEntitySnapshotBuffer:FromTick(comparisonTick) else nil
+	local comparisonState = if comparisonSnapshot then comparisonSnapshot.State else nil
 
-		-- Destroy our local copy
-		if not newEntity or (newEntity and newEntity.ClassName ~= entity.ClassName) then
-			entity:Destroy()
+	for entityId, clientSideEntity in networkedEntityTable do
+		local newEntity = newEntities[entityId] :: Entity?
+		local oldEntity = if comparisonState then comparisonState[entityId] else nil
+
+		-- The entity data is now nil or a new entity has taken its place
+		if not newEntity or (oldEntity and newEntity ~= oldEntity) then
+			clientSideEntity:Destroy()
 			networkedEntityTable[entityId] = nil
 		end
 	end
 
 	for entityId, entity in newEntities do
-		local previousEntity = networkedEntityTable[entityId] :: Entity?
+		local previousClientSideEntity = networkedEntityTable[entityId] :: Entity?
 
 		-- Make a copy to run our client-side functions on
-		if not previousEntity or (previousEntity and previousEntity.ClassName ~= entity.ClassName) then
+		if not previousClientSideEntity then
 			local entityCopy = TableUtilities.DeepCopy(entity)
 			entityCopy.Id = entityId -- The copy doesn't come with the ID!
 			setmetatable(entityCopy, getmetatable(entity :: any))
@@ -79,10 +83,11 @@ local function updateNetworkedEntities(newEntities: { Entity }): ()
 			if entityCopy.Init then
 				entityCopy:Init()
 			end
+			Shared.TagEntityInstances(entityCopy)
 
 			networkedEntityTable[entityId] = entityCopy
 		else -- Just copy over the fields
-			updateEntity(previousEntity, entity)
+			updateEntity(previousClientSideEntity, entity)
 		end
 	end
 
@@ -114,7 +119,7 @@ local function receiveServerSnapshot(b: buffer): ()
 
 	networkedEntitySnapshotBuffer:Insert(serverSnapshot)
 
-	updateNetworkedEntities(serverState)
+	updateNetworkedEntities(serverState, metadata.ComparisonTick)
 end
 
 local Client = {
@@ -192,6 +197,7 @@ function Client.Insert(entity: Entity): ()
 		localEntityTable[id] = entity
 	end
 
+	Shared.TagEntityInstances(entity)
 	--[[
 	if entity.Init then
 		entity:Init()

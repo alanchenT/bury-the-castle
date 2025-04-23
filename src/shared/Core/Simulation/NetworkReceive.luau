@@ -16,6 +16,12 @@ type SnapshotMetadata = {
 	ComparisonTick: number?,
 }
 
+export type ServerState = {
+	CreatedEntities: { [number]: true },
+	DestroyedEntities: { [number]: true },
+	Entities: { [number]: Entity },
+}
+
 local currentSnapshot = {}
 local isBuilding = false
 
@@ -62,6 +68,8 @@ local function deserializeSnapshot(b: Buffer, metadata: SnapshotMetadata, snapsh
 	local comparisonTick: number = -1
 	local comparisonSnapshot = nil
 
+	local currentSnapshot = {} :: { Entity }
+
 	if not metadata.Full then
 		comparisonTick = metadata.ComparisonTick :: number
 		comparisonSnapshot = snapshotBuffer:FromTick(comparisonTick)
@@ -69,36 +77,40 @@ local function deserializeSnapshot(b: Buffer, metadata: SnapshotMetadata, snapsh
 		if not comparisonSnapshot then
 			warn("Missing comparison snapshot!")
 			return nil
+		else -- Fill in old entities for delta snapshot
+			for entityId, oldEntity in comparisonSnapshot.State do
+				currentSnapshot[entityId] = oldEntity
+			end
 		end
 	end
 
 	local length = buffer.len(b.Buffer)
-	local snapshot = {}
 
 	while b.Cursor < length do
 		local id, isFullSnapshot, isDeletion = Entity.DeserializeEntityId(b)
 
-		local deserializedEntity
-
-		if isFullSnapshot then
+		if isFullSnapshot then -- New entity
 			local classId = buffer.readu16(b.Buffer, b.Cursor)
 			b.Cursor += 2
 
 			local className = Entity.IdToClassName[classId]
 			local metatable = Entity.ClassNameToMetatable[className]
 
-			deserializedEntity = metatable.Protocol.Deserialize(b)
+			local deserializedEntity = metatable.Protocol.Deserialize(b)
 			setmetatable(deserializedEntity, metatable)
+
+			currentSnapshot[id] = deserializedEntity :: any
 		else
 			if not comparisonSnapshot then
 				continue
 			end
 
 			if isDeletion then
+				currentSnapshot[id] = nil
 				continue
 			end
 
-			local previousEntity = comparisonSnapshot.State[id] :: Entity?
+			local previousEntity = currentSnapshot[id] :: Entity?
 
 			if not previousEntity then
 				continue
@@ -106,15 +118,15 @@ local function deserializeSnapshot(b: Buffer, metadata: SnapshotMetadata, snapsh
 
 			if previousEntity.Protocol.DeserializeDeltas then
 				local deltas = previousEntity.Protocol.DeserializeDeltas(b)
-				deserializedEntity = TableUtilities.ApplyDeltas(previousEntity, deltas)
-				setmetatable(deserializedEntity, getmetatable(previousEntity))
+				TableUtilities.ApplyDeltas(previousEntity, deltas)
+				-- setmetatable(deserializedEntity, getmetatable(previousEntity))
+
+				-- snapshot[id] = deserializedEntity :: any
 			end
 		end
-
-		snapshot[id] = deserializedEntity
 	end
 
-	return snapshot :: { Entity }
+	return currentSnapshot
 end
 
 local NetworkReceive = {}

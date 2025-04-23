@@ -17,7 +17,7 @@ function TableUtilities.DeepCopy<T>(tbl: T & {}): T
 end
 
 -- This is dumb
-function TableUtilities.GenerateDeltas(oldTable: any & {}, newTable: any & {}): (any, number)
+function TableUtilities.GenerateDeltas(oldTable: any, newTable: any): (any, number)
 	if not oldTable then
 		return TableUtilities.DeepCopy(newTable), 0
 	end
@@ -30,7 +30,7 @@ function TableUtilities.GenerateDeltas(oldTable: any & {}, newTable: any & {}): 
 	local changes = 0
 
 	for key, data in newTable do
-		local oldData = oldTable[key]
+		local oldData = (oldTable :: any)[key]
 
 		if oldData == nil then
 			deltaTable[key] = data
@@ -59,20 +59,15 @@ function TableUtilities.ApplyDeltas(target: any, deltas: any): any
 		target = {}
 	end
 
-	local newTable = TableUtilities.DeepCopy(target)
-	if newTable == nil then
-		newTable = {}
-	end
-
 	for key, value in deltas do
 		if type(value) == "table" then
-			newTable[key] = TableUtilities.ApplyDeltas(target[key], value)
+			target[key] = TableUtilities.ApplyDeltas(target[key], value)
 		else
-			newTable[key] = value
+			target[key] = value
 		end
 	end
 
-	return newTable
+	return target
 end
 
 return TableUtilities

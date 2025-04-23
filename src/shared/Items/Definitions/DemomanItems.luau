@@ -63,9 +63,9 @@ return {
 		},
 	},
 
-	Bomb = {
-		Name = "Bomb",
-		DisplayName = "Bomb",
+	HeldBomb = {
+		Name = "HeldBomb",
+		DisplayName = "HeldBomb",
 
 		Tags = {
 			Equippable = true,

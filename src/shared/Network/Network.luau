@@ -19,6 +19,7 @@ local DEFINITIONS = {
 		Protocol = p.build(p.table({
 			Name = p.keys({
 				Explosion = 0,
+				Parry = 1,
 			}),
 			EffectData = p.partial({
 				CFrame = p.cframe,

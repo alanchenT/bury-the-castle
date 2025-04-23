@@ -13,6 +13,7 @@ local ItemSchema = require("@Shared/Items/ItemSchema")
 local BaseItem = require("@Shared/Items/BaseItem")
 
 local Bomb = require("@Shared/Bombs/Bomb")
+local Base = require("@Core/Game/Base")
 local Character = require("@Shared/Character/Character")
 
 local demomanItems = { "RightArm", "LeftArm" }
@@ -24,6 +25,15 @@ local function setClassDemoman(character: Character.Character): ()
 		local item = BaseItem.new(ItemSchema.Definitions[itemName])
 		character:AddItem(item)
 	end
+end
+
+local function createBases(): ()
+	local baseModel = workspace:FindFirstChild("Base") :: Model
+
+	local base = Base.new(baseModel)
+	base.Team = "RED"
+
+	Simulation.Insert(base)
 end
 
 local function playerAdded(player: Player): ()
@@ -40,7 +50,7 @@ local function playerAdded(player: Player): ()
 	player.CharacterAdded:Connect(function(model: Model)
 		if model:IsAncestorOf(workspace) then
 			character:SetWorldModel(model)
-		else
+		else -- Only for Studio
 			model.AncestryChanged:Once(function(child: Instance, parent: Instance?)
 				if parent == workspace then
 					character:SetWorldModel(model)
@@ -64,10 +74,23 @@ end)
 
 Simulation.Init()
 
+createBases()
+
 task.wait(3)
+--[[
 local bomb = Bomb.new({ Name = "BouncyBomb" })
 
 Simulation.Insert(bomb)
 bomb:SetPosition(Vector3.new(-186.703, 41.243, -40.934))
+
+do
+	local b = Bomb.new({ Name = "BouncyBomb" })
+
+	Simulation.Insert(b)
+	b.Fuse = 1000000
+	b.PrimaryPart.Anchored = true
+	b:SetPosition(Vector3.new(26.968, 6.435, -71.256))
+end
+]]
 
 print("Hello world, from server!")

@@ -1,6 +1,5 @@
 --!native
 
-local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,6 +30,8 @@ local Server = {
 	NextTickTime = workspace:GetServerTimeNow(),
 
 	NetworkedEntities = networkedEntityTable,
+	NetworkedEntitiesSnapshotBuffer = networkedEntitySnapshotBuffer,
+
 	LocalEntities = localEntityTable,
 
 	PlayerRecords = playerRecords,
@@ -107,6 +108,7 @@ function Server.Insert(entity: any): ()
 		networkedEntityTable[id] = entity
 	end
 
+	Shared.TagEntityInstances(entity)
 	--[[
 	if entity.Init then
 		entity:Init()

@@ -3,7 +3,7 @@ local Types = require("@Types")
 export type Snapshot = {
 	CreationTime: number,
 	Tick: number,
-	State: any,
+	State: { any },
 }
 
 type Fields = {

@@ -5,13 +5,23 @@ local IS_SERVER = RunService:IsServer()
 
 local Types = require("@Types")
 local Simulation = require("@Core/Simulation/Simulation")
+local Network = require("@Network/Network")
 local BaseItem = require("../BaseItem")
 local Bomb = require("@Shared/Bombs/Bomb")
 
+local VisualDebug = require("@Shared/Utilities/VisualDebug")
+
 type InputInfo = Types.InputInfo
 type BaseItem = BaseItem.BaseItem
+type Bomb = Bomb.Bomb
 
-local function parry(self: BaseItem)
+local effectsEvent = Network.Event("Effect")
+
+local parryInterval = 0.03
+local parryHitboxes = 5
+local parryHitboxSize = Vector3.new(10, 8, 12)
+
+local function parry(self: BaseItem): ()
 	if self.CharacterOwner == nil then
 		return
 	end
@@ -23,16 +33,69 @@ local function parry(self: BaseItem)
 		return
 	end
 
-	local lookVector = playerRecord:GetLookVector()
+	local hitEntities = {}
 
-	local size = Vector3.new(5, 5, -10)
+	for i = 1, parryHitboxes do
+		if not self.IsActive then
+			return
+		end
 
-	local result = workspace:Blockcast(CFrame.new(playerRecord:GetPosition() + lookVector * 3), size, lookVector)
+		local lookVector = playerRecord:GetLookVector()
+		local origin = playerRecord:GetPosition() + lookVector * (parryHitboxSize.Z / 2 + 1)
 
-	print(result)
+		local overlapParams = OverlapParams.new()
+
+		-- Only parry bombs, I guess
+		local rewoundState = Simulation.Rewind(playerRecord.LatestCommand, function(entity: any)
+			return entity.ClassName == "Bomb"
+		end, playerRecord)
+
+		if not rewoundState then
+			continue
+		end
+
+		local models = Simulation.CreateRewoundModels(rewoundState)
+		overlapParams:AddToFilter(models :: any)
+		overlapParams.FilterType = Enum.RaycastFilterType.Include
+
+		local results =
+			workspace:GetPartBoundsInBox(CFrame.new(origin, origin + lookVector), parryHitboxSize, overlapParams)
+
+		-- VisualDebug.Box(CFrame.new(origin, origin + lookVector), parryHitboxSize)
+
+		for j, hitPart in results do
+			local entityId = Simulation.GetEntityIdFromPart(hitPart)
+
+			if not entityId or hitEntities[entityId] then
+				continue
+			end
+
+			hitEntities[entityId] = true
+
+			local entity = Simulation.FromId(entityId)
+			if entity.ClassName == "Bomb" then
+				local bomb = entity :: Bomb
+				bomb:ApplyImpulse(lookVector, 100)
+
+				effectsEvent:FireAll({
+					Name = "Explosion",
+					EffectData = {
+						CFrame = CFrame.new(hitPart.Position, hitPart.Position + lookVector),
+						EntityId = entityId,
+					},
+				})
+			end
+		end
+
+		Simulation.EndRewind()
+
+		task.wait(parryInterval)
+	end
 end
 
 return function(self: BaseItem): BaseItem
+	local swingTimer = self:AddTimer("Swing", 0.8)
+
 	self.OnSetActive:Connect(function(inputInfo: InputInfo, state: boolean)
 		if state then
 			self.IsActive = true
@@ -48,7 +111,14 @@ return function(self: BaseItem): BaseItem
 		end
 
 		local input = inputInfo.Name
-		if input == "MOUSE2" and inputInfo.State == "BEGIN" then
+		if input == "MOUSE2" then
+			local canSwing = swingTimer.IsActive
+			if canSwing then
+				return
+			end
+
+			swingTimer:Start()
+
 			self.AnimationController:Play("Swing")
 
 			if IS_SERVER then

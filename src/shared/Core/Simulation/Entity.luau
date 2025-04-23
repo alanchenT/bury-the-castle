@@ -78,6 +78,10 @@ local function DUMMY_FUNCTION<T>(self: T): ()
 	return
 end
 
+function Entity.TagInstance(entity: any, instance: Instance): ()
+	instance:SetAttribute("EntityId", entity.Id)
+end
+
 -- This is dumb (metatables are v2's kryptonite)
 function Entity.RegisterClass(metatable: any): ()
 	local classId = generateId(metatable.ClassName)
@@ -147,12 +151,16 @@ function Entity.DeserializeEntityId(b: Buffer): (number, boolean, boolean)
 	b.Cursor += 2
 
 	local isFullSnapshot = bit32.band(entityId, NEW_ENTITY) == NEW_ENTITY
-	local deserializedEntityId = if isFullSnapshot then entityId - NEW_ENTITY else entityId
+	if isFullSnapshot then
+		entityId -= NEW_ENTITY
+	end
 
-	-- This will only be checked for delta snapshots
 	local isDeletion = bit32.band(entityId, DELETE_ENTITY) == DELETE_ENTITY
+	if isDeletion then
+		entityId -= DELETE_ENTITY
+	end
 
-	return deserializedEntityId, isFullSnapshot, isDeletion
+	return entityId, isFullSnapshot, isDeletion
 end
 
 function Entity.PlayerProxy(player: Player, entity: any): boolean

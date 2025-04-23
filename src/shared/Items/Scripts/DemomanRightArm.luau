@@ -32,6 +32,8 @@ local function spawnBomb(self: BaseItem): ()
 end
 
 return function(self: BaseItem): BaseItem
+	local throwTimer = self:AddTimer("Throw", 0.35)
+
 	self.OnSetActive:Connect(function(inputInfo: InputInfo, state: boolean)
 		if state then
 			self.AnimationController:Play("Idle")
@@ -42,13 +44,25 @@ return function(self: BaseItem): BaseItem
 		end
 	end)
 
+	self.OnOtherItemSetActive:Connect(function(otherItem: BaseItem, inputInfo: InputInfo, state: boolean)
+		if otherItem.Name == "HeldBomb" and state then
+		end
+	end)
+
 	self.OnInput:Connect(function(inputInfo: InputInfo)
 		if not self.IsActive then
 			return
 		end
 
 		local input = inputInfo.Name
-		if input == "MOUSE1" and inputInfo.State == "END" then
+		if input == "MOUSE1" then
+			local canThrow = throwTimer.IsActive
+			if canThrow then
+				return
+			end
+
+			throwTimer:Start()
+
 			self.AnimationController:Play("Underhand")
 
 			if IS_SERVER then

@@ -29,7 +29,7 @@ local function setupBoundingBox() end
 local Projectile = {}
 
 function Projectile.InitModel(definition: ProjectileDefinition): Model
-	local modelDefinition = definition.Model
+	local modelDefinition = definition.WorldModel
 
 	local model = Models:WaitForChild(modelDefinition.Name):Clone() :: Model
 
@@ -45,6 +45,10 @@ function Projectile.InitModel(definition: ProjectileDefinition): Model
 
 	if definition.MaxTorque then
 		Projectile.SetMaxTorque(primaryPart, definition.MaxTorque)
+	end
+
+	if definition.GravityScale then
+		Projectile.SetGravityScale(primaryPart, definition.GravityScale)
 	end
 
 	model.Parent = Entity.EntityModelsFolder
@@ -111,9 +115,10 @@ function Projectile.GetTouchingParts(primaryPart: BasePart): { BasePart }
 	local overlapParams = OverlapParams.new()
 	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
 	overlapParams.CollisionGroup = primaryPart.CollisionGroup
+
 	overlapParams:AddToFilter(primaryPart.Parent :: Instance)
 
-	local parts = workspace:GetPartBoundsInBox(primaryPart.CFrame, primaryPart.Size)
+	local parts = workspace:GetPartBoundsInBox(primaryPart.CFrame, primaryPart.Size, overlapParams)
 
 	return parts
 end

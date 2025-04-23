@@ -18,6 +18,7 @@ type InputTable = InputState.InputTable
 export type Command = {
 	ClientTick: number,
 	LatestUpdateTick: number,
+	CreationTime: number,
 	Id: number,
 
 	Position: Vector3, -- For the client's character
@@ -31,6 +32,7 @@ local MAXIMUM_QUEUED_COMMANDS = 6
 local DUMMY_COMMAND = {
 	ClientTick = -1,
 	LatestUpdateTick = 0,
+	CreationTime = -1,
 	Id = -1,
 
 	Position = Vector3.zero,
@@ -43,6 +45,7 @@ local DUMMY_COMMAND = {
 local commandProtocol = p.build(p.table({
 	ClientTick = p.u32,
 	LatestUpdateTick = p.u32,
+	CreationTime = p.f64,
 	Id = p.u32,
 
 	Position = p.vector3,
@@ -65,6 +68,7 @@ local function generateCommand(inputs: InputTable, clientTick: number, latestUpd
 	return {
 		ClientTick = clientTick,
 		LatestUpdateTick = latestUpdateTick or 0,
+		CreationTime = workspace:GetServerTimeNow(),
 		Id = currentCommandId,
 
 		Position = if localCharacter then localCharacter:GetPivot().Position else cameraCFrame.Position,

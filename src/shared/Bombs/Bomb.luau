@@ -24,14 +24,15 @@ local effectEvent = Network.Event("Effect")
 
 local protocol = p.build(p.table({
 	Name = p.keys(Definitions),
-	Fuse = p.f16,
+	Fuse = p.f32,
+	IsFuseActive = p.boolean,
 	CFrame = p.cframe,
 }))
 
 local interpolator = i.build({
 	CFrame = i.cframe,
 }, {
-	Model = true,
+	WorldModel = true,
 })
 
 local Bomb = {
@@ -40,16 +41,23 @@ local Bomb = {
 
 	Protocol = protocol,
 	Interpolator = interpolator,
+
+	InstanceKeys = {
+		WorldModel = true,
+	},
 }
 Bomb.__index = Bomb
 
 type Fields = {
-	Model: Model,
+	WorldModel: Model,
 	PrimaryPart: BasePart,
 
 	Name: BombType,
 	Fuse: number,
+	IsFuseActive: boolean,
 	CFrame: CFrame,
+
+	CreationTime: number,
 }
 
 export type Bomb = setmetatable<Fields, { __index: typeof(Bomb) }>
@@ -66,7 +74,7 @@ end
 
 function Bomb.SetPosition(self: Bomb, position: Vector3): ()
 	self.CFrame = CFrame.new(position)
-	self.Model:PivotTo(self.CFrame)
+	self.WorldModel:PivotTo(self.CFrame)
 end
 
 function Bomb.ApplyImpulse(self: Bomb, direction: Vector3, velocity: number): ()
@@ -80,8 +88,10 @@ function Bomb.Init(self: Bomb): ()
 	local primaryPart = model.PrimaryPart :: BasePart
 	primaryPart.Anchored = false
 
-	self.Model = model
+	self.WorldModel = model
 	self.PrimaryPart = primaryPart
+
+	self.CreationTime = workspace:GetServerTimeNow()
 end
 
 function Bomb.ClientUpdate(self: Bomb): ()
@@ -90,18 +100,39 @@ function Bomb.ClientUpdate(self: Bomb): ()
 end
 
 function Bomb.Update(self: Bomb): ()
-	self.CFrame = self.Model:GetPivot()
-	self.Fuse -= Globals.DELTA_TIME
+	self.CFrame = self.WorldModel:GetPivot()
 
-	if not self.PrimaryPart then
+	if self.IsFuseActive then
+		self.Fuse -= Globals.DELTA_TIME
+	end
+
+	if not self.PrimaryPart or self.PrimaryPart.Parent == nil then
 		return
 	end
 
 	local touchingParts = Projectile.GetTouchingParts(self.PrimaryPart)
+	local hitEntities = Simulation.GetEntityIdsFromPartList(touchingParts)
 
-	if #touchingParts > 0 then
-		for i, part in touchingParts do
-			local modelAncestor = part:FindFirstAncestorOfClass("Model")
+	-- Hit the ground, so light the fuse
+	if #hitEntities == 0 and #touchingParts > 0 and not self.IsFuseActive then
+		self.IsFuseActive = true
+		return
+	end
+
+	for entityId in hitEntities do
+		local entity = Simulation.FromId(entityId)
+
+		if entity.ClassName == "Character" then
+			-- Blow up if our fuse isn't lit and we hit a character
+			if not self.IsFuseActive then
+				self.Fuse = 0
+				print("oh shit we just hit some guy")
+				break
+			end
+		elseif entity.ClassName == "Base" then
+			warn("we hit the base!")
+			self.Fuse = 0
+			break
 		end
 	end
 end
@@ -114,7 +145,7 @@ function Bomb.PostUpdate(self: Bomb): ()
 end
 
 function Bomb.Destroy(self: Bomb): ()
-	self.Model:Destroy()
+	self.WorldModel:Destroy()
 end
 
 Entity.RegisterClass(Bomb)
@@ -125,6 +156,7 @@ local function new(params: BombConstructorParams): Bomb
 	local self = {
 		Name = params.Name,
 		Fuse = properties.Fuse,
+		IsFuseActive = false,
 		CFrame = CFrame.new(),
 	} :: Fields
 	setmetatable(self, Bomb)

@@ -101,6 +101,10 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 
 	self.WorldModel = model
 
+	if model then
+		Entity.TagInstance(self, model)
+	end
+
 	for i, item in self.Inventory:GetItems() do
 		item:SetCharacterOwner(model)
 	end
@@ -111,6 +115,7 @@ function Character.AddItem(self: Character, item: BaseItem): ()
 
 	local slotName = self.Inventory:AddItem(item, self.PlayerClass)
 	self.ItemMap[slotName] = item.Name
+	Simulation.Insert(item)
 end
 
 function Character.Init(self: Character): ()
@@ -149,6 +154,7 @@ function Character.ClientUpdate(self: Character): ()
 			local newItem = BaseItem.new(ItemSchema.Definitions[itemName])
 			newItem:SetCharacterOwner(self.WorldModel)
 			self.Inventory:AddItemToSlot(newItem, slotName)
+			Simulation.Insert(newItem)
 		end
 	end
 end
@@ -171,6 +177,10 @@ function Character.PostUpdate(self: Character): ()
 end
 
 function Character.Destroy(self: Character): ()
+	if self.WorldModel then
+		self.WorldModel:Destroy()
+	end
+
 	return
 end
 

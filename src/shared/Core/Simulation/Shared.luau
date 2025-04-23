@@ -34,17 +34,28 @@ function Shared.IdAllocator(size: number): IdAllocator
 		return table.remove(freeIds, #freeIds) :: number
 	end
 
-	-- Is this a good idea? I dunno
 	local function release(id: number): ()
-		task.delay(1, function()
-			table.insert(freeIds, id)
-		end)
+		table.insert(freeIds, 1, id)
 	end
 
 	return {
 		Allocate = allocate,
 		Release = release,
 	}
+end
+
+function Shared.TagEntityInstances(entity: any): ()
+	local instanceKeys = entity.InstanceKeys
+
+	if not instanceKeys then
+		return
+	end
+
+	for key in instanceKeys do
+		if entity[key] and typeof(entity[key]) == "Instance" then
+			entity[key]:SetAttribute("EntityId", entity.Id)
+		end
+	end
 end
 
 -- This is dumb (true false)

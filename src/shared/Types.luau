@@ -5,6 +5,7 @@ local p = require("@Network/Protocol")
 local i = require("@Core/Simulation/Interpolator")
 
 export type PlayerClass = PlayerClass.PlayerClass
+export type Team = "RED" | "BLUE" | "UNASSIGNED" | "NEUTRAL"
 
 export type Value<T> = { Value: T }
 export type Resolvable<T> = T | ((...any) -> T) | Value<T>
@@ -77,6 +78,8 @@ export type EntityMetatable<T = any> = {
 	Protocol: Protocol<T>,
 	Interpolator: Interpolator,
 
+	InstanceKeys: { [string]: true }?,
+
 	Update: (self: T) -> (),
 	PostUpdate: (self: T) -> (),
 
@@ -98,7 +101,7 @@ export type CustomPhysicalProperties = {
 
 export type ProjectileDefinition = {
 	DisplayName: string,
-	Model: ProjectileModelDefinition,
+	WorldModel: ProjectileModelDefinition,
 	CustomPhysicalProperties: CustomPhysicalProperties?,
 
 	CollisionGroup: string?,

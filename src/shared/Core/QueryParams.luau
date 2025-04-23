@@ -1,0 +1,3 @@
+local QueryParams = {}
+
+return QueryParams

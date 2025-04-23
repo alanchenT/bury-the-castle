@@ -7,6 +7,7 @@ local AssetManager = require("@Shared/Assets/AssetManager")
 local AnimationController = require("@Shared/Effects/Animations/AnimationController")
 local Signal = require("@Utilities/Signal")
 local ItemWorldModel = require("./ItemWorldModel")
+local Timer = require("@Utilities/Timer")
 
 local ItemScripts = script.Parent.Scripts
 
@@ -17,14 +18,7 @@ type AnimationController = AnimationController.AnimationController
 type Signal<T...> = Signal.Signal<T...>
 type ItemWorldModel = ItemWorldModel.ItemWorldModel
 type ItemWorldModelDefinition = ItemWorldModel.ItemWorldModelDefinition
-
-export type ActionEvent = {}
-
-export type ActionDefinition = {
-	Name: string,
-	Inputs: Input,
-	Events: {},
-}
+type Timer = Timer.Timer
 
 export type ItemDefinition = {
 	Name: string,
@@ -87,6 +81,7 @@ type Fields = {
 	CharacterOwner: Model?,
 
 	Values: { [string]: number },
+	Timers: { [string]: Timer },
 	AnimationController: AnimationController,
 	IsActive: boolean,
 	Definition: ItemDefinition,
@@ -128,15 +123,29 @@ function BaseItem.SetCharacterOwner(self: BaseItem, model: Model?)
 	end
 end
 
-function BaseItem.AddAction(self: BaseItem, definition: ActionDefinition): () end
+function BaseItem.AddTimer(self: BaseItem, timerName: string, duration: number): Timer
+	local timer = Timer.new(duration)
+	self.Timers[timerName] = timer
+	return timer
+end
 
-function BaseItem.HandleInput(self: BaseItem, inputInfo: InputInfo) end
+function BaseItem.Update(self: BaseItem): ()
+	for timerName, timer in self.Timers do
+		timer:Update()
+	end
+end
 
-function BaseItem.Update(self: BaseItem): () end
+function BaseItem.PostUpdate(self: BaseItem): () end
 
 function BaseItem.Equip(self: BaseItem): () end
 
 function BaseItem.Unequip(self: BaseItem): () end
+
+function BaseItem.Destroy(self: BaseItem): ()
+	if self.WorldModel then
+		self.WorldModel:Destroy()
+	end
+end
 
 local function new(definition: ItemDefinition): BaseItem
 	local self = {
@@ -145,6 +154,7 @@ local function new(definition: ItemDefinition): BaseItem
 		CharacterOwner = nil,
 
 		Values = {},
+		Timers = {},
 		AnimationController = AnimationController.new(),
 		IsActive = false,
 		Definition = definition,
