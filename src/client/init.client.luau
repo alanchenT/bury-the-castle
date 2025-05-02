@@ -6,11 +6,13 @@ local Rendering = require("@Core/Simulation/Rendering")
 
 -- local Input = require("@Client/Input")
 
-local Bomb = require("@Shared/Bombs/Bomb")
 local Base = require("@Core/Game/Base")
 local Character = require("@Shared/Character/Character")
+local Projectile = require("@Shared/Projectiles/Projectile")
 
 local AssetManager = require("@Shared/Assets/AssetManager")
+
+local AnimationEventPlayer = require("@Shared/Effects/Animations/AnimationEventPlayer")
 
 Simulation.Init()
 

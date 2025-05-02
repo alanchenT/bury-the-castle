@@ -57,7 +57,6 @@ return {
 				Path = "items/left_arm/swing",
 				Properties = {
 					Priority = Enum.AnimationPriority.Action4,
-					Speed = 1.5,
 				},
 			},
 		},
@@ -66,6 +65,7 @@ return {
 	HeldBomb = {
 		Name = "HeldBomb",
 		DisplayName = "HeldBomb",
+		Module = "HeldItem",
 
 		Tags = {
 			Equippable = true,
@@ -74,6 +74,88 @@ return {
 
 		UsedByClasses = {
 			Demoman = true,
+		},
+
+		DefaultInventorySlot = "Bomb",
+	},
+
+	BouncyBomb = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "BouncyBomb",
+		DisplayName = "BouncyBomb",
+
+		WorldModel = {
+			Name = "BouncyBomb",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.zero,
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
+
+	Bomb = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "Bomb",
+		DisplayName = "Bomb",
+
+		WorldModel = {
+			Name = "Bomb",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.zero,
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
+
+	MiniBomb = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "MiniBomb",
+		DisplayName = "Mini Bomb",
+
+		WorldModel = {
+			Name = "MiniBomb",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.zero,
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
+
+	FloatingBomb = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "FloatingBomb",
+		DisplayName = "Floating Bomb",
+
+		orldModel = {
+			Name = "FloatingBomb",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.zero,
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
 		},
 	},
 }

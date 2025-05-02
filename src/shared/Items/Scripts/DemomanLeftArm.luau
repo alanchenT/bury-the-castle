@@ -7,18 +7,19 @@ local Types = require("@Types")
 local Simulation = require("@Core/Simulation/Simulation")
 local Network = require("@Network/Network")
 local BaseItem = require("../BaseItem")
-local Bomb = require("@Shared/Bombs/Bomb")
+local Projectile = require("@Shared/Projectiles/Projectile")
+local EffectVariants = require("@Shared/Effects/EffectVariants")
 
 local VisualDebug = require("@Shared/Utilities/VisualDebug")
 
 type InputInfo = Types.InputInfo
 type BaseItem = BaseItem.BaseItem
-type Bomb = Bomb.Bomb
+type Projectile = Projectile.Projectile
 
 local effectsEvent = Network.Event("Effect")
 
-local parryInterval = 0.03
-local parryHitboxes = 5
+local parryInterval = 1 / 20 -- The command rate
+local parryHitboxes = 4
 local parryHitboxSize = Vector3.new(10, 8, 12)
 
 local function parry(self: BaseItem): ()
@@ -47,7 +48,7 @@ local function parry(self: BaseItem): ()
 
 		-- Only parry bombs, I guess
 		local rewoundState = Simulation.Rewind(playerRecord.LatestCommand, function(entity: any)
-			return entity.ClassName == "Bomb"
+			return entity.ClassName == "Projectile"
 		end, playerRecord)
 
 		if not rewoundState then
@@ -73,15 +74,17 @@ local function parry(self: BaseItem): ()
 			hitEntities[entityId] = true
 
 			local entity = Simulation.FromId(entityId)
-			if entity.ClassName == "Bomb" then
-				local bomb = entity :: Bomb
-				bomb:ApplyImpulse(lookVector, 100)
+
+			if entity.ClassName == "Projectile" then
+				local projectile = entity :: Projectile
+				projectile:ApplyImpulse(lookVector, 100, true)
 
 				effectsEvent:FireAll({
 					Name = "Explosion",
 					EffectData = {
 						CFrame = CFrame.new(hitPart.Position, hitPart.Position + lookVector),
 						EntityId = entityId,
+						Variant = EffectVariants.Explosion.Parry,
 					},
 				})
 			end

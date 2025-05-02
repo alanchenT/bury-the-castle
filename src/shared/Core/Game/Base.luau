@@ -33,6 +33,7 @@ type Fields = {
 	Team: Team,
 
 	Health: number,
+	MaxHealth: number,
 }
 
 export type Base = setmetatable<Fields, { __index: typeof(Base) }>

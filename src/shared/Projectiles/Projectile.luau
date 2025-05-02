@@ -3,14 +3,70 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local IS_SERVER = RunService:IsServer()
 
+local Types = require("@Types")
+local Entity = require("@Core/Simulation/Entity")
+local Signal = require("@Utilities/Signal")
+local Simulation = require("@Core/Simulation/Simulation")
+local ProjectileSchema = require("./ProjectileSchema")
+
+local p = require("@Network/Protocol")
+local i = require("@Core/Simulation/Interpolator")
+
 local Assets = ReplicatedStorage:WaitForChild("Assets") :: Folder
 local Models = Assets:WaitForChild("Models") :: Folder
 
-local Types = require("@Types")
-local Entity = require("@Core/Simulation/Entity")
+local ProjectileScripts = script.Parent.Scripts
 
-type CustomPhysicalProperties = Types.CustomPhysicalProperties
-type ProjectileDefinition = Types.ProjectileDefinition
+type Team = Types.Team
+type Signal<T...> = Signal.Signal<T...>
+
+type ProjectileConstructorParams = {
+	Name: string,
+	PlayerId: number?,
+}
+
+export type ProjectileModelDefinition = {
+	Name: string,
+	Scale: number?,
+}
+
+export type CustomPhysicalProperties = {
+	Density: number,
+	Elasticity: number,
+	ElasticityWeight: number,
+	Friction: number,
+	FrictionWeight: number,
+}
+
+export type ProjectileDefinition = {
+	Name: string,
+	DisplayName: string,
+	Module: string?,
+
+	WorldModel: ProjectileModelDefinition,
+	CustomPhysicalProperties: CustomPhysicalProperties?,
+
+	CollisionGroup: string?,
+	GravityScale: number?,
+
+	MaxTorque: number?,
+}
+
+local protocol = p.build(p.table({
+	Name = p.keys(ProjectileSchema.Definitions),
+	CFrame = p.cframe,
+
+	Values = p.partial({
+		Fuse = p.f16,
+		IsFuseActive = p.boolean,
+	}),
+}))
+
+local interpolator = i.build({
+	CFrame = i.cframe,
+}, {
+	WorldModel = true,
+})
 
 local function applyPhysicalProperties(primaryPart: BasePart, properties: CustomPhysicalProperties): ()
 	local props = PhysicalProperties.new(
@@ -24,43 +80,7 @@ local function applyPhysicalProperties(primaryPart: BasePart, properties: Custom
 	primaryPart.CustomPhysicalProperties = props
 end
 
-local function setupBoundingBox() end
-
-local Projectile = {}
-
-function Projectile.InitModel(definition: ProjectileDefinition): Model
-	local modelDefinition = definition.WorldModel
-
-	local model = Models:WaitForChild(modelDefinition.Name):Clone() :: Model
-
-	if modelDefinition.Scale then
-		model:ScaleTo(modelDefinition.Scale)
-	end
-
-	local primaryPart = model.PrimaryPart :: BasePart
-
-	if definition.CustomPhysicalProperties then
-		applyPhysicalProperties(primaryPart, definition.CustomPhysicalProperties)
-	end
-
-	if definition.MaxTorque then
-		Projectile.SetMaxTorque(primaryPart, definition.MaxTorque)
-	end
-
-	if definition.GravityScale then
-		Projectile.SetGravityScale(primaryPart, definition.GravityScale)
-	end
-
-	model.Parent = Entity.EntityModelsFolder
-
-	if IS_SERVER then
-		primaryPart:SetNetworkOwner()
-	end
-
-	return model
-end
-
-function Projectile.SetVectorForce(primaryPart: BasePart, forceName: string, force: Vector3): ()
+local function setVectorForce(primaryPart: BasePart, forceName: string, force: Vector3): ()
 	local vectorForce = primaryPart:FindFirstChild(forceName) :: VectorForce
 
 	if not vectorForce then
@@ -76,51 +96,175 @@ function Projectile.SetVectorForce(primaryPart: BasePart, forceName: string, for
 	vectorForce.Force = force
 end
 
-function Projectile.SetGravityScale(primaryPart: BasePart, scale: number): ()
+local function setGravityScale(primaryPart: BasePart, scale: number): ()
 	local force = Vector3.new(0, workspace.Gravity * scale, 0) * primaryPart.AssemblyMass
-	Projectile.SetVectorForce(primaryPart, "GravityScale", force)
+	setVectorForce(primaryPart, "GravityScale", force)
 end
 
-function Projectile.SetMaxTorque(primaryPart: BasePart, maxTorque: number): ()
-	local angularVelocity = primaryPart:FindFirstChild("AngularVelocity") :: AngularVelocity
+local function initModel(definition: ProjectileDefinition): Model
+	local modelDefinition = definition.WorldModel
 
-	if not angularVelocity then
-		angularVelocity = Instance.new("AngularVelocity")
-		angularVelocity.Attachment0 = primaryPart:FindFirstChildWhichIsA("Attachment")
-		angularVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
-		angularVelocity.Name = "MaxTorque"
-		angularVelocity.Enabled = true
-		angularVelocity.Parent = primaryPart
+	local model = Models:WaitForChild(modelDefinition.Name):Clone() :: Model
+
+	if modelDefinition.Scale then
+		model:ScaleTo(modelDefinition.Scale)
 	end
 
-	angularVelocity.MaxTorque = maxTorque
-end
+	local primaryPart = model.PrimaryPart :: BasePart
 
-function Projectile.ApplyImpulse(
-	primaryPart: BasePart,
-	direction: Vector3,
-	velocity: number,
-	multiplyByMass: boolean?
-): ()
-	local velocityVector = direction * velocity
-
-	if multiplyByMass == true then
-		velocityVector *= primaryPart.AssemblyMass
+	if definition.CustomPhysicalProperties then
+		applyPhysicalProperties(primaryPart, definition.CustomPhysicalProperties)
 	end
 
-	primaryPart:ApplyImpulse(velocityVector)
+	-- if definition.MaxTorque then
+	-- 	setMaxTorque(primaryPart, definition.MaxTorque)
+	-- end
+
+	if definition.GravityScale then
+		setGravityScale(primaryPart, definition.GravityScale)
+	end
+
+	model.Parent = Entity.EntityModelsFolder
+
+	if IS_SERVER then
+		primaryPart:SetNetworkOwner()
+	end
+
+	return model
 end
 
-function Projectile.GetTouchingParts(primaryPart: BasePart): { BasePart }
-	local overlapParams = OverlapParams.new()
-	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
-	overlapParams.CollisionGroup = primaryPart.CollisionGroup
+local function getTouchingParts(primaryPart: BasePart, customParams: OverlapParams?): { BasePart }
+	local overlapParams
 
-	overlapParams:AddToFilter(primaryPart.Parent :: Instance)
+	if customParams then
+		overlapParams = customParams
+	else
+		overlapParams = OverlapParams.new()
+		overlapParams.FilterType = Enum.RaycastFilterType.Exclude
+		overlapParams.CollisionGroup = primaryPart.CollisionGroup
+	end
+
+	overlapParams:AddToFilter(primaryPart.Parent)
 
 	local parts = workspace:GetPartBoundsInBox(primaryPart.CFrame, primaryPart.Size, overlapParams)
 
 	return parts
 end
 
-return Projectile
+local Projectile = {
+	ClassName = "Projectile",
+	IsLocal = false,
+
+	Protocol = protocol,
+	Interpolator = interpolator,
+
+	InstanceKeys = {
+		WorldModel = true,
+	},
+}
+Projectile.__index = Projectile
+
+type Fields = {
+	Definition: ProjectileDefinition,
+
+	WorldModel: Model,
+	PrimaryPart: BasePart,
+
+	Values: { [string]: any },
+
+	Name: string,
+	CFrame: CFrame,
+
+	Team: Team,
+	CreationTime: number,
+	PlayerId: number?,
+
+	OnUpdate: Signal<>,
+	OnPostUpdate: Signal<>,
+}
+
+export type Projectile = setmetatable<Fields, { __index: typeof(Projectile) }>
+
+function Projectile.ApplyImpulse(self: Projectile, direction: Vector3, velocity: number, multiplyByMass: true?): ()
+	local velocityVector = direction * velocity
+
+	if multiplyByMass == true then
+		velocityVector *= self.PrimaryPart.AssemblyMass
+	end
+
+	self.PrimaryPart:ApplyImpulse(velocityVector)
+end
+
+function Projectile.SetPosition(self: Projectile, position: Vector3): ()
+	self.CFrame = CFrame.new(position)
+	self.WorldModel:PivotTo(self.CFrame)
+end
+
+function Projectile.GetVelocity(self: Projectile): Vector3
+	return self.PrimaryPart.AssemblyLinearVelocity
+end
+
+function Projectile.Init(self: Projectile): ()
+	local definition = ProjectileSchema.Definitions[self.Name] :: ProjectileDefinition
+	local model = initModel(definition)
+
+	local primaryPart = model.PrimaryPart :: BasePart
+	primaryPart.Anchored = false
+
+	self.Definition = definition
+	self.WorldModel = model
+	self.PrimaryPart = primaryPart
+
+	self.CreationTime = workspace:GetServerTimeNow()
+
+	if definition.Module then
+		local implModule = ProjectileScripts:FindFirstChild(definition.Module, true)
+		local impl = require(implModule) :: any
+		impl(self)
+	end
+end
+
+function Projectile.Update(self: Projectile): ()
+	self.CFrame = self.WorldModel:GetPivot()
+
+	if not self.PrimaryPart or self.PrimaryPart.Parent == nil then
+		return
+	end
+
+	self.OnUpdate:Fire()
+end
+
+function Projectile.PostUpdate(self: Projectile): ()
+	self.OnPostUpdate:Fire()
+end
+
+function Projectile.Destroy(self: Projectile): ()
+	self.WorldModel:Destroy()
+end
+
+Entity.RegisterClass(Projectile)
+
+local function new(params: ProjectileConstructorParams): Projectile
+	local self = {
+		Name = params.Name,
+		PlayerId = params.PlayerId,
+
+		Values = {},
+		CFrame = CFrame.new(),
+		Team = "UNASSIGNED",
+
+		OnUpdate = Signal.new(),
+		OnPostUpdate = Signal.new(),
+	} :: Fields
+	setmetatable(self, Projectile)
+
+	self:Init()
+
+	return self
+end
+
+return {
+	new = new,
+
+	GetTouchingParts = getTouchingParts,
+}

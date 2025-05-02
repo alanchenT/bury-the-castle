@@ -28,6 +28,43 @@ export type ItemWorldModelDefinition = {
 	},
 }
 
+local function createHandle(model: Model): ()
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.CanCollide = false
+	handle.CanQuery = false
+	handle.CanTouch = false
+	handle.Anchored = false
+	handle.Size = Vector3.new(0.25, 0.25, 0.25)
+	handle.Transparency = 1
+	handle:SetAttribute("LockTransparency", true)
+	handle:PivotTo(model:GetPivot())
+	handle.Parent = model
+
+	model.PrimaryPart = handle
+
+	for i, part in model:GetChildren() do
+		if part.Name == "Handle" then
+			continue
+		end
+
+		if not part:IsA("BasePart") then
+			continue
+		end
+
+		part.Anchored = false
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+
+		local weldConstraint = Instance.new("WeldConstraint")
+		weldConstraint.Name = part.Name
+		weldConstraint.Part0 = part
+		weldConstraint.Part1 = handle
+		weldConstraint.Parent = handle
+	end
+end
+
 local ItemWorldModel = {}
 ItemWorldModel.__index = ItemWorldModel
 
@@ -102,12 +139,13 @@ local function new(worldModelDefinition: ItemWorldModelDefinition?): ItemWorldMo
 		return nil
 	end
 
-	local model = Assets:FindFirstChild(worldModelDefinition.Name, true) :: ItemModel?
-	if not model then
-		return nil
-	end
+	local model = (Assets:FindFirstChild(worldModelDefinition.Name, true) :: any) :: ItemModel
 
 	local modelClone = model:Clone()
+
+	if not modelClone:FindFirstChild("Handle") then
+		createHandle(modelClone)
+	end
 
 	-- Create Motor6D
 	local handleMotor = Instance.new("Motor6D")
@@ -129,7 +167,7 @@ local function new(worldModelDefinition: ItemWorldModelDefinition?): ItemWorldMo
 
 		BaseC0 = baseC0,
 		BaseC1 = baseC1,
-	}
+	} :: Fields
 	setmetatable(self, ItemWorldModel)
 
 	self:SetInvisible()

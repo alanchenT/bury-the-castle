@@ -20,7 +20,8 @@ local localInputState = Input.InputState
 
 -- Server only entities
 local networkedEntityTable = {} :: { Entity }
-local networkedEntitySnapshotBuffer = SnapshotBuffer.new()
+local networkedEntitySnapshotBuffer = SnapshotBuffer.new() -- For interpolation
+local persistentNetworkedEntitySnapshotBuffer = SnapshotBuffer.new() -- For keeping track of new/deleted entities
 
 local clientOwnedEntities = {} :: { Entity }
 
@@ -57,7 +58,10 @@ local function updateEntity(old: any, new: any): ()
 end
 
 local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: number?): ()
-	local comparisonSnapshot = if comparisonTick then networkedEntitySnapshotBuffer:FromTick(comparisonTick) else nil
+	local comparisonSnapshot = if comparisonTick
+		then persistentNetworkedEntitySnapshotBuffer:FromTick(comparisonTick)
+		else nil
+
 	local comparisonState = if comparisonSnapshot then comparisonSnapshot.State else nil
 
 	for entityId, clientSideEntity in networkedEntityTable do
@@ -104,20 +108,26 @@ local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: 
 end
 
 local function receiveServerSnapshot(b: buffer): ()
-	local metadata, serverState = NetworkReceive.Build(b, networkedEntitySnapshotBuffer)
+	local metadata, serverState = NetworkReceive.Build(b, persistentNetworkedEntitySnapshotBuffer)
 
 	if not serverState then
 		return
 	end
 
-	local serverSnapshot = {
+	persistentNetworkedEntitySnapshotBuffer:Insert({
 		CreationTime = metadata.ServerTime,
 		Tick = metadata.ServerTick,
 		State = serverState,
 		-- ReceiveTime = workspace:GetServerTimeNow(),
-	}
+	})
 
-	networkedEntitySnapshotBuffer:Insert(serverSnapshot)
+	local stateCopy = TableUtilities.DeepCopy(serverState)
+
+	networkedEntitySnapshotBuffer:Insert({
+		CreationTime = metadata.ServerTime,
+		Tick = metadata.ServerTick,
+		State = stateCopy,
+	})
 
 	updateNetworkedEntities(serverState, metadata.ComparisonTick)
 end

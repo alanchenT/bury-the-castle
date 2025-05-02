@@ -44,9 +44,13 @@ local function interpolateServerEntities(pastSnapshot: Snapshot, targetSnapshot:
 
 	for id, pastEntity in pastEntityTable do
 		local goalEntity = goalEntityTable[id] :: Entity?
+		if not goalEntity then
+			continue
+		end
 
-		if goalEntity and goalEntity.Interpolator then
-			interpolatedEntities[id] = goalEntity.Interpolator.Interpolate(pastEntity, goalEntity, alpha)
+		local interpolator = goalEntity.Interpolator
+		if goalEntity and interpolator then
+			interpolatedEntities[id] = interpolator.Interpolate(pastEntity, goalEntity, alpha)
 		end
 	end
 end

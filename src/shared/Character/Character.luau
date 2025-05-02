@@ -16,12 +16,18 @@ local Input = require("@Client/Input")
 local p = require("@Network/Protocol")
 local i = require("@Core/Simulation/Interpolator")
 
+type Team = Types.Team
 type InputInfo = InputState.InputInfo
 type InputState = InputState.InputState
 type PlayerRecord = Simulation.PlayerRecord
 type PlayerClass = PlayerClass.PlayerClass
 type Inventory = Inventory.Inventory
 type BaseItem = BaseItem.BaseItem
+
+type PlayerClassDefinition = {
+	Values: { [string]: number },
+	Inventory: { [string]: InputState.Input }?,
+}
 
 local protocol
 do
@@ -46,6 +52,11 @@ do
 		PlayerClass = p.keys(PlayerClass),
 
 		ItemMap = p.map(p.keys(allPossibleItemSlotNames), p.keys(ItemSchema.Definitions)),
+
+		Values = p.partial({
+			Health = p.u32,
+			MaxHealth = p.u32,
+		}),
 	}))
 end
 
@@ -73,11 +84,14 @@ type Fields = {
 	PlayerRecord: PlayerRecord?,
 	PlayerClass: PlayerClass,
 
+	Team: Team,
+
 	Inventory: Inventory,
 
 	Position: Vector3,
 
 	ItemMap: { [string]: string },
+	Values: { [string]: number },
 }
 
 type Metatable = {
@@ -88,11 +102,20 @@ export type Character = setmetatable<Fields, Metatable>
 
 function Character.SetPlayerClass(self: Character, class: PlayerClass): ()
 	-- This is dumb
-	local classInformation = (PlayerClass :: { [PlayerClass]: any })[class]
+	local classInformation = (PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[class]
 
 	self.PlayerClass = class
-	self.Inventory:ApplySlotsDefinition(classInformation.Inventory)
+
+	if classInformation.Inventory then
+		self.Inventory:ApplySlotsDefinition(classInformation.Inventory)
+	end
+
+	for valueName, initialValue in classInformation.Values do
+		self.Values[valueName] = initialValue
+	end
 end
+
+function Character.SetTeam(self: Character, team: Team): () end
 
 function Character.SetWorldModel(self: Character, model: Model?): ()
 	if model == self.WorldModel then
@@ -110,11 +133,17 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 	end
 end
 
-function Character.AddItem(self: Character, item: BaseItem): ()
+function Character.AddItem(self: Character, item: BaseItem, slot: string?): ()
 	item:SetCharacterOwner(self.WorldModel)
 
-	local slotName = self.Inventory:AddItem(item, self.PlayerClass)
-	self.ItemMap[slotName] = item.Name
+	if slot then
+		self.Inventory:AddItemToSlot(item, slot)
+		self.ItemMap[slot] = item.Name
+	else
+		local slotName = self.Inventory:AddItem(item, self.PlayerClass)
+		self.ItemMap[slotName] = item.Name
+	end
+
 	Simulation.Insert(item)
 end
 
@@ -160,6 +189,10 @@ function Character.ClientUpdate(self: Character): ()
 end
 
 function Character.Update(self: Character): ()
+	if self.Values.Health <= 0 then
+		warn("damn we died")
+	end
+
 	-- Apply commands
 	local playerRecord = self.PlayerRecord
 	if playerRecord then
@@ -195,9 +228,12 @@ local function new(player: Player?): Character
 		PlayerRecord = playerRecord,
 		PlayerClass = "None",
 
+		Team = "UNASSIGNED",
+
 		Position = Vector3.zero,
 
 		ItemMap = {},
+		Values = {},
 	} :: Fields
 	setmetatable(self, Character)
 

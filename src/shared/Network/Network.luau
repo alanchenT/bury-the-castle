@@ -28,6 +28,7 @@ local DEFINITIONS = {
 				Position = p.vector3,
 				EntityId = p.u16,
 				Delay = p.f32,
+				Team = p.u8,
 			}),
 		})),
 		Reliability = "UNRELIABLE",

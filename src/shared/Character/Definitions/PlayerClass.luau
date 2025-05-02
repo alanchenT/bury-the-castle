@@ -1,13 +1,13 @@
 local PlayerClass = {
 	None = {
-		Attributes = {
+		Values = {
 			Health = 100,
 			MaxHealth = 100,
 		},
 	},
 
 	Demoman = {
-		Attributes = {
+		Values = {
 			Health = 100,
 			MaxHealth = 100,
 		},

@@ -1,4 +1,5 @@
 --!native
+local isClose = require("@Utilities/IsClose")
 
 local TableUtilities = {}
 
@@ -14,6 +15,58 @@ function TableUtilities.DeepCopy<T>(tbl: T & {}): T
 	end
 
 	return clone
+end
+
+function TableUtilities.Merge<T, U>(target: T, source: U): T & U
+	local newTable = table.clone(target :: any)
+
+	for key, value in source :: any do
+		newTable[key] = value
+	end
+
+	return (newTable :: any) :: T & U
+end
+
+function TableUtilities.DeepMerge(original: any, merger: any): any
+	local tbl = TableUtilities.DeepCopy(original)
+
+	for key, value in merger do
+		if type(value) == "table" then
+			if type(tbl[key]) == "table" then
+				tbl[key] = TableUtilities.DeepMerge(tbl[key], value)
+			else
+				tbl[key] = TableUtilities.DeepCopy(value)
+			end
+		else
+			tbl[key] = value
+		end
+	end
+
+	return tbl
+end
+
+function TableUtilities.Reconcile<T, U>(source: T, template: U): T & U
+	local tbl = table.clone(source :: any)
+
+	for key, value in template :: any do
+		local sourceValue = (source :: any)[key]
+
+		if sourceValue == nil then
+			if type(value) == "table" then
+				tbl[key] = TableUtilities.DeepCopy(value)
+			else
+				tbl[key] = value
+			end
+		elseif type(sourceValue) == "table" then
+			if type(value) == "table" then
+				tbl[key] = TableUtilities.Reconcile(sourceValue, value)
+			else
+				tbl[key] = TableUtilities.DeepCopy(sourceValue)
+			end
+		end
+	end
+
+	return (tbl :: any) :: T & U
 end
 
 -- This is dumb
@@ -43,7 +96,7 @@ function TableUtilities.GenerateDeltas(oldTable: any, newTable: any): (any, numb
 					deltaTable[key] = innerDeltas
 				end
 			else
-				if oldData ~= data then
+				if not isClose(oldData, data) then
 					changes += 1
 					deltaTable[key] = data
 				end

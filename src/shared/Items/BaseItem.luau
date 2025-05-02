@@ -8,6 +8,8 @@ local AnimationController = require("@Shared/Effects/Animations/AnimationControl
 local Signal = require("@Utilities/Signal")
 local ItemWorldModel = require("./ItemWorldModel")
 local Timer = require("@Utilities/Timer")
+local TableUtilities = require("@Utilities/TableUtilities")
+local ItemSchema = require("./ItemSchema")
 
 local ItemScripts = script.Parent.Scripts
 
@@ -21,9 +23,11 @@ type ItemWorldModelDefinition = ItemWorldModel.ItemWorldModelDefinition
 type Timer = Timer.Timer
 
 export type ItemDefinition = {
+	InheritsFrom: string?,
+
 	Name: string,
 	DisplayName: string,
-	Module: string,
+	Module: string?,
 
 	Tags: {
 		Equippable: boolean?,
@@ -69,6 +73,24 @@ local function loadItemAnimations(definition: ItemDefinition, animationControlle
 	end
 end
 
+local function inheritParentProperties(currentDefinition: ItemDefinition): ItemDefinition
+	local parentItem = currentDefinition.InheritsFrom
+
+	if not parentItem then
+		return currentDefinition
+	end
+
+	local parentDefinition = ItemSchema.Definitions[parentItem]
+
+	if not parentDefinition then
+		return currentDefinition
+	end
+
+	currentDefinition = TableUtilities.DeepMerge(parentDefinition, currentDefinition)
+
+	return currentDefinition
+end
+
 local BaseItem = {
 	ClassName = "BaseItem",
 	IsLocal = true,
@@ -80,7 +102,7 @@ type Fields = {
 
 	CharacterOwner: Model?,
 
-	Values: { [string]: number },
+	Values: { [string]: number | string },
 	Timers: { [string]: Timer },
 	AnimationController: AnimationController,
 	IsActive: boolean,
@@ -137,9 +159,23 @@ end
 
 function BaseItem.PostUpdate(self: BaseItem): () end
 
-function BaseItem.Equip(self: BaseItem): () end
+function BaseItem.Equip(self: BaseItem): ()
+	self.IsActive = true
 
-function BaseItem.Unequip(self: BaseItem): () end
+	if self.WorldModel then
+		self.WorldModel:SetVisible()
+	end
+end
+
+function BaseItem.Unequip(self: BaseItem): ()
+	self.IsActive = false
+
+	if self.WorldModel then
+		self.WorldModel:SetInvisible()
+	end
+
+	self.AnimationController:StopAll()
+end
 
 function BaseItem.Destroy(self: BaseItem): ()
 	if self.WorldModel then
@@ -148,6 +184,8 @@ function BaseItem.Destroy(self: BaseItem): ()
 end
 
 local function new(definition: ItemDefinition): BaseItem
+	definition = inheritParentProperties(definition)
+
 	local self = {
 		Name = definition.Name,
 
@@ -168,10 +206,13 @@ local function new(definition: ItemDefinition): BaseItem
 
 	loadItemAnimations(definition, self.AnimationController)
 
-	local implModule = ItemScripts:FindFirstChild(definition.Module, true)
-	local impl = require(implModule) :: (BaseItem) -> BaseItem
+	if definition.Module then
+		local implModule = ItemScripts:FindFirstChild(definition.Module, true)
+		local impl = require(implModule) :: (BaseItem) -> BaseItem
+		return impl(self)
+	end
 
-	return impl(self)
+	return self
 end
 
 return {

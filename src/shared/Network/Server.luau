@@ -94,11 +94,19 @@ if IS_SERVER then
 		for i, player in Players:GetPlayers() do
 			local reliableChannel = playerReliableChannels[player]
 
+			if not reliableChannel then
+				continue
+			end
+
 			if reliableChannel.Cursor > 0 then
 				NetworkReliableEvent:FireClient(player, exportChannel(reliableChannel))
 			end
 
 			local unreliableChannel = playerUnreliableChannels[player]
+
+			if not unreliableChannel then
+				continue
+			end
 
 			if unreliableChannel.Cursor > 0 then
 				NetworkUnreliableEvent:FireClient(player, exportChannel(unreliableChannel))

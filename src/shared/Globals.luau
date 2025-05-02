@@ -8,4 +8,7 @@ return {
 	NETWORK_DELTA_TIME = 1 / 20,
 
 	VIEW_INTERPOLATION_DELAY = 0.025,
+
+	TRUE = 1,
+	FALSE = 0,
 }

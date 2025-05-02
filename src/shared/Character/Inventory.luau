@@ -98,14 +98,18 @@ function Inventory.SetActive(self: Inventory, slotName: string, inputInfo: Input
 		return
 	end
 
-	inputInfo = inputInfo or { Name = slot.Input, State = "END" } :: InputInfo
+	inputInfo = inputInfo or { Name = slot.Input, State = "BEGIN" } :: InputInfo
+
+	if inputInfo.State ~= "BEGIN" then
+		return
+	end
 
 	for i, otherItem in items do
 		if item == otherItem then
 			continue
 		end
 
-		-- Unequip all other items
+		-- FIXME: Fires too many times!
 		otherItem.OnOtherItemSetActive:Fire(item, inputInfo, not item.IsActive)
 	end
 

@@ -10,6 +10,11 @@ type BaseEffect = BaseEffect.BaseEffect
 
 local defaultComponents = DefaultExplosionComponents:GetChildren()
 
+local variants = { "Parry" }
+local variantComponents = {
+	Parry = Effects:WaitForChild("Parry"):GetChildren(),
+}
+
 local function scale(self: BaseEffect): ()
 	local scale = self.EffectData.Scale or 1
 
@@ -23,7 +28,15 @@ end
 
 return function(self: BaseEffect): BaseEffect
 	self:CreateAnchor()
-	self:CloneComponents(defaultComponents)
+
+	local components = defaultComponents
+	local variantId = self.EffectData.Variant
+	if variantId then
+		local variantName = variants[variantId]
+		components = variantComponents[variantName]
+	end
+
+	self:CloneComponents(components)
 	self:ParentAllToAnchor()
 
 	self:ApplyEffectData()

@@ -1,12 +1,10 @@
 local Types = require("@Types")
 
-export type BombDefinition = Types.ProjectileDefinition & {
-	Fuse: number,
-}
-
 local Definitions = {
 	Bomb = {
+		Name = "Bomb",
 		DisplayName = "Bomb",
+		Module = "Bomb",
 
 		WorldModel = {
 			Name = "Bomb",
@@ -14,27 +12,29 @@ local Definitions = {
 		},
 
 		CustomPhysicalProperties = {
-			Density = 0.5,
+			Density = 1,
 			Elasticity = 0.2,
 			ElasticityWeight = 1,
 			Friction = 2,
 			FrictionWeight = 95,
 		},
 
-		Fuse = 15,
+		GravityScale = 0.5,
+
+		Fuse = 20,
 		BlastForce = 180,
 
 		BlastRadius = 10,
-
-		MaxTorque = 250,
 	},
 
 	MiniBomb = {
+		Name = "MiniBomb",
 		DisplayName = "Mini Bomb",
+		Module = "Bomb",
 
 		WorldModel = {
 			Name = "MiniBomb",
-			Scale = 1.25,
+			Scale = 1.75,
 		},
 
 		CustomPhysicalProperties = {
@@ -45,14 +45,18 @@ local Definitions = {
 			FrictionWeight = 40,
 		},
 
-		Fuse = 10,
+		GravityScale = 0.5,
+
+		Fuse = 15,
 		BlastForce = 105,
 
 		Damage = 25,
 	},
 
 	BouncyBomb = {
+		Name = "BouncyBomb",
 		DisplayName = "Bouncy Bomb",
+		Module = "Bomb",
 
 		WorldModel = {
 			Name = "BouncyBomb",
@@ -69,23 +73,23 @@ local Definitions = {
 
 		GravityScale = 0.5,
 
-		Fuse = 18,
+		Fuse = 20,
 		BlastForce = 200,
-
-		MaxTorque = 1,
 	},
 
 	FloatingBomb = {
+		Name = "FloatingBomb",
 		DisplayName = "Floating Bomb",
+		Module = "Bomb",
 
 		WorldModel = {
 			Name = "FloatingBomb",
-			Scale = 2,
+			Scale = 2.5,
 		},
 
 		CustomPhysicalProperties = {
 			Density = 0.03,
-			Elasticity = 1,
+			Elasticity = 0.95,
 			ElasticityWeight = 90,
 			Friction = 0.1,
 			FrictionWeight = 80,
@@ -95,13 +99,26 @@ local Definitions = {
 
 		Fuse = 15,
 		BlastForce = 140,
+
 		BlastRadius = 8,
+
+		ExplosionDamageProperties = {
+			BaseDamage = 75,
+			DamageType = "BLAST",
+		},
+
+		ImpactDamageProperties = {
+			BaseDamage = 20,
+			DamageType = "PHYSICAL",
+		},
 
 		Damage = 45,
 	},
 
 	ClusterBomb = {
+		Name = "ClusterBomb",
 		DisplayName = "Cluster Bomb",
+		Module = "Bomb",
 
 		WorldModel = {
 			Name = "ClusterBomb",
@@ -122,23 +139,19 @@ local Definitions = {
 		MiniBombs = 30,
 
 		Damage = 40,
-
-		MaxTorque = 1000,
 	},
 
 	StickyBomb = {
+		Name = "StickyBomb",
 		DisplayName = "Sticky Bomb",
-	},
-
-	BigBouncyBomb = {
-		DisplayName = "Big Bouncy Bomb",
+		Module = "Bomb",
 	},
 
 	MagneticBomb = {
+		Name = "MagneticBomb",
 		DisplayName = "Magnetic Bomb",
+		Module = "Bomb",
 	},
 }
 
-export type BombType = keyof<typeof(Definitions)>
-
-return Definitions :: { [BombType]: BombDefinition }
+return Definitions

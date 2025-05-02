@@ -1,6 +1,5 @@
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
-local Workspace = game:GetService("Workspace")
 
 local AssetManager = require("@Shared/Assets/AssetManager")
 
@@ -12,11 +11,18 @@ local Network = require("@Network/Network")
 local ItemSchema = require("@Shared/Items/ItemSchema")
 local BaseItem = require("@Shared/Items/BaseItem")
 
-local Bomb = require("@Shared/Bombs/Bomb")
 local Base = require("@Core/Game/Base")
 local Character = require("@Shared/Character/Character")
+local Projectile = require("@Shared/Projectiles/Projectile")
 
 local demomanItems = { "RightArm", "LeftArm" }
+
+local bombLoadout = {
+	BouncyBomb = "Bomb1",
+	Bomb = "Bomb2",
+	FloatingBomb = "Bomb3",
+	MiniBomb = "Bomb4",
+} :: { [string]: string }
 
 local function setClassDemoman(character: Character.Character): ()
 	character:SetPlayerClass("Demoman")
@@ -25,13 +31,25 @@ local function setClassDemoman(character: Character.Character): ()
 		local item = BaseItem.new(ItemSchema.Definitions[itemName])
 		character:AddItem(item)
 	end
+
+	for bombName, slot in bombLoadout do
+		local item = BaseItem.new(ItemSchema.Definitions[bombName])
+		character:AddItem(item, slot)
+	end
 end
 
 local function createBases(): ()
-	local baseModel = workspace:FindFirstChild("Base") :: Model
+	local redModel = workspace:FindFirstChild("RedBase") :: Model
 
-	local base = Base.new(baseModel)
+	local base = Base.new(redModel)
 	base.Team = "RED"
+
+	Simulation.Insert(base)
+
+	local blueModel = workspace:FindFirstChild("BlueBase") :: Model
+
+	base = Base.new(blueModel)
+	base.Team = "BLUE"
 
 	Simulation.Insert(base)
 end
