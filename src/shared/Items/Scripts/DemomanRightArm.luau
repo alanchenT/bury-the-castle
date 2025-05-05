@@ -11,6 +11,30 @@ local Projectile = require("@Shared/Projectiles/Projectile")
 type InputInfo = Types.InputInfo
 type BaseItem = BaseItem.BaseItem
 
+local function trySpawnBomb(self: BaseItem): boolean
+	local bombToThrow: BaseItem? = self.Values.BombToThrow
+
+	if not bombToThrow then
+		return false
+	end
+
+	-- Run out of bombs
+	if bombToThrow.Values.Count == 0 then
+		return false
+	end
+
+	local timer = bombToThrow:GetTimer("Cooldown")
+
+	bombToThrow.Values.Count -= 1
+
+	local isActive = timer.IsActive
+	if not isActive and bombToThrow.Values.Count < bombToThrow.Values.MaxCount then
+		timer:Start()
+	end
+
+	return true
+end
+
 local function spawnBomb(self: BaseItem): ()
 	if self.CharacterOwner == nil then
 		return
@@ -23,15 +47,27 @@ local function spawnBomb(self: BaseItem): ()
 		return
 	end
 
+	if not trySpawnBomb(self) then
+		return
+	end
+
+	local heldBomb: BaseItem = self.Values.BombToThrow
+
+	if IS_CLIENT then
+		self.AnimationController:Play("Underhand")
+		return
+	end
+
 	local lookVector = playerRecord:GetLookVector()
 
 	local bomb = Projectile.new({
-		Name = self.Values.BombToThrow :: any,
-		PlayerId = playerRecord.PlayerId,
+		Name = heldBomb.Name,
+		CreatorId = self.OwnerId,
 	})
+
 	Simulation.Insert(bomb)
 	bomb:SetPosition(playerRecord:GetPosition() + lookVector * 4)
-	bomb:ApplyImpulse(lookVector, 75, true)
+	bomb:ApplyImpulse(lookVector, 75 * heldBomb.Values.ThrowVelocityMultiplier, true)
 end
 
 return function(self: BaseItem): BaseItem
@@ -49,7 +85,7 @@ return function(self: BaseItem): BaseItem
 
 	self.OnOtherItemSetActive:Connect(function(otherItem: BaseItem, inputInfo: InputInfo, state: boolean)
 		if otherItem.Definition.Module == "HeldItem" and state then
-			self.Values.BombToThrow = otherItem.Name
+			self.Values.BombToThrow = otherItem
 		end
 	end)
 
@@ -71,11 +107,7 @@ return function(self: BaseItem): BaseItem
 
 			throwTimer:Start()
 
-			self.AnimationController:Play("Underhand")
-
-			if IS_SERVER then
-				spawnBomb(self)
-			end
+			spawnBomb(self)
 		end
 	end)
 

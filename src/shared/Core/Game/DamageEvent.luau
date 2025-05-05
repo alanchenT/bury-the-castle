@@ -1,36 +1,75 @@
 local Types = require("@Types")
 local Base = require("./Base")
 local Character = require("@Shared/Character/Character")
+local Projectile = require("@Shared/Projectiles/Projectile")
 
 type Entity = Types.Entity
 type Base = Base.Base
 type Character = Character.Character
+type Projectile = Projectile.Projectile
 
 export type DamageType = "BLAST" | "PHYSICAL"
+
+export type OriginType = "INFLICTOR" | "ATTACKER" | "DAMAGE_ORIGIN" | "TARGET"
+
+export type DistanceModifierType = "LINEAR"
+
+export type DistanceModifier = {
+	Type: DistanceModifierType?,
+	Origin: OriginType?,
+
+	Max: number?,
+	Min: number?,
+	MaxDistance: number,
+	MinDistance: number,
+}
 
 export type DamageProperties = {
 	BaseDamage: number,
 	DamageType: { [DamageType]: number },
-	DistanceModifier: {
-		Max: number,
-		Min: number,
-		MaxDistance: number,
-		MinDistance: number,
-	}?,
+	DistanceModifiers: { DistanceModifier }?,
+}
+
+export type KnockbackProperties = {
+	BaseValue: number,
+	MultiplyByMass: boolean?,
+	DistanceModifiers: { DistanceModifier }?,
 }
 
 export type DamageEventParams = {
 	Target: any,
 	Attacker: any?,
 	Inflictor: any,
+	Distance: number?,
 	DamageOrigin: Vector3?,
 	DamageProperties: DamageProperties,
+	KnockbackProperties: KnockbackProperties?,
 }
 
 export type DamageEventResults = {
 	FinalDamage: number,
 	DamageDealt: number,
+	KnockbackVector: Vector3,
 }
+
+local function getMass(entity: any): number
+	if entity.ClassName == "Projectile" then
+		local projectile = entity :: Projectile
+		return projectile.PrimaryPart.AssemblyMass
+	elseif entity.ClassName == "Character" then
+		local character = entity :: Character
+
+		local worldModel = character.WorldModel
+		if worldModel then
+			local primaryPart = worldModel.PrimaryPart :: BasePart
+			return primaryPart.AssemblyMass
+		else
+			return 1
+		end
+	end
+
+	return 1
+end
 
 local function getHealth(entity: any): number
 	if entity.ClassName == "Character" then
@@ -44,8 +83,27 @@ local function getHealth(entity: any): number
 	return -1
 end
 
+local function dealDamage(entity: any, damage: number): ()
+	if entity.ClassName == "Character" then
+		local character = entity :: Character
+
+		-- This is dumb
+		local health = character.Values.Health
+		health -= damage
+		character.Values.Health = health
+	elseif entity.ClassName == "Base" then
+		local base = entity :: Base
+		base.Health -= damage
+	elseif entity.ClassName == "Projectile" then
+		local projectile = entity :: Projectile
+		-- Trigger some sorta event
+	end
+end
+
 local function getOrigin(entity: any): Vector3?
-	if entity.ClassName == "Bomb" then
+	if entity.ClassName == "Projectile" then
+		local projectile = entity :: Projectile
+		return projectile.CFrame.Position
 	elseif entity.ClassName == "Character" then
 		local character = entity :: Character
 
@@ -55,12 +113,130 @@ local function getOrigin(entity: any): Vector3?
 		else
 			return nil
 		end
+	elseif entity.ClassName == "Base" then
+		local base = entity :: Base
+		return base.WorldModel:GetPivot().Position
 	end
 
 	return nil
 end
 
-local function getDamageOrigin(self: DamageEvent) end
+-- THIS IS AMAZING
+local function getDamageOrigin(self: DamageEvent, type: OriginType?): Vector3
+	local originType: OriginType = type or "DAMAGE_ORIGIN"
+
+	if originType == "DAMAGE_ORIGIN" then
+		if self.DamageOrigin then
+			return self.DamageOrigin
+		else
+			originType = "INFLICTOR"
+		end
+	end
+
+	if originType == "INFLICTOR" then
+		local inflictorOrigin = getOrigin(self.Inflictor)
+		if inflictorOrigin then
+			return inflictorOrigin
+		else
+			originType = "ATTACKER"
+		end
+	end
+
+	if originType == "ATTACKER" then
+		if self.Attacker then
+			local attackerOrigin = getOrigin(self.Attacker)
+			if attackerOrigin then
+				return attackerOrigin
+			else
+				originType = "TARGET"
+			end
+		else
+			originType = "TARGET"
+		end
+	end
+
+	if originType == "TARGET" then
+		return (getOrigin(self.Target) or Vector3.zero) - Vector3.yAxis
+	end
+
+	return Vector3.zero
+end
+
+local function getDistanceModifierCoefficient(distance: number, distanceModifier: DistanceModifier?): number
+	if not distanceModifier then
+		return 1
+	end
+
+	local modifierType: DistanceModifierType = distanceModifier.Type or "LINEAR"
+
+	if modifierType == "LINEAR" then
+		local max = distanceModifier.Max or 1
+		local min = distanceModifier.Min or 1
+		local distanceForMax = distanceModifier.MaxDistance
+		local distanceForMin = distanceModifier.MinDistance
+
+		local ratio = (distance - distanceForMin) / (distanceForMax - distanceForMin)
+
+		return math.clamp(math.lerp(min, max, ratio), min, max)
+	end
+
+	return 1
+end
+
+local function getKnockback(self: DamageEvent, knockbackProperties: KnockbackProperties): (number, Vector3)
+	local targetOrigin = getOrigin(self.Target)
+	if not targetOrigin then
+		return 0, Vector3.zero
+	end
+
+	local damageOrigin = getDamageOrigin(self)
+	local knockbackDirection = (targetOrigin - damageOrigin).Unit
+
+	local knockbackMagnitude = knockbackProperties.BaseValue
+
+	if knockbackProperties.MultiplyByMass then
+		knockbackMagnitude *= getMass(self.Target)
+	end
+
+	return knockbackMagnitude, knockbackDirection
+end
+
+local function applyKnockback(entity: any, knockback: Vector3): ()
+	if entity.ClassName == "Projectile" then
+		local projectile = entity :: Projectile
+		projectile:ApplyImpulse(knockback.Unit, knockback.Magnitude)
+	elseif entity.ClassName == "Character" then
+		local character = entity :: Character
+
+		local worldModel = character.WorldModel
+		if worldModel then
+			-- TODO: DO THIS
+		end
+	end
+end
+
+local function applyDistanceModifiers(
+	self: DamageEvent,
+	baseValue: number,
+	distanceModifierList: { DistanceModifier }?
+): number
+	local distanceCoefficient = 1
+	local targetOrigin = getOrigin(self.Target)
+
+	if distanceModifierList and targetOrigin then
+		for i, distanceModifier in distanceModifierList do
+			local distance = self.Distance :: number
+
+			if not distance or distanceModifier.Origin ~= "DAMAGE_ORIGIN" then
+				distance = (targetOrigin - getDamageOrigin(self, distanceModifier.Origin)).Magnitude
+			end
+
+			distanceCoefficient *= getDistanceModifierCoefficient(distance, distanceModifier)
+		end
+	end
+
+	return baseValue * distanceCoefficient
+end
 
 local DamageEvent = {}
 DamageEvent.__index = DamageEvent
@@ -69,8 +245,10 @@ type Fields = {
 	Target: any,
 	Attacker: any?,
 	Inflictor: any,
+	Distance: number?,
 	DamageOrigin: Vector3?,
 	DamageProperties: DamageProperties,
+	KnockbackProperties: KnockbackProperties?,
 }
 
 export type DamageEvent = setmetatable<Fields, { __index: typeof(DamageEvent) }>
@@ -86,7 +264,11 @@ function DamageEvent.ShouldDamage(self: DamageEvent): boolean
 	end
 
 	-- No friendly fire
-	if self.Attacker.Team == self.Target.Team then
+	if
+		self.Target.ClassName == "Character"
+		and self.Attacker.ClassName == "Character"
+		and self.Attacker.Team == self.Target.Team
+	then
 		return false
 	end
 
@@ -99,18 +281,53 @@ function DamageEvent.DealDamage(self: DamageEvent): DamageEventResults?
 		return nil
 	end
 
+	local targetHealth = getHealth(self.Target)
+
+	local damage = 0
+	local damageDealt = 0
+
+	-- Only do this if we've actually hit something with health
+	if targetHealth ~= -1 then
+		damage = self.DamageProperties.BaseDamage
+		damageDealt = damage
+
+		damage = applyDistanceModifiers(self, damage, self.DamageProperties.DistanceModifiers)
+
+		-- TODO: DAMAGE RESISTANCES AND VULNERABILITIES
+
+		damageDealt = math.ceil(math.clamp(damage, 0, targetHealth))
+		dealDamage(self.Target, damageDealt)
+	end
+
+	-- Knockback
+	local knockbackProperties: KnockbackProperties = self.KnockbackProperties
+		or { BaseValue = self.DamageProperties.BaseDamage }
+
+	local knockbackMagnitude, direction = getKnockback(self, knockbackProperties)
+	knockbackMagnitude = applyDistanceModifiers(self, knockbackMagnitude, knockbackProperties.DistanceModifiers)
+
+	local knockbackVector = direction * knockbackMagnitude
+	applyKnockback(self.Target, knockbackVector)
+
 	return {
-		FinalDamage = 100,
-		DamageDealt = 100,
+		FinalDamage = damage,
+		DamageDealt = damageDealt,
+		KnockbackVector = knockbackVector,
 	}
 end
 
-local function new(params: DamageEventParams)
+--[[
+    Pass in KnockbackProperties = {BaseValue = 0} to have the damage inflict 0 knockback
+]]
+local function new(params: DamageEventParams): DamageEvent
 	local self = {
 		Target = params.Target,
 		Attacker = params.Attacker,
 		Inflictor = params.Inflictor,
+		Distance = params.Distance,
 		DamageOrigin = params.DamageOrigin,
+		DamageProperties = params.DamageProperties,
+		KnockbackProperties = params.KnockbackProperties,
 	}
 	setmetatable(self, DamageEvent)
 

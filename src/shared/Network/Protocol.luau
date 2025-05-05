@@ -560,7 +560,12 @@ function Protocol.table(tableFields: { [string]: Field<any> })
 				continue
 			end
 
-			fields[fieldName].Serialize(b, deltas[fieldName])
+			local field = fields[fieldName]
+			if field.SerializeDeltas then
+				field.SerializeDeltas(b, deltas[fieldName])
+			else
+				field.Serialize(b, deltas[fieldName])
+			end
 		end
 	end
 
@@ -573,7 +578,12 @@ function Protocol.table(tableFields: { [string]: Field<any> })
 				continue
 			end
 
-			deltas[fieldName] = fields[fieldName].Deserialize(b)
+			local field = fields[fieldName]
+			if field.DeserializeDeltas then
+				deltas[fieldName] = field.DeserializeDeltas(b)
+			else
+				deltas[fieldName] = fields[fieldName].Deserialize(b)
+			end
 		end
 
 		return deltas
@@ -664,6 +674,43 @@ function Protocol.partial(tableFields: { [string]: Field<any> }): Field<any>
 			end
 
 			return data
+		end,
+
+		SerializeDeltas = function(b: Buffer, deltas: any): ()
+			serializeKeys(b, deltas)
+
+			for i, fieldName in fieldOrder do
+				if not deltas[fieldName] then
+					continue
+				end
+
+				local field = fields[fieldName]
+				if field.SerializeDeltas then
+					field.SerializeDeltas(b, deltas[fieldName])
+				else
+					field.Serialize(b, deltas[fieldName])
+				end
+			end
+		end,
+
+		DeserializeDeltas = function(b: Buffer): any
+			local changedKeys = deserializeKeys(b)
+			local deltas = {}
+
+			for i, fieldName in fieldOrder do
+				if not changedKeys[fieldName] then
+					continue
+				end
+
+				local field = fields[fieldName]
+				if field.DeserializeDeltas then
+					deltas[fieldName] = field.DeserializeDeltas(b)
+				else
+					deltas[fieldName] = fields[fieldName].Deserialize(b)
+				end
+			end
+
+			return deltas
 		end,
 	}
 end

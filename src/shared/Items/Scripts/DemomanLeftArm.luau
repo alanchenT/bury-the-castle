@@ -46,7 +46,7 @@ local function parry(self: BaseItem): ()
 
 		local overlapParams = OverlapParams.new()
 
-		-- Only parry bombs, I guess
+		-- Only parry projectiles, I guess
 		local rewoundState = Simulation.Rewind(playerRecord.LatestCommand, function(entity: any)
 			return entity.ClassName == "Projectile"
 		end, playerRecord)
@@ -55,8 +55,8 @@ local function parry(self: BaseItem): ()
 			continue
 		end
 
-		local models = Simulation.CreateRewoundModels(rewoundState)
-		overlapParams:AddToFilter(models :: any)
+		local models = Simulation.CreateRewoundModels(rewoundState) :: { Instance }
+		overlapParams:AddToFilter(models)
 		overlapParams.FilterType = Enum.RaycastFilterType.Include
 
 		local results =

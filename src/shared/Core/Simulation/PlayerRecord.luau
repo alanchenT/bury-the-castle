@@ -293,7 +293,7 @@ local function new(player: Player?): PlayerRecord
 		LatestCommand = DUMMY_COMMAND,
 		NextCommandSendTime = workspace:GetServerTimeNow(),
 		LatestAppliedCommandId = -1,
-		NextUpdateTime = workspace:GetServerTimeNow() + 1, -- Bruh, so retarded: remote event invocation queue exhausted
+		NextUpdateTime = workspace:GetServerTimeNow() + 1, -- Bruh: remote event invocation queue exhausted
 		LastAcknowledgedUpdateTick = -1,
 		CurrentCommandId = -1,
 		CommandBuffer = {},
@@ -305,7 +305,7 @@ local function new(player: Player?): PlayerRecord
 	if player then
 		if IS_CLIENT then
 			-- Yes, this looks terrible, but it is absolutely necessary (including the yield) that the client gets their player ID.
-			-- Should only really ever be a problem in Studio, where the client joins way quicker than it actually does.
+			-- Should only really ever be a problem in Studio, where the client joins way quicker than it actually should.
 			local id = nil
 			repeat
 				id = player:GetAttribute("PlayerId")

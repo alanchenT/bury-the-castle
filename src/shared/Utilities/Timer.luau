@@ -4,7 +4,7 @@ local NumberValue = require("@Utilities/NumberValue")
 type Signal<T...> = Signal.Signal<T...>
 type NumberValue = NumberValue.NumberValue
 
-type TimerStatus = "COMPLETED" | "RESET" | "PAUSED"
+export type TimerStatus = "COMPLETED" | "RESET" | "PAUSED"
 
 local Timer = {}
 Timer.__index = Timer
@@ -28,10 +28,11 @@ function Timer.Start(self: Timer): ()
 	self.EndTime = self.StartTime + self.Duration.Value
 end
 
+-- This is dumb (false :: true)
 function Timer.Update(self: Timer): ()
-	if workspace:GetServerTimeNow() >= self.EndTime then
+	if self.IsActive and workspace:GetServerTimeNow() >= self.EndTime then
+		self.IsActive = false :: true
 		self.Ended:Fire("COMPLETED", self.EndTime - self.StartTime)
-		self.IsActive = false
 	end
 end
 

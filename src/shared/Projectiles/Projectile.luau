@@ -22,7 +22,7 @@ type Signal<T...> = Signal.Signal<T...>
 
 type ProjectileConstructorParams = {
 	Name: string,
-	PlayerId: number?,
+	CreatorId: number?,
 }
 
 export type ProjectileModelDefinition = {
@@ -179,6 +179,9 @@ type Fields = {
 	CreationTime: number,
 	PlayerId: number?,
 
+	CreatorId: number, -- Which entity originally created the projectile
+	OwnerId: number, -- Which entity we consider owns the projectile
+
 	OnUpdate: Signal<>,
 	OnPostUpdate: Signal<>,
 }
@@ -245,13 +248,21 @@ end
 Entity.RegisterClass(Projectile)
 
 local function new(params: ProjectileConstructorParams): Projectile
+	local creatorId = params.CreatorId or -1
+	local creatorEntity = Simulation.FromId(creatorId)
+	local playerId = if creatorEntity then creatorEntity.PlayerId else nil
+
 	local self = {
 		Name = params.Name,
-		PlayerId = params.PlayerId,
+
+		PlayerId = playerId,
 
 		Values = {},
 		CFrame = CFrame.new(),
 		Team = "UNASSIGNED",
+
+		CreatorId = creatorId,
+		OwnerId = creatorId,
 
 		OnUpdate = Signal.new(),
 		OnPostUpdate = Signal.new(),

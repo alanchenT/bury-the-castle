@@ -5,6 +5,7 @@ local IS_CLIENT = RunService:IsClient()
 local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local AnimationController = require("@Shared/Effects/Animations/AnimationController")
+local Simulation = require("@Core/Simulation/Simulation")
 local Signal = require("@Utilities/Signal")
 local ItemWorldModel = require("./ItemWorldModel")
 local Timer = require("@Utilities/Timer")
@@ -34,6 +35,10 @@ export type ItemDefinition = {
 		Unequippable: boolean?,
 		AlwaysActive: boolean?,
 	},
+
+	Values: {
+		[string]: any,
+	}?,
 
 	UsedByClasses: {
 		[PlayerClass]: true,
@@ -100,10 +105,12 @@ BaseItem.__index = BaseItem
 type Fields = {
 	Name: string,
 
+	OwnerId: number,
 	CharacterOwner: Model?,
 
-	Values: { [string]: number | string },
+	Values: { [string]: any },
 	Timers: { [string]: Timer },
+
 	AnimationController: AnimationController,
 	IsActive: boolean,
 	Definition: ItemDefinition,
@@ -116,7 +123,8 @@ type Fields = {
 
 export type BaseItem = setmetatable<Fields, { __index: typeof(BaseItem) }>
 
-function BaseItem.SetCharacterOwner(self: BaseItem, model: Model?)
+function BaseItem.SetOwner(self: BaseItem, owner: any, model: Model?): ()
+	self.OwnerId = Simulation.GetId(owner)
 	self.CharacterOwner = model
 
 	local worldModel = self.WorldModel
@@ -149,6 +157,10 @@ function BaseItem.AddTimer(self: BaseItem, timerName: string, duration: number):
 	local timer = Timer.new(duration)
 	self.Timers[timerName] = timer
 	return timer
+end
+
+function BaseItem.GetTimer(self: BaseItem, timerName: string): Timer
+	return self.Timers[timerName]
 end
 
 function BaseItem.Update(self: BaseItem): ()
@@ -193,6 +205,7 @@ local function new(definition: ItemDefinition): BaseItem
 
 		Values = {},
 		Timers = {},
+
 		AnimationController = AnimationController.new(),
 		IsActive = false,
 		Definition = definition,
@@ -205,6 +218,12 @@ local function new(definition: ItemDefinition): BaseItem
 	setmetatable(self, BaseItem)
 
 	loadItemAnimations(definition, self.AnimationController)
+
+	if definition.Values then
+		for valueName, startingValue in definition.Values do
+			self.Values[valueName] = startingValue
+		end
+	end
 
 	if definition.Module then
 		local implModule = ItemScripts:FindFirstChild(definition.Module, true)

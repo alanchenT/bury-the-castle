@@ -1,6 +1,4 @@
-local Types = require("@Types")
-
-local Definitions = {
+local Bombs = {
 	Bomb = {
 		Name = "Bomb",
 		DisplayName = "Bomb",
@@ -22,9 +20,46 @@ local Definitions = {
 		GravityScale = 0.5,
 
 		Fuse = 20,
-		BlastForce = 180,
 
-		BlastRadius = 10,
+		KnockbackProperties = {
+			BaseValue = 400,
+
+			DistanceModifiers = {
+				{
+					Origin = "DAMAGE_ORIGIN",
+					Min = 0.75,
+					Max = 1.35,
+					MinDistance = 9,
+					MaxDistance = 3,
+				},
+			},
+		},
+
+		ExplosionDamageProperties = {
+			BaseDamage = 100,
+			DamageType = {
+				BLAST = 1,
+			},
+
+			DistanceModifiers = {
+				{
+					Origin = "ATTACKER",
+					Min = 0.5,
+					Max = 1.35,
+					MinDistance = 240,
+					MaxDistance = 30,
+				},
+				{
+					Origin = "DAMAGE_ORIGIN",
+					Min = 0.5,
+					Max = 1.35,
+					MinDistance = 9,
+					MaxDistance = 3,
+				},
+			},
+		},
+
+		BlastRadius = 11,
 	},
 
 	MiniBomb = {
@@ -48,9 +83,46 @@ local Definitions = {
 		GravityScale = 0.5,
 
 		Fuse = 15,
-		BlastForce = 105,
 
-		Damage = 25,
+		KnockbackProperties = {
+			BaseValue = 150,
+
+			DistanceModifiers = {
+				{
+					Origin = "DAMAGE_ORIGIN",
+					Min = 0.75,
+					Max = 1.35,
+					MinDistance = 9,
+					MaxDistance = 3,
+				},
+			},
+		},
+
+		ExplosionDamageProperties = {
+			BaseDamage = 50,
+			DamageType = {
+				BLAST = 1,
+			},
+
+			DistanceModifiers = {
+				{
+					Origin = "ATTACKER",
+					Min = 0.5,
+					Max = 1.35,
+					MinDistance = 240,
+					MaxDistance = 30,
+				},
+				{
+					Origin = "DAMAGE_ORIGIN",
+					Min = 0.5,
+					Max = 1.35,
+					MinDistance = 9,
+					MaxDistance = 3,
+				},
+			},
+		},
+
+		BlastRadius = 11,
 	},
 
 	BouncyBomb = {
@@ -74,7 +146,46 @@ local Definitions = {
 		GravityScale = 0.5,
 
 		Fuse = 20,
-		BlastForce = 200,
+
+		KnockbackProperties = {
+			BaseValue = 400,
+
+			DistanceModifiers = {
+				{
+					Origin = "DAMAGE_ORIGIN",
+					Min = 0.75,
+					Max = 1.35,
+					MinDistance = 9,
+					MaxDistance = 3,
+				},
+			},
+		},
+
+		ExplosionDamageProperties = {
+			BaseDamage = 80,
+			DamageType = {
+				BLAST = 1,
+			},
+
+			DistanceModifiers = {
+				{
+					Origin = "ATTACKER",
+					Min = 0.5,
+					Max = 1.35,
+					MinDistance = 240,
+					MaxDistance = 30,
+				},
+				{
+					Origin = "DAMAGE_ORIGIN",
+					Min = 0.5,
+					Max = 1.35,
+					MinDistance = 9,
+					MaxDistance = 3,
+				},
+			},
+		},
+
+		BlastRadius = 11,
 	},
 
 	FloatingBomb = {
@@ -89,7 +200,7 @@ local Definitions = {
 
 		CustomPhysicalProperties = {
 			Density = 0.03,
-			Elasticity = 0.95,
+			Elasticity = 0.98,
 			ElasticityWeight = 90,
 			Friction = 0.1,
 			FrictionWeight = 80,
@@ -98,21 +209,46 @@ local Definitions = {
 		GravityScale = 0.95,
 
 		Fuse = 15,
-		BlastForce = 140,
 
-		BlastRadius = 8,
+		KnockbackProperties = {
+			BaseValue = 300,
+
+			DistanceModifiers = {
+				{
+					Origin = "DAMAGE_ORIGIN",
+					Min = 0.75,
+					Max = 1.35,
+					MinDistance = 20,
+					MaxDistance = 3,
+				},
+			},
+		},
 
 		ExplosionDamageProperties = {
-			BaseDamage = 75,
-			DamageType = "BLAST",
+			BaseDamage = 100,
+			DamageType = {
+				BLAST = 1,
+			},
+
+			DistanceModifiers = {
+				{
+					Origin = "ATTACKER",
+					Min = 0.5,
+					Max = 1.35,
+					MinDistance = 240,
+					MaxDistance = 30,
+				},
+				{
+					Origin = "DAMAGE_ORIGIN",
+					Min = 0.35,
+					Max = 1.35,
+					MinDistance = 20,
+					MaxDistance = 3,
+				},
+			},
 		},
 
-		ImpactDamageProperties = {
-			BaseDamage = 20,
-			DamageType = "PHYSICAL",
-		},
-
-		Damage = 45,
+		BlastRadius = 25,
 	},
 
 	ClusterBomb = {
@@ -154,4 +290,4 @@ local Definitions = {
 	},
 }
 
-return Definitions
+return Bombs

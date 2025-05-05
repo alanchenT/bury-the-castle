@@ -67,6 +67,16 @@ return {
 		DisplayName = "HeldBomb",
 		Module = "HeldItem",
 
+		Values = {
+			ThrowVelocityMultiplier = 1,
+
+			Count = 4,
+			MaxCount = 4,
+
+			Cooldown = 4,
+			CountRestored = 1,
+		},
+
 		Tags = {
 			Equippable = true,
 			Unequippable = true,
@@ -84,6 +94,10 @@ return {
 
 		Name = "BouncyBomb",
 		DisplayName = "BouncyBomb",
+
+		Values = {
+			MaxCount = 3,
+		},
 
 		WorldModel = {
 			Name = "BouncyBomb",
@@ -125,6 +139,12 @@ return {
 		Name = "MiniBomb",
 		DisplayName = "Mini Bomb",
 
+		Values = {
+			Count = 5,
+			MaxCount = 5,
+			Cooldown = 3,
+		},
+
 		WorldModel = {
 			Name = "MiniBomb",
 			Attach = "RightHand",
@@ -145,7 +165,14 @@ return {
 		Name = "FloatingBomb",
 		DisplayName = "Floating Bomb",
 
-		orldModel = {
+		Values = {
+			ThrowVelocityMultiplier = 2,
+
+			Count = 5,
+			MaxCount = 5,
+		},
+
+		WorldModel = {
 			Name = "FloatingBomb",
 			Attach = "RightHand",
 			C0 = {

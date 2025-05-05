@@ -29,6 +29,8 @@ type PlayerClassDefinition = {
 	Inventory: { [string]: InputState.Input }?,
 }
 
+local BOUNDING_BOX_COLLISION_GROUP = "BoundingBox"
+
 local protocol
 do
 	-- I pray to God there be better ways
@@ -67,6 +69,57 @@ local interpolator = i.build({
 	WorldModel = true,
 })
     ]]
+
+local function getModelBoundingBoxSize(model: Model): Vector3
+	local size = model:GetExtentsSize()
+	local maxSize = math.max(size.X, size.Z)
+	return Vector3.new(size.Y + 1, maxSize, maxSize)
+end
+
+local function createBoundingBox(model: Model): BasePart
+	local primaryPart = model.PrimaryPart :: BasePart
+
+	local boundingBox = Instance.new("Part")
+	boundingBox.Name = "BoundingBox"
+	boundingBox.Shape = Enum.PartType.Cylinder
+	boundingBox.CollisionGroup = BOUNDING_BOX_COLLISION_GROUP
+	boundingBox.Orientation = Vector3.new(0, 0, -90)
+	boundingBox.Size = getModelBoundingBoxSize(model)
+	boundingBox.Transparency = 1
+	boundingBox.Position = primaryPart.Position
+	boundingBox.Parent = primaryPart
+
+	local weld = Instance.new("WeldConstraint")
+	weld.Name = "BoundingBoxWeld"
+	weld.Part0 = primaryPart
+	weld.Part1 = boundingBox
+	weld.Parent = primaryPart
+
+	return boundingBox
+end
+
+local function createCollider(model: Model): BasePart
+	local primaryPart = model.PrimaryPart :: BasePart
+
+	-- vector.max
+	local colliderDimension = math.max(primaryPart.Size.X, primaryPart.Size.Y, primaryPart.Size.Z)
+
+	local collider = Instance.new("Part")
+	collider.Name = "Collider"
+	collider.Shape = Enum.PartType.Ball
+	collider.Size = Vector3.new(colliderDimension, colliderDimension, colliderDimension)
+	collider.Transparency = 1
+	collider.Position = primaryPart.Position
+	collider.Parent = primaryPart
+
+	local weld = Instance.new("WeldConstraint")
+	weld.Name = "ColliderWeld"
+	weld.Part0 = primaryPart
+	weld.Part1 = collider
+	weld.Parent = primaryPart
+
+	return collider
+end
 
 local Character = {
 	ClassName = "Character",
@@ -129,12 +182,12 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 	end
 
 	for i, item in self.Inventory:GetItems() do
-		item:SetCharacterOwner(model)
+		item:SetOwner(self, model)
 	end
 end
 
 function Character.AddItem(self: Character, item: BaseItem, slot: string?): ()
-	item:SetCharacterOwner(self.WorldModel)
+	item:SetOwner(self, self.WorldModel)
 
 	if slot then
 		self.Inventory:AddItemToSlot(item, slot)
@@ -181,7 +234,8 @@ function Character.ClientUpdate(self: Character): ()
 			end
 
 			local newItem = BaseItem.new(ItemSchema.Definitions[itemName])
-			newItem:SetCharacterOwner(self.WorldModel)
+			newItem:SetOwner(self, self.WorldModel)
+
 			self.Inventory:AddItemToSlot(newItem, slotName)
 			Simulation.Insert(newItem)
 		end
