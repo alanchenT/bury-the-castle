@@ -7,8 +7,7 @@ local Simulation = require("@Core/Simulation/Simulation")
 local Network = require("@Network/Network")
 local Globals = require("@Shared/Globals")
 local DamageEvent = require("@Core/Game/DamageEvent")
-
-local VisualDebug = require("@Utilities/VisualDebug")
+local AreaOfEffect = require("@Core/AreaOfEffect")
 
 local effectEvent = Network.Event("Effect")
 
@@ -32,10 +31,25 @@ local function scaleExplosion(blastRadius: number): number
 	return DEFAULT_EXPLOSION_SCALE + (blastRadius - DEFAULT_BLAST_RADIUS) / DEFAULT_EXPLOSION_SCALE
 end
 
-local function isPointInPart(point: Vector3, part: BasePart)
-	local p = part.CFrame:PointToObjectSpace(point)
-	local s = part.Size / 2
-	return (p.X >= -s.X and p.X <= s.X) and (p.Y >= -s.Y and p.Y <= s.Y) and (p.Z >= -s.Z and p.Z <= s.Z)
+local function dealDamage(self: Projectile, entity: any, distance: number, hitParts: { BasePart }): ()
+	local position = self.CFrame.Position
+	local definition = self.Definition :: BombDefinition
+
+	local damageParams = {
+		Target = entity,
+		Inflictor = self,
+		Attacker = Simulation.FromId(self.OwnerId),
+
+		Distance = distance,
+		DamageOrigin = position,
+
+		DamageProperties = definition.ExplosionDamageProperties,
+		KnockbackProperties = definition.KnockbackProperties,
+	} :: DamageEventParams
+
+	local damageEvent = DamageEvent.new(damageParams)
+	local damageResults = damageEvent:DealDamage()
+	print(distance, damageResults)
 end
 
 local function explode(self: Projectile): ()
@@ -54,69 +68,14 @@ local function explode(self: Projectile): ()
 	overlapParams:AddToFilter(self.WorldModel)
 	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
 
-	local results = workspace:GetPartBoundsInRadius(position, definition.BlastRadius, overlapParams)
-
-	-- VisualDebug.Sphere(position, definition.BlastRadius)
-
-	local raycastParams = RaycastParams.new()
-	raycastParams.FilterType = Enum.RaycastFilterType.Exclude
-
-	local hitEntities = {}
-	for i, hitPart in results do
-		local entityId = Simulation.GetEntityIdFromPart(hitPart)
-
-		if not entityId then
-			continue
+	AreaOfEffect.Sphere(
+		position,
+		definition.BlastRadius,
+		overlapParams,
+		function(entity: any, distance: number, hitParts: { BasePart })
+			dealDamage(self, entity, distance, hitParts)
 		end
-
-		if hitEntities[entityId] then
-			continue
-		end
-
-		hitEntities[entityId] = true
-		local entity = Simulation.FromId(entityId)
-
-		local distanceToEntity: number? = nil
-		if isPointInPart(position, hitPart) then
-			distanceToEntity = 0
-		elseif entity.WorldModel then
-			local direction = (entity.WorldModel:GetPivot().Position - position).Unit
-			local raycastResult = workspace:Raycast(position, direction * definition.BlastRadius, raycastParams)
-
-			if not raycastResult then -- It's not actually there?
-				continue
-			else
-				-- Not an entity / wrong entity
-				if Simulation.GetEntityIdFromPart(raycastResult.Instance :: BasePart) ~= entityId then
-					continue
-				end
-
-				-- Use this as the distance for damage calculations instead
-				distanceToEntity = raycastResult.Distance
-			end
-		end
-
-		local damageParams = {
-			Target = entity,
-			Inflictor = self,
-			Attacker = Simulation.FromId(self.OwnerId),
-
-			Distance = distanceToEntity,
-			DamageOrigin = position,
-
-			DamageProperties = definition.ExplosionDamageProperties,
-			KnockbackProperties = definition.KnockbackProperties,
-		} :: DamageEventParams
-
-		local damageEvent = DamageEvent.new(damageParams)
-		local damageResults = damageEvent:DealDamage()
-		print(distanceToEntity, damageResults)
-
-		-- if entity.ClassName == "Projectile" then
-		-- 	local projectile = entity :: Projectile
-		-- elseif entity.ClassName == "Character" then
-		-- end
-	end
+	)
 end
 
 local function update(self: Projectile): ()

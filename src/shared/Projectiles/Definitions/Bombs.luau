@@ -25,37 +25,17 @@ local Bombs = {
 			BaseValue = 400,
 
 			DistanceModifiers = {
-				{
-					Origin = "DAMAGE_ORIGIN",
-					Min = 0.75,
-					Max = 1.35,
-					MinDistance = 9,
-					MaxDistance = 3,
-				},
+				{ Min = 0.75, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
 			},
 		},
 
 		ExplosionDamageProperties = {
 			BaseDamage = 100,
-			DamageType = {
-				BLAST = 1,
-			},
+			DamageType = { BLAST = 1 },
 
 			DistanceModifiers = {
-				{
-					Origin = "ATTACKER",
-					Min = 0.5,
-					Max = 1.35,
-					MinDistance = 240,
-					MaxDistance = 30,
-				},
-				{
-					Origin = "DAMAGE_ORIGIN",
-					Min = 0.5,
-					Max = 1.35,
-					MinDistance = 9,
-					MaxDistance = 3,
-				},
+				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
 			},
 		},
 
@@ -88,37 +68,17 @@ local Bombs = {
 			BaseValue = 150,
 
 			DistanceModifiers = {
-				{
-					Origin = "DAMAGE_ORIGIN",
-					Min = 0.75,
-					Max = 1.35,
-					MinDistance = 9,
-					MaxDistance = 3,
-				},
+				{ Min = 0.75, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
 			},
 		},
 
 		ExplosionDamageProperties = {
 			BaseDamage = 50,
-			DamageType = {
-				BLAST = 1,
-			},
+			DamageType = { BLAST = 1 },
 
 			DistanceModifiers = {
-				{
-					Origin = "ATTACKER",
-					Min = 0.5,
-					Max = 1.35,
-					MinDistance = 240,
-					MaxDistance = 30,
-				},
-				{
-					Origin = "DAMAGE_ORIGIN",
-					Min = 0.5,
-					Max = 1.35,
-					MinDistance = 9,
-					MaxDistance = 3,
-				},
+				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
 			},
 		},
 
@@ -151,37 +111,17 @@ local Bombs = {
 			BaseValue = 400,
 
 			DistanceModifiers = {
-				{
-					Origin = "DAMAGE_ORIGIN",
-					Min = 0.75,
-					Max = 1.35,
-					MinDistance = 9,
-					MaxDistance = 3,
-				},
+				{ Min = 0.75, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
 			},
 		},
 
 		ExplosionDamageProperties = {
 			BaseDamage = 80,
-			DamageType = {
-				BLAST = 1,
-			},
+			DamageType = { BLAST = 1 },
 
 			DistanceModifiers = {
-				{
-					Origin = "ATTACKER",
-					Min = 0.5,
-					Max = 1.35,
-					MinDistance = 240,
-					MaxDistance = 30,
-				},
-				{
-					Origin = "DAMAGE_ORIGIN",
-					Min = 0.5,
-					Max = 1.35,
-					MinDistance = 9,
-					MaxDistance = 3,
-				},
+				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
 			},
 		},
 
@@ -214,37 +154,17 @@ local Bombs = {
 			BaseValue = 300,
 
 			DistanceModifiers = {
-				{
-					Origin = "DAMAGE_ORIGIN",
-					Min = 0.75,
-					Max = 1.35,
-					MinDistance = 20,
-					MaxDistance = 3,
-				},
+				{ Min = 0.75, Max = 1.35, MinDistance = 20, MaxDistance = 3 },
 			},
 		},
 
 		ExplosionDamageProperties = {
 			BaseDamage = 100,
-			DamageType = {
-				BLAST = 1,
-			},
+			DamageType = { BLAST = 1 },
 
 			DistanceModifiers = {
-				{
-					Origin = "ATTACKER",
-					Min = 0.5,
-					Max = 1.35,
-					MinDistance = 240,
-					MaxDistance = 30,
-				},
-				{
-					Origin = "DAMAGE_ORIGIN",
-					Min = 0.35,
-					Max = 1.35,
-					MinDistance = 20,
-					MaxDistance = 3,
-				},
+				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
+				{ Min = 0.35, Max = 1.35, MinDistance = 22, MaxDistance = 3, Type = "COSINE" },
 			},
 		},
 

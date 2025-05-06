@@ -12,7 +12,7 @@ export type DamageType = "BLAST" | "PHYSICAL"
 
 export type OriginType = "INFLICTOR" | "ATTACKER" | "DAMAGE_ORIGIN" | "TARGET"
 
-export type DistanceModifierType = "LINEAR"
+export type DistanceModifierType = "LINEAR" | "COSINE"
 
 export type DistanceModifier = {
 	Type: DistanceModifierType?,
@@ -169,15 +169,20 @@ local function getDistanceModifierCoefficient(distance: number, distanceModifier
 
 	local modifierType: DistanceModifierType = distanceModifier.Type or "LINEAR"
 
+	local max = distanceModifier.Max or 1
+	local min = distanceModifier.Min or 1
+	local distanceForMax = distanceModifier.MaxDistance
+	local distanceForMin = distanceModifier.MinDistance
+
 	if modifierType == "LINEAR" then
-		local max = distanceModifier.Max or 1
-		local min = distanceModifier.Min or 1
-		local distanceForMax = distanceModifier.MaxDistance
-		local distanceForMin = distanceModifier.MinDistance
-
 		local ratio = (distance - distanceForMin) / (distanceForMax - distanceForMin)
-
 		return math.clamp(math.lerp(min, max, ratio), min, max)
+	elseif modifierType == "COSINE" then -- Where did this come from? Uh, use Desmos, I guess
+		local amplitude = (max - min) / 2
+		local verticalShift = (max + min) / 2
+		local b = math.pi / (distanceForMin - distanceForMax)
+
+		return math.clamp(amplitude * math.cos(b * (distance - distanceForMax)) + verticalShift, min, max)
 	end
 
 	return 1
