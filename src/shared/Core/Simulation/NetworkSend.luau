@@ -268,6 +268,7 @@ local function serializeDeltaSnapshot(
 			end
 
 			local entityBuffer = Entity.SerializeDelta(entity, deltas)
+
 			if not entityBuffer then
 				continue
 			end

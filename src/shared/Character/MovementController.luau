@@ -1,0 +1,393 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local IS_CLIENT = RunService:IsClient()
+
+local Globals = require("@Shared/Globals")
+local InputState = require("@Shared/Input/InputState")
+local TableUtilities = require("@Utilities/TableUtilities")
+local MathUtilities = require(ReplicatedStorage.Shared.Utilities.MathUtilities)
+
+if IS_CLIENT then
+end
+
+type InputState = InputState.InputState
+
+export type MovementProperties = {
+	GroundMaxSpeed: number,
+	GroundAcceleration: number,
+	GroundDeceleration: number,
+	GroundFriction: number,
+
+	AirMaxSpeed: number,
+	AirAcceleration: number,
+	AirDeceleration: number,
+	AirFriction: number,
+
+	MaxAirControl: number,
+	AirControlGain: number,
+
+	JumpVelocity: number,
+}
+
+export type MovementController = {
+	InputState: InputState,
+	InputDirection: Vector3,
+	Velocity: Vector3,
+	AirControl: number,
+
+	Humanoid: Humanoid?,
+	MovementProperties: MovementProperties,
+
+	IsJumpQueued: boolean,
+	IsGrounded: boolean,
+
+	Update: (self: MovementController) -> (),
+}
+
+local DEFAULT_MOVEMENT_PROPERTIES = {
+	GroundMaxSpeed = 16,
+	GroundAcceleration = 7,
+	GroundDeceleration = 7,
+	GroundFriction = 6,
+
+	AirMaxSpeed = 12,
+	AirAcceleration = 16,
+	AirDeceleration = 16,
+	AirFriction = 1.5,
+
+	MaxAirControl = 1,
+	AirControlGain = 0.05,
+
+	JumpVelocity = 50,
+}
+
+local CONTROLS = {
+	Up = "W",
+	Left = "A",
+	Right = "D",
+	Down = "S",
+
+	Jump = "SPACE",
+}
+
+local ADD_LENGTH_EPSILON = 0.025
+
+local COLLISION_SHAPECAST_DIRECTIONS: { Vector3 } = { Vector3.zAxis, -Vector3.zAxis, Vector3.xAxis, -Vector3.xAxis }
+
+local function getVerticalVelocity(self: MovementController): number
+	if self.Humanoid == nil then
+		return 0
+	end
+
+	local characterModel = self.Humanoid.Parent :: Model
+	local primaryPart = characterModel.PrimaryPart :: BasePart
+
+	return primaryPart.AssemblyLinearVelocity.Y
+end
+
+local function primaryPartShapecast(self: MovementController, direction: Vector3): RaycastResult?
+	if self.Humanoid == nil then
+		return nil
+	end
+
+	local characterModel = self.Humanoid.Parent :: Model
+	local primaryPart = characterModel.PrimaryPart :: BasePart
+
+	local queryParams = RaycastParams.new()
+	queryParams.CollisionGroup = "Default"
+	queryParams.FilterType = Enum.RaycastFilterType.Exclude
+
+	-- Dumb cast
+	queryParams.FilterDescendantsInstances = { characterModel :: Instance }
+
+	return workspace:Shapecast(primaryPart, direction, queryParams)
+end
+
+local function resolveCollisions(self: MovementController): ()
+	if self.Humanoid == nil then
+		return
+	end
+
+	-- -Z, +Z, -X, +X shapecasts
+	for i = 1, 4 do
+		local direction = COLLISION_SHAPECAST_DIRECTIONS[i]
+
+		local results = primaryPartShapecast(self, direction)
+		if results then -- This messes with climbing. Disable it?
+			local clipped = MathUtilities.ClipVector(self.Velocity, results.Normal)
+			self.Velocity = Vector3.new(clipped.X, 0, clipped.Z)
+
+			return
+		end
+	end
+end
+
+local function setInputDirection(self: MovementController): ()
+	local vertical = 0
+	local horizontal = 0
+
+	local inputState = self.InputState
+
+	if inputState:IsHeld(CONTROLS.Up) then
+		vertical -= 1
+	end
+
+	if inputState:IsHeld(CONTROLS.Down) then
+		vertical += 1
+	end
+
+	if inputState:IsHeld(CONTROLS.Left) then
+		horizontal -= 1
+	end
+
+	if inputState:IsHeld(CONTROLS.Right) then
+		horizontal += 1
+	end
+
+	self.InputDirection = Vector3.new(horizontal, 0, vertical)
+end
+
+local function accelerate(
+	currentVelocity: Vector3,
+	wishDirection: Vector3,
+	wishSpeed: number,
+	acceleration: number
+): Vector3
+	local currentSpeed = currentVelocity:Dot(wishDirection)
+	local maxAddSpeed = wishSpeed - currentSpeed
+
+	-- Don't have to accelerate further if we've hit the wish speed
+	if maxAddSpeed <= 0 then
+		return currentVelocity
+	end
+
+	local deltaTime = Globals.DELTA_TIME
+
+	local addSpeed = wishSpeed * acceleration * deltaTime
+
+	-- Limit how much speed we're adding
+	if addSpeed > maxAddSpeed then
+		addSpeed = maxAddSpeed
+	end
+
+	local xVelocity = currentVelocity.X + addSpeed * wishDirection.X
+	local zVelocity = currentVelocity.Z + addSpeed * wishDirection.Z
+
+	return Vector3.new(xVelocity, currentVelocity.Y, zVelocity)
+end
+
+local function applyFriction(currentVelocity: Vector3, friction: number, deceleration: number): Vector3
+	local currentSpeed = currentVelocity.Magnitude
+
+	local drop = deceleration * friction * Globals.DELTA_TIME
+	local newSpeed = currentSpeed - drop
+
+	if newSpeed < 0 then
+		newSpeed = 0
+	end
+
+	local speedMultiplier = 0
+	if currentSpeed > 0 then
+		speedMultiplier = newSpeed / currentSpeed
+	end
+
+	local xVelocity = currentVelocity.X * speedMultiplier
+	local zVelocity = currentVelocity.Z * speedMultiplier
+
+	return Vector3.new(xVelocity, currentVelocity.Y, zVelocity)
+end
+
+local function getWishDirection(self: MovementController): Vector3
+	local wishDirection = workspace.CurrentCamera.CFrame:VectorToWorldSpace(self.InputDirection)
+
+	-- Zero out Y component
+	wishDirection = Vector3.new(wishDirection.X, 0, wishDirection.Z)
+
+	-- Normalize if we want to move
+	if wishDirection ~= Vector3.zero then
+		wishDirection = wishDirection.Unit
+	end
+
+	return wishDirection
+end
+
+local function jump(self: MovementController): ()
+	self.IsJumpQueued = false
+	if self.Humanoid == nil then
+		return
+	end
+
+	self.IsGrounded = false
+
+	self.Humanoid.Jump = true
+end
+
+local function airMove(self: MovementController): ()
+	applyFriction(self.Velocity, self.MovementProperties.AirFriction, self.MovementProperties.AirDeceleration)
+
+	local wishDirection = getWishDirection(self)
+	local wishSpeed = wishDirection.Magnitude * self.MovementProperties.AirMaxSpeed
+
+	self.Velocity =
+		accelerate(self.Velocity, wishDirection, wishSpeed, self.MovementProperties.AirAcceleration * self.AirControl)
+end
+
+local function groundMove(self: MovementController): ()
+	-- Don't apply friction if we're about to jump (for bhopping)
+	if self.IsJumpQueued == false then
+		self.Velocity = applyFriction(
+			self.Velocity,
+			self.MovementProperties.GroundFriction,
+			math.max(self.Velocity.Magnitude, self.MovementProperties.GroundDeceleration)
+		)
+	end
+
+	local wishDirection = getWishDirection(self)
+
+	-- The speed we desire (the maximum speed possible or 0 if we decide not to move)
+	local wishSpeed = wishDirection.Magnitude * self.MovementProperties.GroundMaxSpeed
+
+	self.Velocity = accelerate(self.Velocity, wishDirection, wishSpeed, self.MovementProperties.GroundAcceleration)
+
+	-- Jumping
+	if self.IsJumpQueued == true then
+		jump(self)
+	end
+end
+
+local function queueJump(self: MovementController): ()
+	local inputState = self.InputState
+
+	-- TODO: Bunny hop mode (this is always active)
+	--[[
+	if inputState:IsHeld(CONTROLS.Jump) then
+		self.IsJumpQueued = true
+	end
+    ]]
+
+	if inputState:JustHeld(CONTROLS.Jump) then
+		self.IsJumpQueued = true
+	end
+
+	if inputState:JustReleased(CONTROLS.Jump) then
+		self.IsJumpQueued = false
+	end
+end
+
+-- For external pushes
+local function addVelocity(self: MovementController, velocity: Vector3): () end
+
+-- Type warcrime
+local function setMovementProperties(
+	self: MovementController,
+	properties: {
+		[keyof<MovementProperties>]: index<MovementProperties, keyof<MovementProperties>>,
+	}
+): ()
+	self.MovementProperties = TableUtilities.Reconcile(properties, DEFAULT_MOVEMENT_PROPERTIES)
+end
+
+local function updateIsGrounded(self: MovementController): ()
+	if self.Humanoid == nil then
+		return
+	end
+
+	--self.IsGrounded = self.Humanoid.FloorMaterial ~= Enum.Material.Air
+
+	-- I don't know...
+	if getVerticalVelocity(self) > 75 then
+		self.IsGrounded = false
+		return
+	end
+
+	local result = primaryPartShapecast(self, -Vector3.yAxis * (self.Humanoid.HipHeight + ADD_LENGTH_EPSILON))
+	if result == nil then -- Nothing below us? We must be flying!
+		self.IsGrounded = false
+		return
+	end
+
+	-- Fire ground collision signal
+	self.AirControl = 0
+
+	self.IsGrounded = true
+
+	--[[
+	if angle < MAX_SLOPE then
+		self.IsGrounded = true
+	else
+		self.IsGrounded = false
+		self.Velocity = PhysicsUtilities.ClipVector(self.Velocity, result.Normal)
+	end
+    ]]
+end
+
+local function updateAirControl(self: MovementController): ()
+	if self.IsGrounded then
+		self.AirControl = 0
+		return
+	end
+
+	self.AirControl += self.MovementProperties.AirControlGain
+
+	if self.AirControl > 1 then
+		self.AirControl = 1
+	end
+end
+
+local function update(self: MovementController): ()
+	setInputDirection(self)
+
+	if self.Humanoid == nil then
+		return
+	end
+
+	updateIsGrounded(self)
+	resolveCollisions(self)
+	queueJump(self)
+
+	if self.IsGrounded then
+		groundMove(self)
+	else
+		airMove(self)
+	end
+
+	updateAirControl(self)
+
+	--[[
+	if self.InputState:JustHeld("1") then
+		self.Velocity += 100 * self.Humanoid.MoveDirection
+	end
+    ]]
+
+	local moveDirection = Vector3.zero
+	if self.Velocity ~= Vector3.zero then
+		moveDirection = self.Velocity.Unit
+	end
+
+	self.Humanoid.WalkSpeed = self.Velocity.Magnitude
+	self.Humanoid:Move(moveDirection, false)
+end
+
+local MovementController = {}
+
+function MovementController.new(inputState: InputState): MovementController
+	local self = {
+		InputState = inputState,
+		InputDirection = Vector3.zero,
+		Velocity = Vector3.zero,
+		AirControl = 1,
+
+		Humanoid = nil :: Humanoid?,
+		MovementProperties = DEFAULT_MOVEMENT_PROPERTIES,
+
+		IsJumpQueued = false,
+		IsGrounded = true,
+
+		Update = update,
+	}
+
+	return self
+end
+
+return MovementController

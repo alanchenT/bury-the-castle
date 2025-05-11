@@ -20,5 +20,5 @@ return function(a: any, b: any): boolean
 		return a:FuzzyEq(b, CFRAME_EPSILON)
 	end
 
-	return a ~= b
+	return a == b
 end

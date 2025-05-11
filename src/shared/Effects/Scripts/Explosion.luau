@@ -5,26 +5,14 @@ local DefaultExplosionComponents = Effects:WaitForChild("DefaultExplosion") :: F
 
 local BaseEffect = require("../BaseEffect")
 local ParticleEmitterUtilities = require("@Utilities/ParticleEmitterUtilities")
+local Base = require(ReplicatedStorage.Shared.Core.Game.Base)
+
+local EffectVariants = require("../EffectVariants")
 
 type BaseEffect = BaseEffect.BaseEffect
 
 local defaultComponents = DefaultExplosionComponents:GetChildren()
-
-local variants = { "Parry" }
-local variantComponents = {
-	Parry = Effects:WaitForChild("Parry"):GetChildren(),
-}
-
-local function scale(self: BaseEffect): ()
-	local scale = self.EffectData.Scale or 1
-
-	for componentName, component in self.Components do
-		if component:IsA("ParticleEmitter") then
-			ParticleEmitterUtilities.ScaleSize(component, scale)
-			ParticleEmitterUtilities.ScaleSpeed(component, scale)
-		end
-	end
-end
+local variants, variantComponents = BaseEffect.RegisterVariants(EffectVariants.Explosion :: any)
 
 return function(self: BaseEffect): BaseEffect
 	self:CreateAnchor()
@@ -40,7 +28,7 @@ return function(self: BaseEffect): BaseEffect
 	self:ParentAllToAnchor()
 
 	self:ApplyEffectData()
-	scale(self)
+	BaseEffect.ScaleParticleEmitters(self.Components, self.EffectData.Scale or 1)
 
 	self:EnableAll()
 

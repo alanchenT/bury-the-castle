@@ -1,7 +1,10 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local ParticleEmitterUtilities = require("@Utilities/ParticleEmitterUtilities")
 
 local EffectScripts = script.Parent.Scripts
 local EffectsFolder = workspace:WaitForChild("Effects") :: Folder
+local EffectsAssets = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects") :: Folder
 
 export type EffectData = {
 	CFrame: CFrame?,
@@ -9,7 +12,7 @@ export type EffectData = {
 	Scale: number?,
 	Position: Vector3?,
 	EntityId: number?,
-	Delay: number,
+	Delay: number?,
 }
 
 export type EffectDefinition = {
@@ -38,7 +41,7 @@ local BaseEffect = {}
 BaseEffect.__index = BaseEffect
 
 type Fields = {
-	Anchor: EffectAnchor?,
+	Anchor: (EffectAnchor | BasePart)?,
 	Components: { [string]: Instance },
 	EffectData: EffectData,
 }
@@ -120,6 +123,10 @@ function BaseEffect.ScheduleDestroy(self: BaseEffect, time: number?): thread
 end
 
 function BaseEffect.Destroy(self: BaseEffect)
+	for componentName, component in self.Components do
+		component:Destroy()
+	end
+
 	if self.Anchor ~= nil then
 		self.Anchor:Destroy()
 	end
@@ -141,6 +148,36 @@ local function new(definition: EffectDefinition): BaseEffect
 	return impl(self)
 end
 
+local function registerVariants(variantTable: { [string]: number }): ({ string }, { [string]: { Instance } })
+	local variantNameArray = {}
+	local variantComponents = {}
+
+	for variantName, i in variantTable do
+		variantNameArray[i] = variantName
+
+		local components = EffectsAssets:FindFirstChild(variantName, true)
+		if not components then
+			warn(`Could not find components for variant {variantName}`)
+			continue
+		end
+
+		variantComponents[variantName] = components:GetChildren()
+	end
+
+	return variantNameArray, variantComponents
+end
+
+local function scaleParticleEmitters(components: { [string]: Instance }, scale: number): ()
+	for componentName, component in components do
+		if component:IsA("ParticleEmitter") then
+			ParticleEmitterUtilities.ScaleSize(component, scale)
+			ParticleEmitterUtilities.ScaleSpeed(component, scale)
+		end
+	end
+end
+
 return {
 	new = new,
+	RegisterVariants = registerVariants,
+	ScaleParticleEmitters = scaleParticleEmitters,
 }

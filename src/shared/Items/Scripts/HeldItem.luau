@@ -36,5 +36,11 @@ return function(self: BaseItem): BaseItem
 		end
 	end)
 
+	self.OnInput:Connect(function(inputInfo: InputInfo)
+		if not self.IsActive then
+			return
+		end
+	end)
+
 	return self
 end

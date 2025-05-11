@@ -16,6 +16,10 @@ export type AnimatingRig = Model & {
 	},
 }
 
+export type Impl<T> = {
+	new: (self: T) -> T,
+}
+
 export type Input = InputState.Input
 export type InputInfoState = InputState.InputInfoState
 export type InputInfo = InputState.InputInfo

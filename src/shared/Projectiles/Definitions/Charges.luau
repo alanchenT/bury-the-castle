@@ -1,0 +1,66 @@
+local EffectVariants = require("@Shared/Effects/EffectVariants")
+
+local Charges = {
+	BoosterCharge = {
+		Name = "BoosterCharge",
+		DisplayName = "Booster Charge",
+		Module = "Bomb",
+
+		WorldModel = {
+			Name = "BoosterCharge",
+			Scale = 2.5,
+		},
+
+		CustomPhysicalProperties = {
+			Density = 0.2,
+			Elasticity = 0.2,
+			ElasticityWeight = 1,
+			Friction = 2,
+			FrictionWeight = 95,
+		},
+
+		GravityScale = 0.75,
+
+		Fuse = 0.01,
+
+		KnockbackProperties = {
+			BaseValue = 2000,
+
+			DistanceModifiers = {
+				{ Min = 0.9, Max = 1.2, MinDistance = 16, MaxDistance = 12 },
+			},
+		},
+
+		ExplosionDamageProperties = {
+			BaseDamage = 0,
+			DamageType = { BLAST = 1 },
+		},
+
+		BlastRadius = 16,
+
+		ExplosionEffectVariant = EffectVariants.Explosion.Electro,
+	},
+
+	PrimerCharge = {
+		Name = "PrimerCharge",
+		DisplayName = "Primer Charge",
+		Module = "PrimerCharge",
+
+		WorldModel = {
+			Name = "PrimerCharge",
+			Scale = 2.5,
+		},
+
+		CustomPhysicalProperties = {
+			Density = 0.2,
+			Elasticity = 0.2,
+			ElasticityWeight = 1,
+			Friction = 2,
+			FrictionWeight = 95,
+		},
+
+		GravityScale = 0.9,
+	},
+}
+
+return Charges

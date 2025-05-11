@@ -22,6 +22,8 @@ export type BombDefinition = Projectile.ProjectileDefinition & {
 
 	KnockbackProperties: KnockbackProperties,
 	ExplosionDamageProperties: DamageProperties,
+
+	ExplosionEffectVariant: number?,
 }
 
 local DEFAULT_BLAST_RADIUS = 11
@@ -61,6 +63,7 @@ local function explode(self: Projectile): ()
 		EffectData = {
 			CFrame = CFrame.new(position, position + self:GetVelocity().Unit),
 			Scale = scaleExplosion(definition.BlastRadius),
+			Variant = definition.ExplosionEffectVariant,
 		},
 	})
 
@@ -78,49 +81,54 @@ local function explode(self: Projectile): ()
 	)
 end
 
-local function update(self: Projectile): ()
-	if self.Values.IsFuseActive then
-		self.Values.Fuse -= Globals.DELTA_TIME
-	end
-
-	local touchingParts = Projectile.GetTouchingParts(self.PrimaryPart)
-	local hitEntities = Simulation.GetEntityIdsFromPartList(touchingParts)
+local function touched(self: Projectile, part: BasePart): ()
+	local entityId = Simulation.GetEntityIdFromPart(part)
 
 	-- Hit the ground, so light the fuse
-	if #hitEntities == 0 and #touchingParts > 0 and not self.Values.IsFuseActive then
-		self.Values.IsFuseActive = true
+	if not entityId then
+		if not self.Values.IsFuseActive then
+			self.Values.IsFuseActive = true
+		end
 		return
 	end
 
-	for entityId in hitEntities do
-		local entity = Simulation.FromId(entityId)
+	local entity = Simulation.FromId(entityId)
 
-		if entity.ClassName == "Character" then
-			-- Don't immediately explode on our creator
-			if
-				entity.PlayerId
-				and self.PlayerId == entity.PlayerId
-				and workspace:GetServerTimeNow() - self.CreationTime < 0.15
-			then
-				continue
-			end
+	if entity.ClassName == "Character" then
+		-- Don't immediately explode on our creator
+		if
+			entity.PlayerId
+			and self.PlayerId == entity.PlayerId
+			and workspace:GetServerTimeNow() - self.CreationTime < 0.15
+		then
+			return
+		end
 
-			-- Blow up if our fuse isn't lit and we hit a character
-			if not self.Values.IsFuseActive then
-				self.Values.Fuse = 0
-				print("oh shit we just hit some guy")
-				break
-			end
-		elseif entity.ClassName == "Base" then
-			warn("we hit the base!")
+		-- Blow up if our fuse isn't lit and we hit a character
+		if not self.Values.IsFuseActive then
 			self.Values.Fuse = 0
-			break
+			print("oh shit we just hit some guy")
+			return
+		end
+	elseif entity.ClassName == "Base" then
+		warn("we hit the base!")
+		self.Values.Fuse = 0
+		return
+	end
+end
+
+local function update(self: Projectile): ()
+	if self.Values.IsFuseActive and self.Values.Fuse > 0 then
+		self.Values.Fuse -= Globals.DELTA_TIME
+
+		if self.Values.Fuse < 0 then
+			self.Values.Fuse = 0
 		end
 	end
 end
 
 local function postUpdate(self: Projectile): ()
-	if self.Values.Fuse <= 0 then
+	if self.Values.Fuse == 0 then
 		explode(self)
 		Simulation.Remove(self)
 	end
@@ -138,6 +146,10 @@ return function(self: Projectile): Projectile
 
 		self.OnPostUpdate:Connect(function()
 			postUpdate(self)
+		end)
+
+		self.Touched:Connect(function(part: BasePart)
+			touched(self, part)
 		end)
 	end
 

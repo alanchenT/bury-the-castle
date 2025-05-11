@@ -14,14 +14,17 @@ local BaseItem = require("@Shared/Items/BaseItem")
 local Base = require("@Core/Game/Base")
 local Character = require("@Shared/Character/Character")
 local Projectile = require("@Shared/Projectiles/Projectile")
+local Pickup = require("@Shared/Maps/Pickups/Pickup")
 
 local demomanItems = { "RightArm", "LeftArm" }
 
-local bombLoadout = {
+local demomanLoadout = {
 	BouncyBomb = "Bomb1",
 	Bomb = "Bomb2",
 	FloatingBomb = "Bomb3",
 	MiniBomb = "Bomb4",
+	BoosterCharge = "Utility1",
+	PrimerCharge = "Utility2",
 } :: { [string]: string }
 
 local function setClassDemoman(character: Character.Character): ()
@@ -32,7 +35,7 @@ local function setClassDemoman(character: Character.Character): ()
 		character:AddItem(item)
 	end
 
-	for bombName, slot in bombLoadout do
+	for bombName, slot in demomanLoadout do
 		local item = BaseItem.new(ItemSchema.Definitions[bombName])
 		character:AddItem(item, slot)
 	end
@@ -52,6 +55,27 @@ local function createBases(): ()
 	base.Team = "BLUE"
 
 	Simulation.Insert(base)
+
+	local pickup = Pickup.new({
+		Type = "Health",
+		Size = "Medium",
+	})
+	pickup:SetPosition(Vector3.new(20.82, 1.5, -81.04))
+	Simulation.Insert(pickup)
+
+	local pickup2 = Pickup.new({
+		Type = "Health",
+		Size = "Large",
+	})
+	pickup2:SetPosition(Vector3.new(20.82, 1.5, -86.04))
+	Simulation.Insert(pickup2)
+
+	local pickup3 = Pickup.new({
+		Type = "Health",
+		Size = "Small",
+	})
+	pickup3:SetPosition(Vector3.new(20.82, 1.5, -91.04))
+	Simulation.Insert(pickup3)
 end
 
 local function playerAdded(player: Player): ()

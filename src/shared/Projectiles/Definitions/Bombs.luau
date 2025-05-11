@@ -96,7 +96,7 @@ local Bombs = {
 		},
 
 		CustomPhysicalProperties = {
-			Density = 0.2,
+			Density = 0.5,
 			Elasticity = 0.9,
 			ElasticityWeight = 98,
 			Friction = 0.03,
@@ -201,6 +201,43 @@ local Bombs = {
 		Name = "StickyBomb",
 		DisplayName = "Sticky Bomb",
 		Module = "Bomb",
+
+		WorldModel = {
+			Name = "StickyBomb",
+			Scale = 2.5,
+		},
+
+		CustomPhysicalProperties = {
+			Density = 0.6,
+			Elasticity = 0.2,
+			ElasticityWeight = 1,
+			Friction = 2,
+			FrictionWeight = 95,
+		},
+
+		GravityScale = 0.5,
+
+		Fuse = 20,
+
+		KnockbackProperties = {
+			BaseValue = 400,
+
+			DistanceModifiers = {
+				{ Min = 0.75, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+			},
+		},
+
+		ExplosionDamageProperties = {
+			BaseDamage = 80,
+			DamageType = { BLAST = 1 },
+
+			DistanceModifiers = {
+				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+			},
+		},
+
+		BlastRadius = 11,
 	},
 
 	MagneticBomb = {

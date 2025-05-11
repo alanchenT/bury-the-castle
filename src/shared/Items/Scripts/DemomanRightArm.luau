@@ -12,23 +12,23 @@ type InputInfo = Types.InputInfo
 type BaseItem = BaseItem.BaseItem
 
 local function trySpawnBomb(self: BaseItem): boolean
-	local bombToThrow: BaseItem? = self.Values.BombToThrow
+	local itemToThrow: BaseItem? = self.Values.ItemToThrow
 
-	if not bombToThrow then
+	if not itemToThrow then
 		return false
 	end
 
 	-- Run out of bombs
-	if bombToThrow.Values.Count == 0 then
+	if itemToThrow.Values.Count == 0 then
 		return false
 	end
 
-	local timer = bombToThrow:GetTimer("Cooldown")
+	local timer = itemToThrow:GetTimer("Cooldown")
 
-	bombToThrow.Values.Count -= 1
+	itemToThrow.Values.Count -= 1
 
 	local isActive = timer.IsActive
-	if not isActive and bombToThrow.Values.Count < bombToThrow.Values.MaxCount then
+	if not isActive and itemToThrow.Values.Count < itemToThrow.Values.MaxCount then
 		timer:Start()
 	end
 
@@ -51,7 +51,7 @@ local function spawnBomb(self: BaseItem): ()
 		return
 	end
 
-	local heldBomb: BaseItem = self.Values.BombToThrow
+	local heldItem: BaseItem = self.Values.ItemToThrow
 
 	if IS_CLIENT then
 		self.AnimationController:Play("Underhand")
@@ -61,17 +61,17 @@ local function spawnBomb(self: BaseItem): ()
 	local lookVector = playerRecord:GetLookVector()
 
 	local bomb = Projectile.new({
-		Name = heldBomb.Name,
+		Name = heldItem.Name,
 		CreatorId = self.OwnerId,
 	})
 
 	Simulation.Insert(bomb)
-	bomb:SetPosition(playerRecord:GetPosition() + lookVector * 4)
-	bomb:ApplyImpulse(lookVector, 75 * heldBomb.Values.ThrowVelocityMultiplier, true)
+	bomb:SetPosition(playerRecord:GetPosition() + lookVector * 3.5)
+	bomb:ApplyImpulse(lookVector, 45 * heldItem.Values.ThrowVelocityMultiplier, true)
 end
 
 return function(self: BaseItem): BaseItem
-	local throwTimer = self:AddTimer("Throw", 0.35)
+	local throwTimer = self:AddTimer("Throw", 0.3)
 
 	self.OnSetActive:Connect(function(inputInfo: InputInfo, state: boolean)
 		if state then
@@ -85,7 +85,7 @@ return function(self: BaseItem): BaseItem
 
 	self.OnOtherItemSetActive:Connect(function(otherItem: BaseItem, inputInfo: InputInfo, state: boolean)
 		if otherItem.Definition.Module == "HeldItem" and state then
-			self.Values.BombToThrow = otherItem
+			self.Values.ItemToThrow = otherItem
 		end
 	end)
 
@@ -94,7 +94,7 @@ return function(self: BaseItem): BaseItem
 			return
 		end
 
-		if not self.Values.BombToThrow then
+		if not self.Values.ItemToThrow then
 			return
 		end
 

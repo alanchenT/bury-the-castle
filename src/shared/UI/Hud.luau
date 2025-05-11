@@ -1,0 +1,3 @@
+local Hud = {}
+
+return Hud

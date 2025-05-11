@@ -92,4 +92,16 @@ function MathUtilities.ScaleNumberRange(numberRange: NumberRange, scale: number)
 	return NumberRange.new(newMin, newMax)
 end
 
+function MathUtilities.ClipVector(vector: Vector3, normal: Vector3): Vector3
+	return vector - (normal * normal:Dot(vector))
+end
+
+function MathUtilities.ReflectVector(vector: Vector3, normal: Vector3): Vector3
+	return vector - ((normal * normal:Dot(vector)) * 2)
+end
+
+function MathUtilities.HorizontalMagnitude(vector: Vector3): number
+	return math.sqrt(vector.X * vector.X + vector.Z * vector.Z)
+end
+
 return MathUtilities

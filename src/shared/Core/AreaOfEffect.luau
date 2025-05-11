@@ -1,3 +1,5 @@
+--!native
+
 local Types = require("@Types")
 local Simulation = require("@Core/Simulation/Simulation")
 
@@ -84,6 +86,7 @@ function AreaOfEffect.Sphere(
 
 	local raycastParams = RaycastParams.new()
 	raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+	raycastParams.FilterDescendantsInstances = overlapParams.FilterDescendantsInstances
 
 	local hitEntities = getHitEntities(results)
 	local distances = createDistanceTable(hitEntities)

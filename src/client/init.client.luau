@@ -9,6 +9,7 @@ local Rendering = require("@Core/Simulation/Rendering")
 local Base = require("@Core/Game/Base")
 local Character = require("@Shared/Character/Character")
 local Projectile = require("@Shared/Projectiles/Projectile")
+local Pickup = require("@Shared/Maps/Pickups/Pickup")
 
 local AssetManager = require("@Shared/Assets/AssetManager")
 

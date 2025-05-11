@@ -4,11 +4,17 @@ local ModelUtilities = {}
 
 function ModelUtilities.SetTransparency(model: Model, transparency: number, excludeList: { string }?): ()
 	for i, descendant in model:GetDescendants() do
-		if not descendant:IsA("BasePart") then
-			continue
+		if descendant:IsA("BasePart") then
+			descendant.Transparency = transparency
 		end
+	end
+end
 
-		descendant.Transparency = transparency
+function ModelUtilities.ToggleParticleEmitters(model: Model, state: boolean): ()
+	for i, descendant in model:GetDescendants() do
+		if descendant:IsA("ParticleEmitter") then
+			descendant.Enabled = state
+		end
 	end
 end
 

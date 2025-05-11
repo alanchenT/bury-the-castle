@@ -1,0 +1,114 @@
+local RunService = game:GetService("RunService")
+
+local IS_SERVER = RunService:IsServer()
+
+local Projectile = require("../Projectile")
+local Simulation = require("@Core/Simulation/Simulation")
+local Network = require("@Network/Network")
+local AreaOfEffect = require("@Core/AreaOfEffect")
+local EffectVariants = require("@Shared/Effects/EffectVariants")
+
+local effectEvent = Network.Event("Effect")
+
+local BLAST_RADIUS = 20
+local FUSE_PRIME_EFFECT_SCALE = 3
+
+local FUSE_SETTINGS = {
+	[1] = 5,
+	[2] = 2,
+	[3] = 0.25,
+}
+
+type Projectile = Projectile.Projectile
+
+local function primeFuse(self: Projectile, entity: any, distance: number, hitParts: { BasePart }): ()
+	if entity.ClassName ~= "Projectile" then
+		return
+	end
+
+	local values = entity.Values
+	if not values.Fuse then
+		return
+	end
+
+	-- Maybe? This one's fuse never ticks down, so I guess don't touch it?
+	if values.Fuse == -1 then
+		return
+	end
+
+	local mode = self.Values.Mode
+	values.Fuse = FUSE_SETTINGS[mode]
+
+	effectEvent:FireAll({
+		Name = "EntityWorldModelEffect",
+		EffectData = {
+			EntityId = entity.Id,
+			Variant = EffectVariants.EntityWorldModelEffect.FusePrime,
+			Scale = FUSE_PRIME_EFFECT_SCALE,
+		},
+	})
+end
+
+local function explode(self: Projectile): ()
+	local position = self.CFrame.Position
+
+	effectEvent:FireAll({
+		Name = "Explosion",
+		EffectData = {
+			CFrame = CFrame.new(position, position + self:GetVelocity().Unit),
+			Scale = 4,
+			Variant = EffectVariants.Explosion.PrimerExplosion,
+		},
+	})
+
+	local overlapParams = OverlapParams.new()
+	overlapParams:AddToFilter(self.WorldModel)
+	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
+
+	AreaOfEffect.Sphere(
+		position,
+		BLAST_RADIUS,
+		overlapParams,
+		function(entity: any, distance: number, hitParts: { BasePart })
+			primeFuse(self, entity, distance, hitParts)
+		end
+	)
+
+	Simulation.Remove(self)
+end
+
+local function touched(self: Projectile, part: BasePart): ()
+	local entityId = Simulation.GetEntityIdFromPart(part)
+
+	if not entityId then
+		explode(self)
+		return
+	end
+
+	local entity = Simulation.FromId(entityId)
+
+	if entity.ClassName == "Character" then
+		-- Don't immediately explode on our creator
+		if
+			entity.PlayerId
+			and self.PlayerId == entity.PlayerId
+			and workspace:GetServerTimeNow() - self.CreationTime < 0.1
+		then
+			return
+		end
+	end
+
+	explode(self)
+end
+
+return function(self: Projectile): Projectile
+	self.Values.Mode = 3
+
+	if IS_SERVER then
+		self.Touched:Connect(function(part: BasePart)
+			touched(self, part)
+		end)
+	end
+
+	return self
+end

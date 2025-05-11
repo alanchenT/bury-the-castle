@@ -123,10 +123,12 @@ end
 
 function ItemWorldModel.SetVisible(self: ItemWorldModel): ()
 	ModelUtilities.SetTransparency(self.Model, 0)
+	ModelUtilities.ToggleParticleEmitters(self.Model, true)
 end
 
 function ItemWorldModel.SetInvisible(self: ItemWorldModel): ()
 	ModelUtilities.SetTransparency(self.Model, 1)
+	ModelUtilities.ToggleParticleEmitters(self.Model, false)
 end
 
 function ItemWorldModel.Destroy(self: ItemWorldModel): ()

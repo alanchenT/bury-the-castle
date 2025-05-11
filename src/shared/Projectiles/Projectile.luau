@@ -1,3 +1,4 @@
+local PhysicsService = game:GetService("PhysicsService")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -59,6 +60,7 @@ local protocol = p.build(p.table({
 	Values = p.partial({
 		Fuse = p.f16,
 		IsFuseActive = p.boolean,
+		Mode = p.u8,
 	}),
 }))
 
@@ -104,7 +106,10 @@ end
 local function initModel(definition: ProjectileDefinition): Model
 	local modelDefinition = definition.WorldModel
 
-	local model = Models:WaitForChild(modelDefinition.Name):Clone() :: Model
+	local model = Models:FindFirstChild(modelDefinition.Name, true) :: Model?
+	assert(model, `Couldn't find model for projectile`)
+
+	model = model:Clone() :: Model
 
 	if modelDefinition.Scale then
 		model:ScaleTo(modelDefinition.Scale)
@@ -131,24 +136,6 @@ local function initModel(definition: ProjectileDefinition): Model
 	end
 
 	return model
-end
-
-local function getTouchingParts(primaryPart: BasePart, customParams: OverlapParams?): { BasePart }
-	local overlapParams
-
-	if customParams then
-		overlapParams = customParams
-	else
-		overlapParams = OverlapParams.new()
-		overlapParams.FilterType = Enum.RaycastFilterType.Exclude
-		overlapParams.CollisionGroup = primaryPart.CollisionGroup
-	end
-
-	overlapParams:AddToFilter(primaryPart.Parent)
-
-	local parts = workspace:GetPartBoundsInBox(primaryPart.CFrame, primaryPart.Size, overlapParams)
-
-	return parts
 end
 
 local Projectile = {
@@ -184,6 +171,9 @@ type Fields = {
 
 	OnUpdate: Signal<>,
 	OnPostUpdate: Signal<>,
+	Touched: Signal<BasePart>,
+
+	TouchedConnection: RBXScriptConnection,
 }
 
 export type Projectile = setmetatable<Fields, { __index: typeof(Projectile) }>
@@ -198,13 +188,18 @@ function Projectile.ApplyImpulse(self: Projectile, direction: Vector3, velocity:
 	self.PrimaryPart:ApplyImpulse(velocityVector)
 end
 
+-- Preserves the rotation!
 function Projectile.SetPosition(self: Projectile, position: Vector3): ()
-	self.CFrame = CFrame.new(position)
+	self.CFrame = CFrame.new(position) * self.WorldModel:GetPivot().Rotation
 	self.WorldModel:PivotTo(self.CFrame)
 end
 
 function Projectile.GetVelocity(self: Projectile): Vector3
 	return self.PrimaryPart.AssemblyLinearVelocity
+end
+
+function Projectile.ClientUpdate(self: Projectile): ()
+	return
 end
 
 function Projectile.Init(self: Projectile): ()
@@ -243,6 +238,10 @@ end
 
 function Projectile.Destroy(self: Projectile): ()
 	self.WorldModel:Destroy()
+
+	if self.TouchedConnection then
+		self.TouchedConnection:Disconnect()
+	end
 end
 
 Entity.RegisterClass(Projectile)
@@ -266,16 +265,27 @@ local function new(params: ProjectileConstructorParams): Projectile
 
 		OnUpdate = Signal.new(),
 		OnPostUpdate = Signal.new(),
+		Touched = Signal.new(),
 	} :: Fields
 	setmetatable(self, Projectile)
 
 	self:Init()
+
+	self.TouchedConnection = self.PrimaryPart.Touched:Connect(function(otherPart: BasePart)
+		-- Don't collide with ourselves or things we aren't supposed to
+		if
+			not PhysicsService:CollisionGroupsAreCollidable(otherPart.CollisionGroup, self.PrimaryPart.CollisionGroup)
+			or otherPart:IsDescendantOf(self.WorldModel)
+		then
+			return
+		end
+
+		self.Touched:Fire(otherPart)
+	end)
 
 	return self
 end
 
 return {
 	new = new,
-
-	GetTouchingParts = getTouchingParts,
 }

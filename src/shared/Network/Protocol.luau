@@ -467,7 +467,7 @@ function Protocol.bitfield(items: { [string]: any }): Field<{ [string]: any }>
 				for j = 1, bitsPerOperation do
 					local keyName = keyOrder[bitsPerOperation * i + j]
 
-					if data[keyName] then
+					if data[keyName] ~= nil then
 						bits += 2 ^ (j - 1)
 					end
 				end
@@ -556,7 +556,7 @@ function Protocol.table(tableFields: { [string]: Field<any> })
 		serializeKeys(b, deltas)
 
 		for i, fieldName in fieldOrder do
-			if not deltas[fieldName] then
+			if deltas[fieldName] == nil then
 				continue
 			end
 
@@ -653,7 +653,7 @@ function Protocol.partial(tableFields: { [string]: Field<any> }): Field<any>
 			serializeKeys(b, data)
 
 			for i, fieldName in fieldOrder do
-				if not data[fieldName] then
+				if data[fieldName] == nil then
 					continue
 				end
 
@@ -680,7 +680,7 @@ function Protocol.partial(tableFields: { [string]: Field<any> }): Field<any>
 			serializeKeys(b, deltas)
 
 			for i, fieldName in fieldOrder do
-				if not deltas[fieldName] then
+				if deltas[fieldName] == nil then
 					continue
 				end
 
