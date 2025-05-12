@@ -8,8 +8,8 @@ local PlayerClass = {
 
 	Demoman = {
 		Values = {
-			Health = 100,
-			MaxHealth = 100,
+			Health = 150,
+			MaxHealth = 150,
 		},
 
 		Inventory = {

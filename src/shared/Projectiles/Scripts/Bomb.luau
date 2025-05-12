@@ -51,7 +51,7 @@ local function dealDamage(self: Projectile, entity: any, distance: number, hitPa
 
 	local damageEvent = DamageEvent.new(damageParams)
 	local damageResults = damageEvent:DealDamage()
-	print(distance, damageResults)
+	print(distance, entity.ClassName, damageResults)
 end
 
 local function explode(self: Projectile): ()

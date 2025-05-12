@@ -261,7 +261,15 @@ local function serializeDeltaSnapshot(
 		else
 			local deltas = TableUtilities.GenerateDeltas(comparisonEntities[entityId], entity)
 
-			-- Don't send empty deltas
+			local fields = entity.Protocol.Fields
+			if fields then -- Remove irrelevant fields
+				for key in deltas do
+					if fields[key] == nil then
+						deltas[key] = nil
+					end
+				end
+			end
+
 			if not next(deltas) then
 				cacheEntityBuffer(entityId, serverTick, EMPTY_BUFFER, comparisonTick)
 				continue
@@ -270,6 +278,7 @@ local function serializeDeltaSnapshot(
 			local entityBuffer = Entity.SerializeDelta(entity, deltas)
 
 			if not entityBuffer then
+				cacheEntityBuffer(entityId, serverTick, EMPTY_BUFFER, comparisonTick)
 				continue
 			end
 

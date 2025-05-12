@@ -5,6 +5,9 @@
         "ReplicatedStorage": {
             "Shared": {
                 "$path": "build/shared"
+            },
+            "Packages": {
+                "$path": "roblox_packages"
             }
         },
         "ServerScriptService": {

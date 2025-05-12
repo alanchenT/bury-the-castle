@@ -25,7 +25,7 @@ export type Field<T> = {
 export type TableField<T> = Field<T> & {
 	Type: "table",
 
-	Fields: { Field<any> },
+	Fields: { [string]: Field<any> },
 	FieldOrder: { string },
 
 	SerializeDeltas: (b: Buffer, deltas: any) -> (),
@@ -582,7 +582,7 @@ function Protocol.table(tableFields: { [string]: Field<any> })
 			if field.DeserializeDeltas then
 				deltas[fieldName] = field.DeserializeDeltas(b)
 			else
-				deltas[fieldName] = fields[fieldName].Deserialize(b)
+				deltas[fieldName] = field.Deserialize(b)
 			end
 		end
 

@@ -163,8 +163,10 @@ function Character.SetPlayerClass(self: Character, class: PlayerClass): ()
 		self.Inventory:ApplySlotsDefinition(classInformation.Inventory)
 	end
 
-	for valueName, initialValue in classInformation.Values do
-		self.Values[valueName] = initialValue
+	if not next(self.Values) then
+		for valueName, initialValue in classInformation.Values do
+			self.Values[valueName] = initialValue
+		end
 	end
 end
 

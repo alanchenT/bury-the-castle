@@ -39,7 +39,7 @@ local Bombs = {
 			},
 		},
 
-		BlastRadius = 11,
+		BlastRadius = 15,
 	},
 
 	MiniBomb = {
@@ -82,7 +82,7 @@ local Bombs = {
 			},
 		},
 
-		BlastRadius = 11,
+		BlastRadius = 15,
 	},
 
 	BouncyBomb = {
@@ -97,8 +97,8 @@ local Bombs = {
 
 		CustomPhysicalProperties = {
 			Density = 0.5,
-			Elasticity = 0.9,
-			ElasticityWeight = 98,
+			Elasticity = 0.8,
+			ElasticityWeight = 100,
 			Friction = 0.03,
 			FrictionWeight = 1,
 		},
@@ -125,7 +125,7 @@ local Bombs = {
 			},
 		},
 
-		BlastRadius = 11,
+		BlastRadius = 15,
 	},
 
 	FloatingBomb = {
@@ -154,7 +154,7 @@ local Bombs = {
 			BaseValue = 300,
 
 			DistanceModifiers = {
-				{ Min = 0.75, Max = 1.35, MinDistance = 20, MaxDistance = 3 },
+				{ Min = 0.75, Max = 1.35, MinDistance = 18, MaxDistance = 3 },
 			},
 		},
 
@@ -168,7 +168,7 @@ local Bombs = {
 			},
 		},
 
-		BlastRadius = 25,
+		BlastRadius = 28,
 	},
 
 	ClusterBomb = {
@@ -237,7 +237,7 @@ local Bombs = {
 			},
 		},
 
-		BlastRadius = 11,
+		BlastRadius = 15,
 	},
 
 	MagneticBomb = {

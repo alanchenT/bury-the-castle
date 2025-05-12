@@ -119,9 +119,6 @@ local function deserializeSnapshot(b: Buffer, metadata: SnapshotMetadata, snapsh
 			if previousEntity.Protocol.DeserializeDeltas then
 				local deltas = previousEntity.Protocol.DeserializeDeltas(b)
 				TableUtilities.ApplyDeltas(previousEntity, deltas)
-				-- setmetatable(deserializedEntity, getmetatable(previousEntity))
-
-				-- snapshot[id] = deserializedEntity :: any
 			end
 		end
 	end

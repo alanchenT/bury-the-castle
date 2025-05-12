@@ -195,7 +195,7 @@ return {
 		DefaultInventorySlot = "Utility",
 
 		Values = {
-			ThrowVelocityMultiplier = 0.5,
+			ThrowVelocityMultiplier = 0.8,
 
 			Count = 2,
 			MaxCount = 2,

@@ -1,3 +1,0 @@
-local Hud = {}
-
-return Hud

@@ -59,7 +59,7 @@ local Charges = {
 			FrictionWeight = 95,
 		},
 
-		GravityScale = 0.9,
+		GravityScale = 0.75,
 	},
 }
 

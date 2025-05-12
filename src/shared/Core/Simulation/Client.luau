@@ -84,6 +84,7 @@ local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: 
 			entityCopy.Id = entityId -- The copy doesn't come with the ID!
 			setmetatable(entityCopy, getmetatable(entity :: any))
 
+			-- Construct the entity
 			if entityCopy.Init then
 				entityCopy:Init()
 			end
@@ -100,7 +101,7 @@ local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: 
 		if entity.PlayerId then
 			if not clientOwnedEntities[entityId] and entity.PlayerId == localPlayerRecord.PlayerId then
 				clientOwnedEntities[entityId] = networkedEntityTable[entityId]
-			else
+			elseif clientOwnedEntities[entityId] and entity.PlayerId ~= localPlayerRecord.PlayerId then
 				clientOwnedEntities[entityId] = nil
 			end
 		end
@@ -140,6 +141,8 @@ local Client = {
 
 	NetworkedEntities = networkedEntityTable,
 	NetworkedEntitiesSnapshotBuffer = networkedEntitySnapshotBuffer,
+
+	ClientOwnedEntities = clientOwnedEntities,
 
 	LocalEntities = localEntityTable,
 	PlayerRecords = playerRecords,
@@ -208,22 +211,27 @@ function Client.Insert(entity: Entity): ()
 	end
 
 	Shared.TagEntityInstances(entity)
-	--[[
-	if entity.Init then
-		entity:Init()
-	end
-    ]]
 end
 
 function Client.Remove(entity: Entity): ()
 	local id = entity.Id
 
-	if entity.Local then
+	if entity.IsLocal then
 		localEntityIds.Release(id)
 		localEntityTable[id] = nil
 	end
 
 	entity:Destroy()
+end
+
+function Client.GetOwnedEntityOfClass(className: string): Entity?
+	for id, entity in clientOwnedEntities do
+		if entity.ClassName == className then
+			return entity
+		end
+	end
+
+	return nil
 end
 
 return Client

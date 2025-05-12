@@ -15,6 +15,17 @@ local AssetManager = require("@Shared/Assets/AssetManager")
 
 local AnimationEventPlayer = require("@Shared/Effects/Animations/AnimationEventPlayer")
 
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer.PlayerGui
+
 Simulation.Init()
+
+local Vide = require("@Packages/vide")
+local root = Vide.root
+
+local hud = require("@UI/Hud/Hud")
+root(function()
+	hud().Parent = playerGui
+end)
 
 print("Hello world, from client!ffg")

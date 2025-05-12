@@ -1,0 +1,15 @@
+name = "dipsplitter/bury_the_castle"
+version = "0.1.0"
+license = "MIT"
+
+[target]
+environment = "roblox"
+
+[indices]
+default = "https://github.com/pesde-pkg/index"
+
+[wally_indices]
+default = "https://github.com/UpliftGames/wally-index"
+
+[dependencies]
+vide = { wally = "alicesaidhi/vide", version = "^0.3.1-lite.672" }
