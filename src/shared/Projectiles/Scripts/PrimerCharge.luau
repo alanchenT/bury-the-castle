@@ -101,7 +101,7 @@ local function touched(self: Projectile, part: BasePart): ()
 	explode(self)
 end
 
-return function(self: Projectile): Projectile
+local function new(self: Projectile): Projectile
 	self.Values.Mode = 3
 
 	if IS_SERVER then
@@ -112,3 +112,9 @@ return function(self: Projectile): Projectile
 
 	return self
 end
+
+return {
+	new = new,
+
+	FuseSettings = FUSE_SETTINGS,
+}

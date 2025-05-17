@@ -80,6 +80,7 @@ return {
 		Tags = {
 			Equippable = true,
 			Unequippable = true,
+			HeldItem = true,
 		},
 
 		UsedByClasses = {
@@ -186,6 +187,32 @@ return {
 		},
 	},
 
+	ClusterBomb = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "ClusterBomb",
+		DisplayName = "ClusterBomb",
+
+		Values = {
+			Count = 2,
+			MaxCount = 2,
+			Cooldown = 10,
+		},
+
+		WorldModel = {
+			Name = "ClusterBomb",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.zero,
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
+
 	BoosterCharge = {
 		InheritsFrom = "HeldBomb",
 
@@ -222,6 +249,7 @@ return {
 
 		Name = "PrimerCharge",
 		DisplayName = "Primer Charge",
+		Module = "PrimerCharge",
 
 		DefaultInventorySlot = "Utility",
 
@@ -231,7 +259,7 @@ return {
 			Count = 2,
 			MaxCount = 2,
 
-			Cooldown = 5,
+			Cooldown = 6,
 		},
 
 		WorldModel = {

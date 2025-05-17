@@ -53,25 +53,50 @@ local function checkLineOfSightToEntity(
 	entity: Entity,
 	position: Vector3,
 	length: number,
-	raycastParams: RaycastParams
-): RaycastResult?
-	if not entity.WorldModel then
-		return nil
+	raycastParams: RaycastParams,
+	totalDistance: number?
+): (RaycastResult?, number?)
+	local worldModel = entity.WorldModel
+	if not worldModel then
+		return nil, nil
 	end
 
-	local direction = (entity.WorldModel:GetPivot().Position - position).Unit
+	local direction = (worldModel:GetPivot().Position - position).Unit
 	local raycastResult = workspace:Raycast(position, direction * length, raycastParams)
 
 	if not raycastResult then -- It's not actually there?
-		return nil
+		return nil, nil
 	end
 
-	-- Not an entity / wrong entity
-	if Simulation.GetEntityIdFromPart(raycastResult.Instance :: BasePart) ~= entity.Id then
-		return nil
+	local entityId = Simulation.GetEntityIdFromPart(raycastResult.Instance :: BasePart)
+	if entityId == nil then -- Not an entity (i.e. map geometry)
+		return nil, nil
 	end
 
-	return raycastResult
+	local currentDistance = totalDistance or 0
+
+	-- Not the right entity. For now, we will ignore them and keep casting
+	if entityId ~= entity.Id then
+		local hitEntity = Simulation.FromId(entityId)
+
+		local newRaycastParams = RaycastParams.new()
+		newRaycastParams.FilterDescendantsInstances = raycastParams.FilterDescendantsInstances
+		if hitEntity.WorldModel then
+			newRaycastParams:AddToFilter(hitEntity.WorldModel)
+		end
+
+		return checkLineOfSightToEntity(
+			entity,
+			raycastResult.Position,
+			length - raycastResult.Distance,
+			newRaycastParams,
+			currentDistance
+		)
+	end
+
+	currentDistance += raycastResult.Distance
+
+	return raycastResult, currentDistance
 end
 
 local AreaOfEffect = {}
@@ -105,10 +130,10 @@ function AreaOfEffect.Sphere(
 				break
 			end
 
-			local raycastResult = checkLineOfSightToEntity(entity, position, radius, raycastParams)
+			local raycastResult, distance = checkLineOfSightToEntity(entity, position, radius, raycastParams)
 
-			if raycastResult and raycastResult.Distance < distances[entityId] then
-				distances[entityId] = raycastResult.Distance
+			if (raycastResult and distance) and distance < distances[entityId] then
+				distances[entityId] = distance
 			end
 		end
 
@@ -125,7 +150,7 @@ function AreaOfEffect.Sphere(
 		end
 	end
 
-	VisualDebug.Sphere(position, radius)
+	-- VisualDebug.Sphere(position, radius)
 end
 
 return AreaOfEffect

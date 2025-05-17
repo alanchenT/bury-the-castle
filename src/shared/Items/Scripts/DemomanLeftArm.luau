@@ -96,7 +96,7 @@ local function parry(self: BaseItem): ()
 	end
 end
 
-return function(self: BaseItem): BaseItem
+local function new(self: BaseItem): BaseItem
 	local swingTimer = self:AddTimer("Swing", 0.8)
 
 	self.OnSetActive:Connect(function(inputInfo: InputInfo, state: boolean)
@@ -132,3 +132,7 @@ return function(self: BaseItem): BaseItem
 
 	return self
 end
+
+return {
+	new = new,
+}

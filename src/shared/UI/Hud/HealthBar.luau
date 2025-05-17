@@ -16,7 +16,7 @@ export type Properties = {
 	Size: UDim2,
 }
 
-local function updateSources(healthSource: Source<number>)
+local function updateSources(healthSource: Source<number>, maxHealthSource: Source<number>)
 	local entity = Client.GetOwnedEntityOfClass("Character")
 
 	if not entity then
@@ -26,18 +26,23 @@ local function updateSources(healthSource: Source<number>)
 
 	local character = entity :: Character
 	healthSource(character.Values.Health)
+	maxHealthSource(character.Values.MaxHealth)
 end
 
 return function(properties: Properties)
 	local health = source(100)
+	local maxHealth = source(health())
 
 	Update.UpdateSignal:Connect(function()
-		updateSources(health)
+		updateSources(health, maxHealth)
 	end)
 
 	local getHealthText = derive(function(): string
-		print("Updated", health())
-		return tostring(health())
+		return tostring(health()) .. " / " .. tostring(maxHealth())
+	end)
+
+	local isVisible = derive(function(): boolean
+		return health() ~= -1
 	end)
 
 	return create("Frame")({
@@ -46,6 +51,7 @@ return function(properties: Properties)
 		Size = properties.Size,
 
 		BackgroundTransparency = 1,
+		Visible = isVisible,
 
 		create("TextLabel")({
 			Text = getHealthText,

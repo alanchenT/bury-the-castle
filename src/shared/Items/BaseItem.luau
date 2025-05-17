@@ -23,6 +23,8 @@ type ItemWorldModel = ItemWorldModel.ItemWorldModel
 type ItemWorldModelDefinition = ItemWorldModel.ItemWorldModelDefinition
 type Timer = Timer.Timer
 
+export type ItemImpl = Types.Impl<BaseItem>
+
 export type ItemDefinition = {
 	InheritsFrom: string?,
 
@@ -34,6 +36,7 @@ export type ItemDefinition = {
 		Equippable: boolean?,
 		Unequippable: boolean?,
 		AlwaysActive: boolean?,
+		HeldItem: boolean?,
 	},
 
 	Values: {
@@ -227,8 +230,8 @@ local function new(definition: ItemDefinition): BaseItem
 
 	if definition.Module then
 		local implModule = ItemScripts:FindFirstChild(definition.Module, true)
-		local impl = require(implModule) :: (BaseItem) -> BaseItem
-		return impl(self)
+		local impl = require(implModule) :: ItemImpl
+		return impl.new(self)
 	end
 
 	return self

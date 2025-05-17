@@ -26,6 +26,8 @@ type ProjectileConstructorParams = {
 	CreatorId: number?,
 }
 
+export type ProjectileImpl = Types.Impl<Projectile>
+
 export type ProjectileModelDefinition = {
 	Name: string,
 	Scale: number?,
@@ -198,6 +200,19 @@ function Projectile.GetVelocity(self: Projectile): Vector3
 	return self.PrimaryPart.AssemblyLinearVelocity
 end
 
+function Projectile.IsAirborne(self: Projectile): boolean
+	local raycastParams = RaycastParams.new()
+	raycastParams.CollisionGroup = self.Definition.CollisionGroup or "Default"
+
+	local result = workspace:Blockcast(self.CFrame, self.PrimaryPart.Size, -Vector3.yAxis, raycastParams)
+
+	if result then
+		return true
+	end
+
+	return false
+end
+
 function Projectile.ClientUpdate(self: Projectile): ()
 	return
 end
@@ -217,8 +232,8 @@ function Projectile.Init(self: Projectile): ()
 
 	if definition.Module then
 		local implModule = ProjectileScripts:FindFirstChild(definition.Module, true)
-		local impl = require(implModule) :: any
-		impl(self)
+		local impl = require(implModule) :: ProjectileImpl
+		impl.new(self)
 	end
 end
 

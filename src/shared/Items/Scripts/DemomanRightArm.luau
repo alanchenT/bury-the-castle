@@ -60,17 +60,24 @@ local function spawnBomb(self: BaseItem): ()
 
 	local lookVector = playerRecord:GetLookVector()
 
-	local bomb = Projectile.new({
+	local projectile = Projectile.new({
 		Name = heldItem.Name,
 		CreatorId = self.OwnerId,
 	})
 
-	Simulation.Insert(bomb)
-	bomb:SetPosition(playerRecord:GetPosition() + lookVector * 3.5)
-	bomb:ApplyImpulse(lookVector, 45 * heldItem.Values.ThrowVelocityMultiplier, true)
+	-- Set initial values for projectile
+	if heldItem.Values.Params then
+		for paramName, value in heldItem.Values.Params do
+			projectile.Values[paramName] = value
+		end
+	end
+
+	Simulation.Insert(projectile)
+	projectile:SetPosition(playerRecord:GetPosition() + lookVector * 3.5)
+	projectile:ApplyImpulse(lookVector, 45 * heldItem.Values.ThrowVelocityMultiplier, true)
 end
 
-return function(self: BaseItem): BaseItem
+local function new(self: BaseItem): BaseItem
 	local throwTimer = self:AddTimer("Throw", 0.3)
 
 	self.OnSetActive:Connect(function(inputInfo: InputInfo, state: boolean)
@@ -84,7 +91,7 @@ return function(self: BaseItem): BaseItem
 	end)
 
 	self.OnOtherItemSetActive:Connect(function(otherItem: BaseItem, inputInfo: InputInfo, state: boolean)
-		if otherItem.Definition.Module == "HeldItem" and state then
+		if otherItem.Definition.Tags.HeldItem and state then
 			self.Values.ItemToThrow = otherItem
 		end
 	end)
@@ -113,3 +120,7 @@ return function(self: BaseItem): BaseItem
 
 	return self
 end
+
+return {
+	new = new,
+}

@@ -174,27 +174,51 @@ local Bombs = {
 	ClusterBomb = {
 		Name = "ClusterBomb",
 		DisplayName = "Cluster Bomb",
-		Module = "Bomb",
+		Module = "ClusterBomb",
 
 		WorldModel = {
 			Name = "ClusterBomb",
-			Scale = 2.75,
+			Scale = 3,
 		},
 
 		CustomPhysicalProperties = {
-			Density = 0.6,
+			Density = 1.5,
 			Elasticity = 0.2,
 			ElasticityWeight = 1,
 			Friction = 2,
 			FrictionWeight = 95,
 		},
 
-		Fuse = 7,
-		BlastForce = 180,
+		GravityScale = 0.25,
 
-		MiniBombs = 30,
+		Fuse = 15,
 
-		Damage = 40,
+		KnockbackProperties = {
+			BaseValue = 200,
+
+			DistanceModifiers = {
+				{ Min = 0.75, Max = 1.35, MinDistance = 12, MaxDistance = 3 },
+			},
+		},
+
+		ExplosionDamageProperties = {
+			BaseDamage = 100,
+			DamageType = { BLAST = 1 },
+
+			DistanceModifiers = {
+				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+			},
+		},
+
+		BlastRadius = 17,
+
+		ClusterBombContents = {
+			{
+				Name = "MiniBomb",
+				Count = 8,
+			},
+		},
 	},
 
 	StickyBomb = {

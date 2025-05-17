@@ -100,6 +100,13 @@ function Inventory.SetActive(self: Inventory, slotName: string, inputInfo: Input
 
 	inputInfo = inputInfo or { Name = slot.Input, State = "BEGIN" } :: InputInfo
 
+	-- Already active, so just fire a normal input
+	local isActive = item.IsActive
+	if isActive then
+		item.OnInput:Fire(inputInfo)
+		return
+	end
+
 	if inputInfo.State ~= "BEGIN" then
 		return
 	end

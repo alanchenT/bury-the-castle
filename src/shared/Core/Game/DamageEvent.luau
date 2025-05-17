@@ -195,7 +195,15 @@ local function getKnockback(self: DamageEvent, knockbackProperties: KnockbackPro
 	end
 
 	local damageOrigin = getDamageOrigin(self)
-	local knockbackDirection = (targetOrigin - damageOrigin).Unit
+
+	local knockbackDirection = targetOrigin - damageOrigin
+
+	-- Don't want NaN
+	if knockbackDirection.Magnitude < 1e-4 then
+		knockbackDirection = Vector3.zero
+	else
+		knockbackDirection = knockbackDirection.Unit
+	end
 
 	local knockbackMagnitude = knockbackProperties.BaseValue
 

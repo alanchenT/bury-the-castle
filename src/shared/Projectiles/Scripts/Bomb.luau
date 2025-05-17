@@ -134,7 +134,7 @@ local function postUpdate(self: Projectile): ()
 	end
 end
 
-return function(self: Projectile): Projectile
+local function new(self: Projectile): Projectile
 	local definition = self.Definition :: BombDefinition
 	self.Values.Fuse = definition.Fuse
 	self.Values.IsFuseActive = false
@@ -155,3 +155,9 @@ return function(self: Projectile): Projectile
 
 	return self
 end
+
+return {
+	new = new,
+	ScaleExplosion = scaleExplosion,
+	Explode = explode,
+}

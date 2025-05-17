@@ -22,7 +22,7 @@ local demomanLoadout = {
 	BouncyBomb = "Bomb1",
 	Bomb = "Bomb2",
 	FloatingBomb = "Bomb3",
-	MiniBomb = "Bomb4",
+	ClusterBomb = "Bomb4",
 	BoosterCharge = "Utility1",
 	PrimerCharge = "Utility2",
 } :: { [string]: string }

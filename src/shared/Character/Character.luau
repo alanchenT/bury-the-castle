@@ -136,6 +136,7 @@ type Fields = {
 	PlayerId: number,
 	PlayerRecord: PlayerRecord?,
 	PlayerClass: PlayerClass,
+	PreviousPlayerClass: PlayerClass,
 
 	Team: Team,
 
@@ -157,13 +158,14 @@ function Character.SetPlayerClass(self: Character, class: PlayerClass): ()
 	-- This is dumb
 	local classInformation = (PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[class]
 
+	self.PreviousPlayerClass = self.PlayerClass
 	self.PlayerClass = class
 
 	if classInformation.Inventory then
 		self.Inventory:ApplySlotsDefinition(classInformation.Inventory)
 	end
 
-	if not next(self.Values) then
+	if self.PlayerClass ~= self.PreviousPlayerClass then
 		for valueName, initialValue in classInformation.Values do
 			self.Values[valueName] = initialValue
 		end
@@ -283,6 +285,7 @@ local function new(player: Player?): Character
 		PlayerId = if playerRecord then playerRecord.PlayerId else -1,
 		PlayerRecord = playerRecord,
 		PlayerClass = "None",
+		PreviousPlayerClass = "None",
 
 		Team = "UNASSIGNED",
 
