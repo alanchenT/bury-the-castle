@@ -38,5 +38,10 @@ return function(properties: Properties)
 		Size = properties.Size,
 
 		BackgroundTransparency = 1,
+
+		create("UIListLayout")({
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		}),
 	})
 end

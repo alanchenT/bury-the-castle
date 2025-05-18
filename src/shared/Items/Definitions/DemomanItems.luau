@@ -167,7 +167,7 @@ return {
 		DisplayName = "Floating Bomb",
 
 		Values = {
-			ThrowVelocityMultiplier = 2,
+			ThrowVelocityMultiplier = 1.25,
 
 			Count = 5,
 			MaxCount = 5,

@@ -12,12 +12,11 @@ type Source<T> = Vide.Source<T>
 type Character = Character.Character
 
 export type Properties = {
-	Position: UDim2,
-	Size: UDim2,
+	Size: UDim2?,
 	Item: string,
 }
 
-local function updateSources(healthSource: Source<number>)
+local function updateSources()
 	local entity = Client.GetOwnedEntityOfClass("Character")
 
 	if not entity then
@@ -26,7 +25,6 @@ local function updateSources(healthSource: Source<number>)
 	end
 
 	local character = entity :: Character
-	healthSource(character.Values.Health)
 end
 
 return function(properties: Properties)
@@ -36,30 +34,12 @@ return function(properties: Properties)
 
 	return create("Frame")({
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = properties.Position,
-		Size = properties.Size,
+		Size = properties.Size or UDim2.fromScale(1, 1),
 
 		BackgroundTransparency = 1,
 
-		create("TextLabel")({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1, 1),
-
-			BackgroundTransparency = 1,
-
-			Font = Styles.Fonts.NormalBold,
-			TextScaled = true,
-			TextColor3 = Styles.Colors.White,
-
-			create("UITextSizeConstraint")({
-				MaxTextSize = 48,
-				MinTextSize = 16,
-			}),
-
-			create("UIStroke")({
-				Thickness = 4,
-			}),
+		create("UIAspectRatioConstraint")({
+			AspectRatio = 1,
 		}),
 	})
 end

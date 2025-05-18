@@ -150,7 +150,7 @@ function AreaOfEffect.Sphere(
 		end
 	end
 
-	-- VisualDebug.Sphere(position, radius)
+	VisualDebug.Sphere(position, radius)
 end
 
 return AreaOfEffect
