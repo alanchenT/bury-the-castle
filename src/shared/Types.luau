@@ -51,6 +51,7 @@ export type EntityProtocol<T = any> = {
 
 export type Entity<T = any> = {
 	Id: number,
+	CreationTime: number,
 
 	ClassName: string,
 	IsLocal: boolean,
@@ -85,6 +86,8 @@ export type EntityMetatable<T = any> = {
 	Interpolator: Interpolator,
 
 	InstanceKeys: { [string]: true }?,
+
+	Init: (self: T) -> ()?,
 
 	Update: (self: T) -> (),
 	PostUpdate: (self: T) -> (),

@@ -120,6 +120,12 @@ function AreaOfEffect.Sphere(
 	for entityId, parts in hitEntities do
 		local entity = Simulation.FromId(entityId)
 
+		if not entity then
+			hitEntities[entityId] = nil -- Remove invalid entity
+			distances[entityId] = nil
+			continue
+		end
+
 		for i, part in parts do
 			if isPointInPart(position, part) then -- We're directly inside of the entity
 				distances[entityId] = 0

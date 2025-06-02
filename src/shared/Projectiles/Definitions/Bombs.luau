@@ -148,7 +148,7 @@ local Bombs = {
 
 		GravityScale = 0.95,
 
-		Fuse = 15,
+		Fuse = 20,
 
 		KnockbackProperties = {
 			BaseValue = 300,
@@ -216,7 +216,66 @@ local Bombs = {
 		ClusterBombContents = {
 			{
 				Name = "MiniBomb",
-				Count = 8,
+				Count = 6,
+			},
+		},
+	},
+
+	FragBomb = {
+		Name = "FragBomb",
+		DisplayName = "Frag Bomb",
+		Module = "FragBomb",
+
+		WorldModel = {
+			Name = "FragBomb",
+			Scale = 3,
+		},
+
+		CustomPhysicalProperties = {
+			Density = 1.5,
+			Elasticity = 0.2,
+			ElasticityWeight = 1,
+			Friction = 2,
+			FrictionWeight = 95,
+		},
+
+		GravityScale = 0.6,
+
+		Fuse = 20,
+
+		KnockbackProperties = {
+			BaseValue = 100,
+
+			DistanceModifiers = {
+				{ Min = 0.75, Max = 1.35, MinDistance = 12, MaxDistance = 3 },
+			},
+		},
+
+		ExplosionDamageProperties = {
+			BaseDamage = 100,
+			DamageType = { BLAST = 1 },
+
+			DistanceModifiers = {
+				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+			},
+		},
+
+		BlastRadius = 10,
+
+		Frags = {
+			Lifetime = 1,
+			Count = 30,
+			Velocity = 7,
+			Spread = 2 * math.pi,
+
+			DamageProperties = {
+				BaseDamage = 80,
+				DamageType = { BULLET = 1 },
+
+				DistanceModifiers = {
+					{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+				},
 			},
 		},
 	},

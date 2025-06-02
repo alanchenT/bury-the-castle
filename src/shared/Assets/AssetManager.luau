@@ -3,15 +3,20 @@
 	"path/to/asset"
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ContentProvider = game:GetService("ContentProvider")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 
 local IS_CLIENT = RunService:IsClient()
 
+local Globals = require("@Shared/Globals")
 local Animations = require("./Animations") :: RawAssetList
 local Audio = require("./Audio") :: RawAssetList
 local Images = require("./Images") :: RawAssetList
+
+-- For initializing models
+local Models = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Models") :: Folder
 
 type RawAssetEntry = {
 	Id: number,
@@ -38,6 +43,7 @@ type AssetEntry = {
 	Id: string,
 }
 
+local FAR_AWAY_CFRAME = CFrame.new(1e4, Globals.MODEL_INIT_HEIGHT, 1e4)
 local RBX_ASSET_ID_PREFIX = "rbxassetid://"
 local PATH_SEPARATOR = "/"
 
@@ -58,6 +64,8 @@ local assets: { [AssetType]: AssetDirectory } = {
 		RawList = Images,
 	},
 }
+
+local models: { [string]: Model } = {}
 
 -- We only precache Animation instances
 local animationInstances: { [string]: Animation } = {}
@@ -210,7 +218,8 @@ local function init(): ()
 	-- Animation keyframes done asynchronously
 	task.spawn(loadAnimationKeyframeMarkerNamesAsync)
 
-	for path, id in assets.Animation.FlattenedIdMap do
+	-- This is dumb
+	for path, id in assets.Animation.FlattenedIdMap :: { [string]: any } do
 		animationInstances[path] = createAnimation(path, id)
 		reverseAnimationIds[id] = path
 	end
@@ -221,6 +230,18 @@ local function init(): ()
 
 	if IS_CLIENT then
 		print(`[AssetManager]: Loaded all assets in {os.clock() - startTime} seconds`)
+	end
+
+	-- Models are in ReplicatedStorage/Assets/Models
+	for i, model in Models:GetDescendants() do
+		if not model:IsA("Model") then
+			continue
+		end
+
+		local currentOrientation = model:GetPivot().Rotation
+		model:PivotTo(FAR_AWAY_CFRAME * currentOrientation)
+
+		models[model.Name] = model
 	end
 end
 
@@ -264,6 +285,10 @@ function AssetManager.GetImageId(path: string): string
 	assert(id, `Image "{path}" does not exist`)
 
 	return id
+end
+
+function AssetManager.GetModel(name: string): Model
+	return models[name]
 end
 
 return AssetManager

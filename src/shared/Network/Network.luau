@@ -33,6 +33,13 @@ local DEFINITIONS = {
 		})),
 		Reliability = "UNRELIABLE",
 	},
+
+	LocalEntity = {
+		Protocol = p.build(p.table({
+			Buffer = p.buffer,
+		})),
+		Reliability = "RELIABLE",
+	},
 }
 
 local localPlayer = Players.LocalPlayer

@@ -1,3 +1,10 @@
-local QueryParams = {}
+local projectileRaycastParams = RaycastParams.new()
+projectileRaycastParams.CollisionGroup = "Projectile"
 
-return QueryParams
+local nonSolidRaycastParams = RaycastParams.new()
+nonSolidRaycastParams.CollisionGroup = "NonSolid"
+
+return {
+	ProjectileRaycast = projectileRaycastParams,
+	NonSolidRaycast = nonSolidRaycastParams,
+}

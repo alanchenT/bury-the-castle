@@ -9,6 +9,5 @@ return {
 
 	VIEW_INTERPOLATION_DELAY = 0.025,
 
-	TRUE = 1,
-	FALSE = 0,
+	MODEL_INIT_HEIGHT = 1e4,
 }

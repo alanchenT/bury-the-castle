@@ -1,12 +1,13 @@
 --!nonstrict
 
-local Client = require("@Core/Simulation/Client")
+local Simulation = require("@Core/Simulation/Simulation")
 local Character = require("@Shared/Character/Character")
 local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
+local HeldItemSlot = require("./HeldItemSlot")
 
 local Vide = require("@Packages/vide")
-local create, source, derive = Vide.create, Vide.source, Vide.derive
+local create, source, derive, indexes = Vide.create, Vide.source, Vide.derive, Vide.indexes
 
 type Source<T> = Vide.Source<T>
 type Character = Character.Character
@@ -14,17 +15,55 @@ type Character = Character.Character
 export type Properties = {
 	Position: UDim2,
 	Size: UDim2,
-	Item: string,
 }
 
-local function updateSources()
-	local entity = Client.GetOwnedEntityOfClass("Character")
+local SLOT_NAME_ORDERS = {
+	Primary = -1000,
+	Secondary = -900,
+	Tertiary = -800,
 
-	if not entity then
+	Bomb = 400,
+	Utility = 1000,
+}
+
+local currentItems = source({}) :: Source<{ [string]: string }>
+
+local function updateSources()
+	local entityId = Update.CharacterEntityId()
+	local entity = Simulation.FromId(entityId)
+
+	if entityId == -1 or not entity then
+		currentItems({}) -- Destroy everything
 		return
 	end
 
 	local character = entity :: Character
+	local itemMap = character.ItemMap
+	currentItems(itemMap)
+end
+
+local function getSlotOrderFromName(slotName: string): number
+	local slotNameMatch = string.match(slotName, "^[%a]+")
+
+	if not slotNameMatch then
+		return 1
+	end
+
+	local currentValue = SLOT_NAME_ORDERS[slotNameMatch] :: number?
+
+	if not currentValue then
+		return 1
+	end
+
+	-- Slots like "Utility1"
+	local idIndex, endIndex = string.find(slotName, "[%d]+$")
+
+	if idIndex then
+		local idString = string.sub(slotName, idIndex, endIndex)
+		currentValue += tonumber(idString)
+	end
+
+	return currentValue
 end
 
 return function(properties: Properties)
@@ -42,6 +81,16 @@ return function(properties: Properties)
 		create("UIListLayout")({
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0.02, 4),
 		}),
+
+		indexes(currentItems, function(itemName: Source<string>, slotName: string)
+			return HeldItemSlot({
+				ItemName = itemName,
+				LayoutOrder = getSlotOrderFromName(slotName),
+				SlotName = slotName,
+			})
+		end),
 	})
 end

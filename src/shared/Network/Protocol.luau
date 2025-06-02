@@ -1,6 +1,17 @@
 --!native
 
-type DataType = "number" | "string" | "vector" | "array" | "map" | "cframe" | "nil" | "boolean" | "table" | "optional"
+type DataType =
+	"number"
+	| "string"
+	| "vector"
+	| "array"
+	| "map"
+	| "cframe"
+	| "nil"
+	| "boolean"
+	| "table"
+	| "optional"
+	| "buffer"
 
 export type Buffer = {
 	Buffer: buffer,
@@ -315,6 +326,27 @@ Protocol.cframe = {
 		return CFrame.new(x, y, z, qx, qy, qz, qw)
 	end,
 }
+
+Protocol.buffer = {
+	Type = "buffer",
+
+	Serialize = function(b: Buffer, data: buffer): ()
+		local len = buffer.len(data)
+		buffer.writeu16(b.Buffer, b.Cursor, len)
+		buffer.copy(b.Buffer, b.Cursor + 2, data)
+
+		b.Cursor += (2 + len)
+	end,
+
+	Deserialize = function(b: Buffer): buffer
+		local len = buffer.readu16(b.Buffer, b.Cursor)
+		local str = buffer.readstring(b.Buffer, b.Cursor + 2, len)
+
+		b.Cursor += (2 + len)
+
+		return buffer.fromstring(str)
+	end,
+} :: Field<buffer>
 
 function Protocol.array<T>(field: Field<T>, sizeField: Field<number>?): Field<{ T }>
 	local serialize, deserialize = field.Serialize, field.Deserialize
@@ -768,6 +800,8 @@ type ProtocolLibrary = {
 	boolean: boolean,
 	vector3: Vector3,
 	cframe: CFrame,
+
+	buffer: buffer,
 
 	array: <T>(type: T, size: number?) -> { T },
 	string: (size: number?) -> string,

@@ -108,6 +108,8 @@ function Server.Insert(entity: any): ()
 		networkedEntityTable[id] = entity
 	end
 
+	entity.CreationTime = workspace:GetServerTimeNow()
+
 	Shared.TagEntityInstances(entity)
 	--[[
 	if entity.Init then

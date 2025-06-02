@@ -93,6 +93,7 @@ local function touched(self: Projectile, part: BasePart): ()
 	end
 
 	local entity = Simulation.FromId(entityId)
+	warn("i touched ", entityId, "class name", if entity then entity.ClassName else "oops")
 
 	if entity.ClassName == "Character" then
 		-- Don't immediately explode on our creator

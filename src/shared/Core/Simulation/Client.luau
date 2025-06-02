@@ -82,6 +82,7 @@ local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: 
 		if not previousClientSideEntity then
 			local entityCopy = TableUtilities.DeepCopy(entity)
 			entityCopy.Id = entityId -- The copy doesn't come with the ID!
+			entityCopy.CreationTime = workspace:GetServerTimeNow()
 			setmetatable(entityCopy, getmetatable(entity :: any))
 
 			-- Construct the entity

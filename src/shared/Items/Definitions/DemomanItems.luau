@@ -213,6 +213,32 @@ return {
 		},
 	},
 
+	FragBomb = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "FragBomb",
+		DisplayName = "FragBomb",
+
+		Values = {
+			Count = 4,
+			MaxCount = 4,
+			Cooldown = 5,
+		},
+
+		WorldModel = {
+			Name = "FragBomb",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.zero,
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
+
 	BoosterCharge = {
 		InheritsFrom = "HeldBomb",
 

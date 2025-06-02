@@ -20,7 +20,7 @@ local demomanItems = { "RightArm", "LeftArm" }
 
 local demomanLoadout = {
 	BouncyBomb = "Bomb1",
-	Bomb = "Bomb2",
+	FragBomb = "Bomb2",
 	FloatingBomb = "Bomb3",
 	ClusterBomb = "Bomb4",
 	BoosterCharge = "Utility1",

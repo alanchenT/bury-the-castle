@@ -1,6 +1,3 @@
---!nonstrict
-
-local Client = require("@Core/Simulation/Client")
 local Character = require("@Shared/Character/Character")
 local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
@@ -17,14 +14,12 @@ export type Properties = {
 }
 
 local function updateSources(healthSource: Source<number>, maxHealthSource: Source<number>)
-	local entity = Client.GetOwnedEntityOfClass("Character")
-
-	if not entity then
+	local character = Update.GetLocalCharacter()
+	if not character then
 		healthSource(-1)
 		return
 	end
 
-	local character = entity :: Character
 	healthSource(character.Values.Health)
 	maxHealthSource(character.Values.MaxHealth)
 end
@@ -62,7 +57,7 @@ return function(properties: Properties)
 
 			BackgroundTransparency = 1,
 
-			Font = Styles.Fonts.NormalBold,
+			Font = Styles.Fonts.NormalBold :: any,
 			TextScaled = true,
 			TextColor3 = Styles.Colors.White,
 

@@ -4,8 +4,7 @@ local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
 
 local Vide = require("@Packages/vide")
-local create, source, derive, cleanup, root, indexes =
-	Vide.create, Vide.source, Vide.derive, Vide.cleanup, Vide.root, Vide.indexes
+local create, source, derive, root = Vide.create, Vide.source, Vide.derive, Vide.root
 
 type Projectile = Projectile.Projectile
 type Source<T> = Vide.Source<T>
@@ -18,13 +17,19 @@ type Properties = {
 
 local MINIMUM_DISPLAYED_FUSE = 0.05
 
-local indicators = {}
+local indicators = {} :: { Source<number> }
 
 local function fuseIndicator(properties: Properties)
+	local projectile = properties.Projectile
 	local fuse = properties.Fuse
 
 	local getFuseText = derive(function(): string
 		if fuse() < MINIMUM_DISPLAYED_FUSE then
+			return ""
+		end
+
+		-- THIS IS NOT WORKING VERY WELL!
+		if projectile.CreationTime + 0.05 > workspace:GetServerTimeNow() then
 			return ""
 		end
 
@@ -35,13 +40,16 @@ local function fuseIndicator(properties: Properties)
 		Name = "FuseIndicator",
 
 		LightInfluence = 0,
-		Parent = properties.Projectile.PrimaryPart,
-		Adornee = properties.Projectile.PrimaryPart,
+		Parent = projectile.PrimaryPart,
+		Adornee = projectile.PrimaryPart,
 		MaxDistance = 500, -- IDK
 		StudsOffsetWorldSpace = Vector3.new(0, 1, 0),
 		AlwaysOnTop = true,
 		Size = UDim2.fromOffset(35, 35),
 		SizeOffset = Vector2.new(0, 0.5),
+		ResetOnSpawn = false,
+
+		DistanceUpperLimit = 500,
 
 		Destroying = function()
 			indicators[properties.Id] = nil
@@ -73,7 +81,7 @@ local function fuseIndicator(properties: Properties)
 				}),
 
 				create("UIStroke")({
-					Thickness = 4,
+					Thickness = 3,
 				}),
 			}),
 		}),
@@ -86,24 +94,22 @@ Update.UpdateSignal:Connect(function()
 			continue
 		end
 
-		if not entity.Values then
-			continue
-		end
+		local projectile = entity :: Projectile
 
-		local fuse = entity.Values.Fuse
+		local fuse = projectile.Values.Fuse :: number?
 		if not fuse then
 			continue
 		end
 
 		if not indicators[id] then
-			local fuseSource = source(fuse)
+			local fuseSource = source(fuse) :: Source<number>
 
 			indicators[id] = fuseSource
 
 			root(function()
 				fuseIndicator({
 					Id = id,
-					Projectile = entity,
+					Projectile = projectile,
 					Fuse = fuseSource,
 				})
 			end)

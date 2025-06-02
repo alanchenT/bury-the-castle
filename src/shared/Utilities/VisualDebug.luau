@@ -8,6 +8,7 @@ function VisualDebug.Box(cFrame: CFrame, size: Vector3): ()
 	visualizer.CFrame = cFrame
 	visualizer.Anchored = true
 	visualizer.CanCollide = false
+	visualizer.CanQuery = false
 	visualizer.CanTouch = false
 	visualizer.Transparency = 0.8
 	visualizer.CastShadow = false
@@ -25,6 +26,7 @@ function VisualDebug.Sphere(position: Vector3, radius: number): ()
 	visualizer.Position = position
 	visualizer.Anchored = true
 	visualizer.CanCollide = false
+	visualizer.CanQuery = false
 	visualizer.CanTouch = false
 	visualizer.Transparency = 0.8
 	visualizer.CastShadow = false
