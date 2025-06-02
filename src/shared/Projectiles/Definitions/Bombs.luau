@@ -264,8 +264,8 @@ local Bombs = {
 		BlastRadius = 10,
 
 		Frags = {
-			Lifetime = 1,
-			Count = 30,
+			Lifetime = 0.3,
+			Count = 50,
 			Velocity = 7,
 			Spread = 2 * math.pi,
 
@@ -274,7 +274,7 @@ local Bombs = {
 				DamageType = { BULLET = 1 },
 
 				DistanceModifiers = {
-					{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+					{ Min = 0.5, Max = 1.35, MinDistance = 30, MaxDistance = 10 },
 				},
 			},
 		},

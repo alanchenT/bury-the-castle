@@ -121,7 +121,7 @@ end
 function Server.Remove(entity: any): ()
 	local id = entity.Id
 
-	if entity.Local then
+	if entity.IsLocal then
 		localEntityIds.Release(id)
 		localEntityTable[id] = nil
 	else

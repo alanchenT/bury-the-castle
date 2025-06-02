@@ -123,6 +123,7 @@ function FragBombExplosion.Init(self: FragBombExplosion): ()
 			local trail = worldModel:FindFirstChild("Trail") :: Trail?
 			if trail then
 				trail.Enabled = true
+				trail.Lifetime = 0.1
 			end
 		end
 
