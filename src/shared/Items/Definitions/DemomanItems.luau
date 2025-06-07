@@ -239,6 +239,26 @@ return {
 		},
 	},
 
+	StickyBomb = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "StickyBomb",
+		DisplayName = "Sticky Bomb",
+
+		WorldModel = {
+			Name = "StickyBomb",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.zero,
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
+
 	BoosterCharge = {
 		InheritsFrom = "HeldBomb",
 

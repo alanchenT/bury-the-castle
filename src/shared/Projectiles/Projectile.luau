@@ -200,6 +200,10 @@ function Projectile.GetVelocity(self: Projectile): Vector3
 	return self.PrimaryPart.AssemblyLinearVelocity
 end
 
+function Projectile.GetMainAttachment(self: Projectile): Attachment
+	return self.PrimaryPart:FindFirstChild("Attachment") :: Attachment
+end
+
 function Projectile.IsAirborne(self: Projectile): boolean
 	local raycastParams = RaycastParams.new()
 	raycastParams.CollisionGroup = self.Definition.CollisionGroup or "Default"
@@ -303,4 +307,5 @@ end
 
 return {
 	new = new,
+	Destroy = Projectile.Destroy,
 }

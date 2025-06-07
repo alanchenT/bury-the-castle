@@ -19,7 +19,7 @@ local Pickup = require("@Shared/Maps/Pickups/Pickup")
 local demomanItems = { "RightArm", "LeftArm" }
 
 local demomanLoadout = {
-	BouncyBomb = "Bomb1",
+	StickyBomb = "Bomb1",
 	FragBomb = "Bomb2",
 	FloatingBomb = "Bomb3",
 	ClusterBomb = "Bomb4",

@@ -95,13 +95,26 @@ local function dealDamage(self: FragBombExplosion, entity: any): ()
 	warn(damageResults)
 end
 
+local function initFragWorldModel(part: BasePart, cFrame: CFrame): ()
+	part.CollisionGroup = "NonSolid"
+	part.CFrame = cFrame
+	part.Transparency = 0
+
+	local trail = part:FindFirstChild("Trail") :: Trail?
+	if trail then
+		trail.Enabled = true
+		trail.Lifetime = 0.1
+	end
+end
+
 function FragBombExplosion.Init(self: FragBombExplosion): ()
 	self.Lifetime = self.Definition.Lifetime
 	self.FragList = {}
 	self.FinishedFrags = 0
 
 	for i = 1, self.Definition.Count do
-		local spreadDirection = CFrame.fromOrientation(0, 0, RandomTables.NextNumber("FragSpread", 0, 2 * math.pi))
+		local spreadDirection =
+			CFrame.fromOrientation(0, 0, RandomTables.NextNumber("FragSpread", -math.pi / 4, math.pi / 4))
 
 		local spreadAngle =
 			CFrame.fromOrientation(RandomTables.NextNumber("SpreadAngle", 0, self.Definition.Spread), 0, 0)
@@ -117,14 +130,7 @@ function FragBombExplosion.Init(self: FragBombExplosion): ()
 			local worldModel = fragCache:Get()
 			fragStatus.WorldModel = worldModel
 
-			worldModel.CollisionGroup = "NonSolid"
-			worldModel.CFrame = fragStatus.CFrame
-
-			local trail = worldModel:FindFirstChild("Trail") :: Trail?
-			if trail then
-				trail.Enabled = true
-				trail.Lifetime = 0.1
-			end
+			initFragWorldModel(worldModel, fragStatus.CFrame)
 		end
 
 		table.insert(self.FragList, fragStatus)

@@ -266,8 +266,8 @@ local Bombs = {
 		Frags = {
 			Lifetime = 0.3,
 			Count = 50,
-			Velocity = 7,
-			Spread = 2 * math.pi,
+			Velocity = 10,
+			Spread = math.pi / 2,
 
 			DamageProperties = {
 				BaseDamage = 80,
@@ -283,15 +283,15 @@ local Bombs = {
 	StickyBomb = {
 		Name = "StickyBomb",
 		DisplayName = "Sticky Bomb",
-		Module = "Bomb",
+		Module = "StickyBomb",
 
 		WorldModel = {
 			Name = "StickyBomb",
-			Scale = 2.5,
+			Scale = 2.75,
 		},
 
 		CustomPhysicalProperties = {
-			Density = 0.6,
+			Density = 0.2,
 			Elasticity = 0.2,
 			ElasticityWeight = 1,
 			Friction = 2,

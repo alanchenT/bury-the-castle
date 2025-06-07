@@ -39,4 +39,22 @@ function VisualDebug.Sphere(position: Vector3, radius: number): ()
 	end)
 end
 
+function VisualDebug.CFrame(cFrame: CFrame): ()
+	local visualizer = Instance.new("Part")
+	visualizer.Size = Vector3.new(1, 1, 6)
+	visualizer.CFrame = cFrame
+	visualizer.Anchored = true
+	visualizer.CanCollide = false
+	visualizer.CanQuery = false
+	visualizer.CanTouch = false
+	visualizer.Transparency = 0.5
+	visualizer.CastShadow = false
+	visualizer.TopSurface = Enum.SurfaceType.Smooth
+	visualizer.Parent = DebugFolder
+
+	task.delay(10, function()
+		visualizer:Destroy()
+	end)
+end
+
 return VisualDebug

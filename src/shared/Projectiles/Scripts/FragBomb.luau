@@ -22,7 +22,7 @@ local function spawnFrags(self: Projectile): ()
 	local explosion = FragBombExplosion.new({
 		Definition = definition.Frags,
 		Spawner = self,
-		CFrame = self.CFrame,
+		CFrame = CFrame.new(self.CFrame.Position, self.CFrame.Position + self:GetVelocity()),
 	})
 	Simulation.Insert(explosion)
 

@@ -123,4 +123,13 @@ function TableUtilities.ApplyDeltas(target: any, deltas: any): any
 	return target
 end
 
+function TableUtilities.KeyCount(t: any): number
+	local count = 0
+	for key in t do
+		count += 1
+	end
+
+	return count
+end
+
 return TableUtilities
