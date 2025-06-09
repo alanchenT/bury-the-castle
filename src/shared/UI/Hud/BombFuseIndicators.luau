@@ -2,6 +2,7 @@ local Client = require("@Core/Simulation/Client")
 local Projectile = require("@Shared/Projectiles/Projectile")
 local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
+local Globals = require("@Shared/Globals")
 
 local Vide = require("@Packages/vide")
 local create, source, derive, root = Vide.create, Vide.source, Vide.derive, Vide.root
@@ -25,11 +26,6 @@ local function fuseIndicator(properties: Properties)
 
 	local getFuseText = derive(function(): string
 		if fuse() < MINIMUM_DISPLAYED_FUSE then
-			return ""
-		end
-
-		-- THIS IS NOT WORKING VERY WELL!
-		if projectile.CreationTime + 0.05 > workspace:GetServerTimeNow() then
 			return ""
 		end
 
@@ -98,6 +94,10 @@ Update.UpdateSignal:Connect(function()
 
 		local fuse = projectile.Values.Fuse :: number?
 		if not fuse then
+			continue
+		end
+
+		if projectile.WorldModel:GetPivot().Y >= Globals.MODEL_INIT_HEIGHT then
 			continue
 		end
 

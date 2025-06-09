@@ -77,7 +77,8 @@ local function explode(self: Projectile): ()
 		overlapParams,
 		function(entity: any, distance: number, hitParts: { BasePart })
 			dealDamage(self, entity, distance, hitParts)
-		end
+		end,
+		true
 	)
 end
 

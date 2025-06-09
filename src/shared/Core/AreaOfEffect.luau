@@ -105,7 +105,8 @@ function AreaOfEffect.Sphere(
 	position: Vector3,
 	radius: number,
 	overlapParams: OverlapParams,
-	callback: HitCallback?
+	callback: HitCallback?,
+	debugMode: true?
 ): ()
 	local results = workspace:GetPartBoundsInRadius(position, radius, overlapParams)
 
@@ -156,7 +157,9 @@ function AreaOfEffect.Sphere(
 		end
 	end
 
-	VisualDebug.Sphere(position, radius)
+	if debugMode then
+		VisualDebug.Sphere(position, radius)
+	end
 end
 
 return AreaOfEffect

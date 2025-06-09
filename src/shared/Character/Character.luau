@@ -2,6 +2,7 @@ local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 
 local IS_CLIENT = RunService:IsClient()
+local IS_SERVER = RunService:IsServer()
 
 local Types = require("@Types")
 local InputState = require("@Shared/Input/InputState")
@@ -72,8 +73,8 @@ local interpolator = i.build({
 
 local function getModelBoundingBoxSize(model: Model): Vector3
 	local size = model:GetExtentsSize()
-	local maxSize = math.max(size.X, size.Z)
-	return Vector3.new(size.Y + 1, maxSize, maxSize)
+	local diameter = math.max(size.X, size.Z) + 1
+	return Vector3.new(size.Y + 1, diameter, diameter)
 end
 
 local function createBoundingBox(model: Model): BasePart
@@ -183,11 +184,23 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 
 	if model then
 		Entity.TagInstance(self, model)
+
+		if IS_SERVER then
+			createBoundingBox(model)
+		end
 	end
 
 	for i, item in self.Inventory:GetItems() do
 		item:SetOwner(self, model)
 	end
+end
+
+function Character.GetBoundingBox(self: Character): BasePart?
+	if not self.WorldModel then
+		return nil
+	end
+
+	return self.WorldModel:FindFirstChild("BoundingBox") :: BasePart?
 end
 
 function Character.AddItem(self: Character, item: BaseItem, slot: string?): ()

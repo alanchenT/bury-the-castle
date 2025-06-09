@@ -40,6 +40,16 @@ local DEFINITIONS = {
 		})),
 		Reliability = "RELIABLE",
 	},
+
+	EntityConstraint = {
+		Protocol = p.build(p.table({
+			Entity0 = p.u16,
+			Entity1 = p.u16,
+			Type = p.keys({
+				Rope = 1,
+			}),
+		})),
+	},
 }
 
 local localPlayer = Players.LocalPlayer

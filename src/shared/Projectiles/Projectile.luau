@@ -8,6 +8,7 @@ local Types = require("@Types")
 local Entity = require("@Core/Simulation/Entity")
 local Signal = require("@Utilities/Signal")
 local Simulation = require("@Core/Simulation/Simulation")
+local ModelUtilities = require("@Utilities/ModelUtilities")
 local ProjectileSchema = require("./ProjectileSchema")
 
 local p = require("@Network/Protocol")
@@ -58,11 +59,13 @@ export type ProjectileDefinition = {
 local protocol = p.build(p.table({
 	Name = p.keys(ProjectileSchema.Definitions),
 	CFrame = p.cframe,
+	OwnerId = p.u16,
 
 	Values = p.partial({
 		Fuse = p.f16,
 		IsFuseActive = p.boolean,
 		Mode = p.u8,
+		AttachedTo = p.u16,
 	}),
 }))
 
@@ -84,7 +87,7 @@ local function applyPhysicalProperties(primaryPart: BasePart, properties: Custom
 	primaryPart.CustomPhysicalProperties = props
 end
 
-local function setVectorForce(primaryPart: BasePart, forceName: string, force: Vector3): ()
+local function setVectorForce(primaryPart: BasePart, forceName: string, force: Vector3): VectorForce
 	local vectorForce = primaryPart:FindFirstChild(forceName) :: VectorForce
 
 	if not vectorForce then
@@ -98,6 +101,8 @@ local function setVectorForce(primaryPart: BasePart, forceName: string, force: V
 	end
 
 	vectorForce.Force = force
+
+	return vectorForce
 end
 
 local function setGravityScale(primaryPart: BasePart, scale: number): ()
@@ -118,6 +123,8 @@ local function initModel(definition: ProjectileDefinition): Model
 	end
 
 	local primaryPart = model.PrimaryPart :: BasePart
+
+	primaryPart.CollisionGroup = definition.CollisionGroup or "Projectile"
 
 	if definition.CustomPhysicalProperties then
 		applyPhysicalProperties(primaryPart, definition.CustomPhysicalProperties)
@@ -176,9 +183,33 @@ type Fields = {
 	Touched: Signal<BasePart>,
 
 	TouchedConnection: RBXScriptConnection,
+
+	Id: number,
 }
 
 export type Projectile = setmetatable<Fields, { __index: typeof(Projectile) }>
+
+function Projectile.DisableCollisionWithOwner(self: Projectile, duration: number): ()
+	local ownerEntity = Simulation.FromId(self.OwnerId)
+	local ownerWorldModel = ownerEntity.WorldModel
+
+	if not ownerWorldModel then
+		return
+	end
+
+	if ownerEntity.ClassName ~= "Character" then
+		return
+	end
+
+	local constraints =
+		ModelUtilities.CreateNoCollisionConstraints(self.WorldModel, (ownerEntity :: any):GetBoundingBox())
+
+	task.delay(duration, function()
+		for i, constraint in constraints do
+			constraint:Destroy()
+		end
+	end)
+end
 
 function Projectile.ApplyImpulse(self: Projectile, direction: Vector3, velocity: number, multiplyByMass: true?): ()
 	local velocityVector = direction * velocity
@@ -239,6 +270,8 @@ function Projectile.Init(self: Projectile): ()
 		local impl = require(implModule) :: ProjectileImpl
 		impl.new(self)
 	end
+
+	self:DisableCollisionWithOwner(0.4)
 end
 
 function Projectile.Update(self: Projectile): ()
@@ -308,4 +341,5 @@ end
 return {
 	new = new,
 	Destroy = Projectile.Destroy,
+	SetVectorForce = setVectorForce,
 }

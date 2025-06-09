@@ -2,6 +2,23 @@ local LOCK_TRANSPARENCY_NAME = "LockTransparency"
 
 local ModelUtilities = {}
 
+function ModelUtilities.CreateNoCollisionConstraints(model: Model, part: BasePart): { NoCollisionConstraint }
+	local constraints = {}
+
+	for i, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant.CanCollide then
+			local noCollision = Instance.new("NoCollisionConstraint")
+			noCollision.Part0 = descendant
+			noCollision.Part1 = part
+			noCollision.Parent = descendant
+
+			table.insert(constraints, noCollision)
+		end
+	end
+
+	return constraints
+end
+
 function ModelUtilities.SetTransparency(model: Model, transparency: number, excludeList: { string }?): ()
 	for i, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") then

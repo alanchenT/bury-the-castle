@@ -73,7 +73,7 @@ local function spawnBomb(self: BaseItem): ()
 	end
 
 	Simulation.Insert(projectile)
-	projectile:SetPosition(playerRecord:GetPosition() + lookVector * 3.5)
+	projectile:SetPosition(playerRecord:GetPosition() + lookVector * 4)
 	projectile:ApplyImpulse(lookVector, 45 * heldItem.Values.ThrowVelocityMultiplier, true)
 end
 

@@ -25,6 +25,7 @@ local demomanLoadout = {
 	ClusterBomb = "Bomb4",
 	BoosterCharge = "Utility1",
 	PrimerCharge = "Utility2",
+	Balloon = "Utility3",
 } :: { [string]: string }
 
 local function setClassDemoman(character: Character.Character): ()

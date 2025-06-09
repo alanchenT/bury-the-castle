@@ -114,7 +114,7 @@ function FragBombExplosion.Init(self: FragBombExplosion): ()
 
 	for i = 1, self.Definition.Count do
 		local spreadDirection =
-			CFrame.fromOrientation(0, 0, RandomTables.NextNumber("FragSpread", -math.pi / 4, math.pi / 4))
+			CFrame.fromOrientation(0, 0, RandomTables.NextNumber("FragSpread", -math.pi / 2, math.pi / 2))
 
 		local spreadAngle =
 			CFrame.fromOrientation(RandomTables.NextNumber("SpreadAngle", 0, self.Definition.Spread), 0, 0)

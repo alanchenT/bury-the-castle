@@ -119,6 +119,7 @@ return function(properties: Properties)
 		ProgressBar({
 			Progress = percentageRestored,
 			BackgroundTransparency = 0.5,
+			Type = "VERTICAL",
 		}),
 
 		create("TextLabel")({

@@ -321,4 +321,35 @@ return {
 			},
 		},
 	},
+
+	Balloon = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "Balloon",
+		DisplayName = "Balloon",
+
+		DefaultInventorySlot = "Utility",
+
+		Values = {
+			ThrowVelocityMultiplier = 2,
+
+			Count = 4,
+			MaxCount = 4,
+
+			Cooldown = 6,
+		},
+
+		WorldModel = {
+			Name = "Balloon",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.new(90, 0, 90),
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
 }

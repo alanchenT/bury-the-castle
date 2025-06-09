@@ -24,7 +24,7 @@ local Charges = {
 		Fuse = 0.01,
 
 		KnockbackProperties = {
-			BaseValue = 2000,
+			BaseValue = 1800,
 
 			DistanceModifiers = {
 				{ Min = 0.9, Max = 1.2, MinDistance = 16, MaxDistance = 12 },
@@ -60,6 +60,30 @@ local Charges = {
 		},
 
 		GravityScale = 0.75,
+	},
+
+	Balloon = {
+		Name = "Balloon",
+		DisplayName = "Balloon",
+		Module = "Balloon",
+
+		WorldModel = {
+			Name = "Balloon",
+			Scale = 2.5,
+		},
+
+		CustomPhysicalProperties = {
+			Density = 0.01,
+			Elasticity = 0.2,
+			ElasticityWeight = 1,
+			Friction = 1,
+			FrictionWeight = 95,
+		},
+
+		GravityScale = 0.5,
+
+		MaxHealth = 900,
+		Length = 10,
 	},
 }
 
