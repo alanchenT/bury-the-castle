@@ -48,7 +48,7 @@ local function parry(self: BaseItem): ()
 
 		-- Only parry projectiles, I guess
 		local rewoundState = Simulation.Rewind(playerRecord.LatestCommand, function(entity: any)
-			return entity.ClassName == "Projectile"
+			return entity.Classes.Projectile == true
 		end, playerRecord)
 
 		if not rewoundState then
@@ -75,7 +75,7 @@ local function parry(self: BaseItem): ()
 
 			local entity = Simulation.FromId(entityId)
 
-			if entity.ClassName == "Projectile" then
+			if entity.Classes.Projectile then
 				local projectile = entity :: Projectile
 				projectile:ApplyImpulse(lookVector, 100, true)
 

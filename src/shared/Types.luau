@@ -54,6 +54,8 @@ export type Entity<T = any> = {
 	CreationTime: number,
 
 	ClassName: string,
+	Classes: { [string]: true },
+
 	IsLocal: boolean,
 
 	Protocol: Protocol<T>,
@@ -80,6 +82,8 @@ export type EntityMetatable<T = any> = {
 	__index: EntityMetatable<T>,
 
 	ClassName: string,
+	Classes: { [string]: true },
+
 	IsLocal: boolean,
 
 	Protocol: Protocol<T>,

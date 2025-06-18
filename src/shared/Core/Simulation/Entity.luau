@@ -17,6 +17,7 @@ local IS_CLIENT = RunService:IsClient()
 local IS_SERVER = RunService:IsServer()
 
 local Types = require("@Types")
+local TableUtilities = require("@Utilities/TableUtilities")
 
 local p = require("@Network/Protocol")
 
@@ -48,6 +49,7 @@ local classNameToId = {}
 local idToClassName = {}
 local classNameToMetatable = {} :: { [string]: EntityMetatable }
 
+-- How to handle collisions? Uh, I have no idea
 local function generateId(className: string)
 	local n = 0
 
@@ -91,10 +93,51 @@ function Entity.RegisterClass(metatable: any): ()
 
 	classNameToMetatable[metatable.ClassName] = metatable
 
+	if metatable.Classes == nil then
+		metatable.Classes = {}
+	end
+
+	metatable.Classes[metatable.ClassName] = true
+
 	-- SUPER DUMB!!!
 	metatable.Update = metatable.Update or DUMMY_FUNCTION
 	metatable.PostUpdate = metatable.PostUpdate or DUMMY_FUNCTION
 	metatable.Destroy = metatable.Destroy or DUMMY_FUNCTION
+end
+
+-- For inheritance
+function Entity.RegisterChildClass(parentClassName: string, childMetatable: any): any
+	local newMetatable = {} :: any
+
+	local parentMetatable = classNameToMetatable[parentClassName] :: any
+	for key, value in parentMetatable do
+		if key == "__index" then
+			continue
+		end
+
+		if key == "Protocol" then
+			newMetatable.Protocol = value
+		elseif type(value) == "table" then
+			newMetatable[key] = TableUtilities.DeepCopy(value)
+		else
+			newMetatable[key] = value
+		end
+	end
+
+	for key, value in childMetatable do
+		if key == "Protocol" then -- Compose the protocols
+			newMetatable.Protocol = p.compose(newMetatable.Protocol, value)
+		elseif type(value) == "table" then
+			newMetatable[key] = TableUtilities.DeepMerge(newMetatable[key], value)
+		else
+			newMetatable[key] = value
+		end
+	end
+
+	newMetatable.__index = newMetatable
+	Entity.RegisterClass(newMetatable)
+
+	return newMetatable
 end
 
 function Entity.SerializeFull(entity: Entity): buffer?

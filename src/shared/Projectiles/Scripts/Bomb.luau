@@ -8,6 +8,9 @@ local Network = require("@Network/Network")
 local Globals = require("@Shared/Globals")
 local DamageEvent = require("@Core/Game/DamageEvent")
 local AreaOfEffect = require("@Core/AreaOfEffect")
+local Entity = require("@Core/Simulation/Entity")
+
+local p = require("@Network/Protocol")
 
 local effectEvent = Network.Event("Effect")
 
@@ -29,11 +32,54 @@ export type BombDefinition = Projectile.ProjectileDefinition & {
 local DEFAULT_BLAST_RADIUS = 11
 local DEFAULT_EXPLOSION_SCALE = 2.5
 
+local protocol = p.build(p.table({
+	Values = p.table({
+		Fuse = p.f16,
+		IsFuseActive = p.boolean,
+	}),
+}))
+
+local Bomb = Entity.RegisterChildClass("Projectile", {
+	ClassName = "Bomb",
+	Protocol = protocol,
+})
+
 local function scaleExplosion(blastRadius: number): number
 	return DEFAULT_EXPLOSION_SCALE + (blastRadius - DEFAULT_BLAST_RADIUS) / DEFAULT_EXPLOSION_SCALE
 end
 
+local function damageBase(self: Projectile, base: any, distance: number): ()
+	local position = self.CFrame.Position
+	local definition = self.Definition :: BombDefinition
+
+	local damageParams = {
+		Target = base,
+		Inflictor = self,
+		Attacker = Simulation.FromId(self.OwnerId),
+
+		Distance = distance,
+		DamageOrigin = position,
+
+		DamageProperties = definition.ExplosionDamageProperties,
+		KnockbackProperties = { BaseValue = 0 },
+	} :: DamageEventParams
+
+	local damageEvent = DamageEvent.new(damageParams)
+	local damageResults = damageEvent:DealDamage()
+	warn("hit base", damageResults)
+end
+
 local function dealDamage(self: Projectile, entity: any, distance: number, hitParts: { BasePart }): ()
+	-- We can't see them
+	if distance == math.huge then
+		return
+	end
+
+	if entity.ClassName == "Base" then
+		damageBase(self, entity, distance)
+		return
+	end
+
 	local position = self.CFrame.Position
 	local definition = self.Definition :: BombDefinition
 
@@ -71,15 +117,47 @@ local function explode(self: Projectile): ()
 	overlapParams:AddToFilter(self.WorldModel)
 	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
 
-	AreaOfEffect.Sphere(
-		position,
-		definition.BlastRadius,
-		overlapParams,
-		function(entity: any, distance: number, hitParts: { BasePart })
-			dealDamage(self, entity, distance, hitParts)
-		end,
-		true
-	)
+	local entitiesHit = AreaOfEffect.Sphere(position, definition.BlastRadius, overlapParams, nil, true)
+
+	local hitBase = false
+
+	for entityId, distance in entitiesHit do
+		if distance == math.huge then
+			continue
+		end
+
+		local entity = Simulation.FromId(entityId)
+		if entity.ClassName == "Base" then
+			hitBase = true
+			break
+		end
+	end
+
+	-- No knockback explosions if we hit the base
+	for entityId, distance in entitiesHit do
+		if distance == math.huge then
+			continue
+		end
+
+		local entity = Simulation.FromId(entityId)
+
+		local damageParams = {
+			Target = entity,
+			Inflictor = self,
+			Attacker = Simulation.FromId(self.OwnerId),
+
+			Distance = distance,
+			DamageOrigin = position,
+
+			DamageProperties = definition.ExplosionDamageProperties,
+			KnockbackProperties = if hitBase then { BaseValue = 0 } else definition.KnockbackProperties,
+		} :: DamageEventParams
+
+		local damageEvent = DamageEvent.new(damageParams)
+		local damageResults = damageEvent:DealDamage()
+
+		print(distance, entity.ClassName, damageResults)
+	end
 end
 
 local function touched(self: Projectile, part: BasePart): ()
@@ -154,6 +232,7 @@ local function new(self: Projectile): Projectile
 		end)
 	end
 
+	setmetatable(self, Bomb)
 	return self
 end
 

@@ -10,6 +10,8 @@ export type IdAllocator = {
 	Release: (id: number) -> (),
 }
 
+local entitiesByClass = {} :: { [string]: { any } }
+
 -- This is dumb: metatable shenanigans
 local function copyEntityState(entity: Entity): Entity
 	local copy = TableUtilities.DeepCopy(entity)
@@ -18,7 +20,27 @@ local function copyEntityState(entity: Entity): Entity
 	return copy
 end
 
-local Shared = {}
+local Shared = {
+	EntitiesByClass = entitiesByClass,
+}
+
+function Shared.OnEntityCreated(entity: any): ()
+	local className = entity.ClassName
+	if not entitiesByClass[className] then
+		entitiesByClass[className] = {}
+	end
+
+	entitiesByClass[className][entity.Id] = entity
+end
+
+function Shared.OnEntityRemoved(entity: any): ()
+	local className = entity.ClassName
+	if not entitiesByClass[className] then
+		return
+	end
+
+	entitiesByClass[className][entity.Id] = nil
+end
 
 function Shared.IdAllocator(size: number): IdAllocator
 	local freeIds = table.create(size) :: { number }

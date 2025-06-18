@@ -259,6 +259,33 @@ return {
 		},
 	},
 
+	SingularityBomb = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "SingularityBomb",
+		DisplayName = "Singularity Bomb",
+
+		Values = {
+			Count = 2,
+			MaxCount = 2,
+
+			Cooldown = 10,
+		},
+
+		WorldModel = {
+			Name = "SingularityBomb",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.zero,
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
+
 	BoosterCharge = {
 		InheritsFrom = "HeldBomb",
 
@@ -336,11 +363,69 @@ return {
 			Count = 4,
 			MaxCount = 4,
 
-			Cooldown = 6,
+			Cooldown = 5,
 		},
 
 		WorldModel = {
 			Name = "Balloon",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.new(90, 0, 90),
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
+
+	MagneticBomb = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "MagneticBomb",
+		DisplayName = "Magnetic Bomb",
+
+		Values = {
+			Count = 2,
+			MaxCount = 2,
+
+			Cooldown = 10,
+		},
+
+		WorldModel = {
+			Name = "MagneticBomb",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.new(0, 0, 0),
+				Orientation = Vector3.zero,
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
+
+	EmbiggenerCharge = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "EmbiggenerCharge",
+		DisplayName = "Embiggener Charge",
+
+		DefaultInventorySlot = "Utility",
+
+		Values = {
+			ThrowVelocityMultiplier = 2,
+
+			Count = 2,
+			MaxCount = 2,
+
+			Cooldown = 10,
+		},
+
+		WorldModel = {
+			Name = "EmbiggenerCharge",
 			Attach = "RightHand",
 			C0 = {
 				Position = Vector3.new(0, 0, 0),

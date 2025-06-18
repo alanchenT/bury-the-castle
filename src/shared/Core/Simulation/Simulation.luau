@@ -166,6 +166,7 @@ function Simulation.CreateRewoundModels(entities: { any }): { Model }
 
 			-- The entity's probably been destroyed
 			if not primaryPart then
+				clone:Destroy()
 				continue
 			end
 
@@ -182,6 +183,13 @@ function Simulation.CreateRewoundModels(entities: { any }): { Model }
 				primaryPart.Position = entity.Position
 			end
 
+			-- Must especially destroy welds because welded assemblies will have infinite mass otherwise
+			for i, descendant in clone:GetDescendants() do
+				if descendant:IsA("Constraint") or descendant:IsA("WeldConstraint") then
+					descendant:Destroy()
+				end
+			end
+
 			clone.Parent = RewindFolder
 
 			table.insert(rewoundModels, clone)
@@ -192,7 +200,7 @@ function Simulation.CreateRewoundModels(entities: { any }): { Model }
 end
 
 function Simulation.Rewind(command: Command, filter: ((entity: any) -> boolean)?, playerRecord: PlayerRecord?): { any }?
-	local snapshotBuffer = Simulation.NetworkedEntitiesSnapshotBuffer -- This is dumb (never)
+	local snapshotBuffer = Simulation.NetworkedEntitiesSnapshotBuffer
 
 	if not IS_SERVER then
 		return nil

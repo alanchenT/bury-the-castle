@@ -7,8 +7,13 @@ local Simulation = require("@Core/Simulation/Simulation")
 local Network = require("@Network/Network")
 local AreaOfEffect = require("@Core/AreaOfEffect")
 local EffectVariants = require("@Shared/Effects/EffectVariants")
+local Entity = require("@Core/Simulation/Entity")
+
+local p = require("@Network/Protocol")
 
 local effectEvent = Network.Event("Effect")
+
+type Projectile = Projectile.Projectile
 
 local BLAST_RADIUS = 20
 local FUSE_PRIME_EFFECT_SCALE = 3
@@ -19,10 +24,19 @@ local FUSE_SETTINGS = {
 	[3] = 0.25,
 }
 
-type Projectile = Projectile.Projectile
+local protocol = p.build(p.table({
+	Values = p.table({
+		Mode = p.u8,
+	}),
+}))
+
+local PrimerCharge = Entity.RegisterChildClass("Projectile", {
+	ClassName = "PrimerCharge",
+	Protocol = protocol,
+})
 
 local function primeFuse(self: Projectile, entity: any, distance: number, hitParts: { BasePart }): ()
-	if entity.ClassName ~= "Projectile" then
+	if not entity.Classes.Projectile then
 		return
 	end
 
@@ -110,6 +124,7 @@ local function new(self: Projectile): Projectile
 		end)
 	end
 
+	setmetatable(self, PrimerCharge)
 	return self
 end
 

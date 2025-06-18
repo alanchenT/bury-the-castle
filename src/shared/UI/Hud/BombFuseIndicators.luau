@@ -86,7 +86,7 @@ end
 
 Update.UpdateSignal:Connect(function()
 	for id, entity in Client.NetworkedEntities do
-		if entity.ClassName ~= "Projectile" then
+		if not entity.Classes.Projectile then
 			continue
 		end
 

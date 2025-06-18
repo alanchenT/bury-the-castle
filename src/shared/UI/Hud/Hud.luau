@@ -1,6 +1,7 @@
 local Simulation = require("@Core/Simulation/Simulation")
 
 local HealthBar = require("./HealthBar")
+local BaseHealthBar = require("./BaseHealthBar")
 local Inventory = require("./Inventory")
 
 local Vide = require("@Packages/vide")
@@ -20,6 +21,18 @@ return function()
 		Inventory({
 			Position = UDim2.fromScale(0.5, 0.9),
 			Size = UDim2.fromScale(0.5, 0.1),
+		}),
+
+		BaseHealthBar({
+			Position = UDim2.fromScale(0.75, 0.05),
+			Size = UDim2.fromScale(0.2, 0.05),
+			Team = "BLUE",
+		}),
+
+		BaseHealthBar({
+			Position = UDim2.fromScale(0.25, 0.05),
+			Size = UDim2.fromScale(0.2, 0.05),
+			Team = "RED",
 		}),
 	})
 end

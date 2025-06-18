@@ -15,17 +15,19 @@ local Base = require("@Core/Game/Base")
 local Character = require("@Shared/Character/Character")
 local Projectile = require("@Shared/Projectiles/Projectile")
 local Pickup = require("@Shared/Maps/Pickups/Pickup")
+local Trigger = require("@Shared/Maps/Triggers/Trigger")
 
 local demomanItems = { "RightArm", "LeftArm" }
 
 local demomanLoadout = {
 	StickyBomb = "Bomb1",
 	FragBomb = "Bomb2",
-	FloatingBomb = "Bomb3",
-	ClusterBomb = "Bomb4",
+	MagneticBomb = "Bomb3",
+	BouncyBomb = "Bomb4",
 	BoosterCharge = "Utility1",
 	PrimerCharge = "Utility2",
 	Balloon = "Utility3",
+	EmbiggenerCharge = "Utility4",
 } :: { [string]: string }
 
 local function setClassDemoman(character: Character.Character): ()

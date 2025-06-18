@@ -11,6 +11,9 @@ local ItemWorldModel = require("./ItemWorldModel")
 local Timer = require("@Utilities/Timer")
 local TableUtilities = require("@Utilities/TableUtilities")
 local ItemSchema = require("./ItemSchema")
+local Entity = require("@Core/Simulation/Entity")
+
+local p = require("@Network/Protocol")
 
 local ItemScripts = script.Parent.Scripts
 
@@ -98,6 +101,8 @@ local function inheritParentProperties(currentDefinition: ItemDefinition): ItemD
 
 	return currentDefinition
 end
+
+local protocol = p.build(p.table({}))
 
 local BaseItem = {
 	ClassName = "BaseItem",

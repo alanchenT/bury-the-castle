@@ -53,10 +53,10 @@ export type DamageEventResults = {
 }
 
 local function getMass(entity: any): number
-	if entity.ClassName == "Projectile" then
+	if entity.Classes.Projectile then
 		local projectile = entity :: Projectile
 		return projectile.PrimaryPart.AssemblyMass
-	elseif entity.ClassName == "Character" then
+	elseif entity.Classes.Character then
 		local character = entity :: Character
 
 		local worldModel = character.WorldModel
@@ -72,7 +72,7 @@ local function getMass(entity: any): number
 end
 
 local function getHealth(entity: any): number
-	if entity.ClassName == "Character" then
+	if entity.Classes.Character then
 		local character = entity :: Character
 		return character.Values.Health
 	elseif entity.ClassName == "Base" then
@@ -84,7 +84,7 @@ local function getHealth(entity: any): number
 end
 
 local function dealDamage(entity: any, damage: number): ()
-	if entity.ClassName == "Character" then
+	if entity.Classes.Character then
 		local character = entity :: Character
 
 		-- This is dumb
@@ -94,17 +94,17 @@ local function dealDamage(entity: any, damage: number): ()
 	elseif entity.ClassName == "Base" then
 		local base = entity :: Base
 		base.Health -= damage
-	elseif entity.ClassName == "Projectile" then
+	elseif entity.Classes.Projectile then
 		local projectile = entity :: Projectile
 		-- Trigger some sorta event
 	end
 end
 
 local function getOrigin(entity: any): Vector3?
-	if entity.ClassName == "Projectile" then
+	if entity.Classes.Projectile then
 		local projectile = entity :: Projectile
 		return projectile.CFrame.Position
-	elseif entity.ClassName == "Character" then
+	elseif entity.Classes.Character then
 		local character = entity :: Character
 
 		local worldModel = character.WorldModel
@@ -215,15 +215,17 @@ local function getKnockback(self: DamageEvent, knockbackProperties: KnockbackPro
 end
 
 local function applyKnockback(entity: any, knockback: Vector3): ()
-	if entity.ClassName == "Projectile" then
+	if entity.Classes.Projectile then
 		local projectile = entity :: Projectile
 		projectile:ApplyImpulse(knockback.Unit, knockback.Magnitude)
-	elseif entity.ClassName == "Character" then
+	elseif entity.Classes.Character then
 		local character = entity :: Character
 
 		local worldModel = character.WorldModel
 		if worldModel then
 			-- TODO: DO THIS
+			-- local primaryPart = worldModel.PrimaryPart :: BasePart
+			-- primaryPart:ApplyImpulse(knockback)
 		end
 	end
 end

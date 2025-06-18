@@ -15,6 +15,12 @@ local DEFAULT_KEYBINDS: { [EnumItem]: Input } = {
 	[Enum.KeyCode.F] = "F",
 	[Enum.KeyCode.E] = "E",
 
+	[Enum.KeyCode.Z] = "Z",
+	[Enum.KeyCode.X] = "X",
+	[Enum.KeyCode.C] = "C",
+
+	[Enum.KeyCode.V] = "V",
+
 	[Enum.KeyCode.W] = "W",
 	[Enum.KeyCode.A] = "A",
 	[Enum.KeyCode.S] = "S",

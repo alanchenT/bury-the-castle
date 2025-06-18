@@ -265,7 +265,7 @@ local Bombs = {
 
 		Frags = {
 			Lifetime = 0.3,
-			Count = 50,
+			Count = 40,
 			Velocity = 10,
 			Spread = math.pi / 2,
 
@@ -275,6 +275,15 @@ local Bombs = {
 
 				DistanceModifiers = {
 					{ Min = 0.5, Max = 1.35, MinDistance = 30, MaxDistance = 10 },
+				},
+			},
+
+			BaseDamageProperties = {
+				BaseDamage = 2,
+				DamageType = { BULLET = 1 },
+
+				DistanceModifiers = {
+					{ Min = 0.5, Max = 1.5, MinDistance = 30, MaxDistance = 10 },
 				},
 			},
 		},
@@ -291,7 +300,7 @@ local Bombs = {
 		},
 
 		CustomPhysicalProperties = {
-			Density = 0.2,
+			Density = 0.4,
 			Elasticity = 0.2,
 			ElasticityWeight = 1,
 			Friction = 2,
@@ -326,7 +335,92 @@ local Bombs = {
 	MagneticBomb = {
 		Name = "MagneticBomb",
 		DisplayName = "Magnetic Bomb",
+		Module = "MagneticBomb",
+
+		WorldModel = {
+			Name = "MagneticBomb",
+			Scale = 3.5,
+		},
+
+		CustomPhysicalProperties = {
+			Density = 1,
+			Elasticity = 0.2,
+			ElasticityWeight = 1,
+			Friction = 2,
+			FrictionWeight = 95,
+		},
+
+		GravityScale = 0.5,
+
+		Fuse = 40,
+
+		KnockbackProperties = {
+			BaseValue = 600,
+
+			DistanceModifiers = {
+				{ Min = 0.75, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+			},
+		},
+
+		ExplosionDamageProperties = {
+			BaseDamage = 120,
+			DamageType = { BLAST = 1 },
+
+			DistanceModifiers = {
+				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 12, MaxDistance = 5 },
+			},
+		},
+
+		BlastRadius = 18,
+
+		MaxDistance = 75,
+	},
+
+	SingularityBomb = {
+		Name = "SingularityBomb",
+		DisplayName = "Singularity Bomb",
 		Module = "Bomb",
+
+		WorldModel = {
+			Name = "SingularityBomb",
+			Scale = 3.25,
+		},
+
+		CustomPhysicalProperties = {
+			Density = 1.5,
+			Elasticity = 0.2,
+			ElasticityWeight = 1,
+			Friction = 2,
+			FrictionWeight = 95,
+		},
+
+		GravityScale = 0.5,
+
+		Fuse = 20,
+
+		KnockbackProperties = {
+			BaseValue = 100,
+
+			DistanceModifiers = {
+				{ Min = 0.75, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+			},
+		},
+
+		ExplosionDamageProperties = {
+			BaseDamage = 120,
+			DamageType = { BLAST = 1 },
+
+			DistanceModifiers = {
+				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+			},
+		},
+
+		BlastRadius = 18,
+
+		PullStrength = 2500,
+		PullRadius = 36,
 	},
 }
 

@@ -30,6 +30,7 @@ export type FragBombExplosionDefinition = {
 	Velocity: number,
 	Spread: number,
 	DamageProperties: DamageProperties,
+	BaseDamageProperties: DamageProperties,
 }
 
 export type FragBombExplosionConstructorParams = {
@@ -79,6 +80,8 @@ local function dealDamage(self: FragBombExplosion, entity: any): ()
 	local position = self.CFrame.Position
 	local definition = self.Definition
 
+	local isBase = entity.ClassName == "Base"
+
 	local damageParams = {
 		Target = entity,
 		Inflictor = self.Spawner,
@@ -86,7 +89,7 @@ local function dealDamage(self: FragBombExplosion, entity: any): ()
 
 		DamageOrigin = position,
 
-		DamageProperties = definition.DamageProperties,
+		DamageProperties = if isBase then definition.BaseDamageProperties else definition.DamageProperties,
 		-- KnockbackProperties = definition.KnockbackProperties,
 	} :: DamageEventParams
 

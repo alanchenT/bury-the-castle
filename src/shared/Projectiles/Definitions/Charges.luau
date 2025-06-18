@@ -59,7 +59,7 @@ local Charges = {
 			FrictionWeight = 95,
 		},
 
-		GravityScale = 0.75,
+		GravityScale = 0.85,
 	},
 
 	Balloon = {
@@ -84,6 +84,27 @@ local Charges = {
 
 		MaxHealth = 900,
 		Length = 10,
+	},
+
+	EmbiggenerCharge = {
+		Name = "EmbiggenerCharge",
+		DisplayName = "Embiggener Charge",
+		Module = "EmbiggenerCharge",
+
+		WorldModel = {
+			Name = "EmbiggenerCharge",
+			Scale = 2,
+		},
+
+		CustomPhysicalProperties = {
+			Density = 0.2,
+			Elasticity = 0.2,
+			ElasticityWeight = 1,
+			Friction = 1,
+			FrictionWeight = 95,
+		},
+
+		GravityScale = 0.85,
 	},
 }
 

@@ -8,14 +8,21 @@ local Bomb = require("./Bomb")
 
 type Projectile = Projectile.Projectile
 
-local function attach(self: Projectile, part: BasePart, id: number): ()
-	if self.Values.Welds[id] then
+local function attach(self: Projectile, part: BasePart, projectile: Projectile): ()
+	local id = projectile.Id
+
+	if self.Constraints[id] then -- Already attached
+		return
+	end
+
+	local otherConstraint = projectile.Constraints[self.Id]
+	if otherConstraint and otherConstraint.ClassName == "WeldConstraint" then -- They attached to us already
 		return
 	end
 
 	local raycastParams = RaycastParams.new()
 	raycastParams.FilterType = Enum.RaycastFilterType.Include
-	raycastParams.FilterDescendantsInstances = { part :: Instance }
+	raycastParams:AddToFilter(part)
 
 	local result = workspace:Raycast(self.CFrame.Position, (part.Position - self.CFrame.Position), raycastParams)
 	if not result then
@@ -30,18 +37,18 @@ local function attach(self: Projectile, part: BasePart, id: number): ()
 	weldConstraint.Parent = self.PrimaryPart
 	weldConstraint.Name = tostring(id)
 
-	weldConstraint.Part1.Destroying:Connect(function()
+	part.Destroying:Connect(function()
+		self.Constraints[id] = nil
 		weldConstraint:Destroy()
-		self.Values.Welds[id] = nil
 	end)
 
-	self.Values.Welds[id] = weldConstraint
+	self.Constraints[id] = weldConstraint
 end
 
 local function destroyWelds(self: Projectile): ()
-	for entityId, weldConstraint in self.Values.Welds do
+	for entityId, weldConstraint in self.Constraints do
 		weldConstraint:Destroy()
-		self.Values.Welds[entityId] = nil
+		self.Constraints[entityId] = nil
 	end
 end
 
@@ -61,15 +68,13 @@ local function touched(self: Projectile, part: BasePart): ()
 
 	local entity = Simulation.FromId(entityId)
 
-	if entity.ClassName == "Projectile" then
-		attach(self, part, entityId)
+	if entity.Classes.Projectile then
+		attach(self, part, entity :: Projectile)
 	end
 end
 
 local function new(self: Projectile): Projectile
 	Bomb.new(self)
-
-	self.Values.Welds = {}
 
 	if IS_SERVER then
 		self.Touched:Connect(function(part: BasePart)

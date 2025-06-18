@@ -107,7 +107,7 @@ function AreaOfEffect.Sphere(
 	overlapParams: OverlapParams,
 	callback: HitCallback?,
 	debugMode: true?
-): ()
+): { [number]: number }
 	local results = workspace:GetPartBoundsInRadius(position, radius, overlapParams)
 
 	local raycastParams = RaycastParams.new()
@@ -145,10 +145,10 @@ function AreaOfEffect.Sphere(
 		end
 
 		-- This means our entity is invalid!
-		if distances[entityId] == math.huge then
-			distances[entityId] = nil
-			hitEntities[entityId] = nil
-		end
+		-- if distances[entityId] == math.huge then
+		-- 	distances[entityId] = nil
+		-- 	hitEntities[entityId] = nil
+		-- end
 	end
 
 	if callback then
@@ -160,6 +160,8 @@ function AreaOfEffect.Sphere(
 	if debugMode then
 		VisualDebug.Sphere(position, radius)
 	end
+
+	return distances
 end
 
 return AreaOfEffect

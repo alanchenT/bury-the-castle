@@ -762,7 +762,7 @@ function Protocol.compose<T, U>(first: TableField<T>, second: TableField<U>): Ta
 	local combinedFields = {} :: { [string]: Field<any> }
 
 	for i, fieldName in first.FieldOrder do
-		local field = first.Fields[i]
+		local field = first.Fields[fieldName]
 		if field.Type == "nil" then
 			continue
 		end
@@ -771,14 +771,18 @@ function Protocol.compose<T, U>(first: TableField<T>, second: TableField<U>): Ta
 	end
 
 	for i, fieldName in second.FieldOrder do
-		local field = second.Fields[i]
-
+		local field = second.Fields[fieldName]
 		if field.Type == "nil" then
 			combinedFields[fieldName] = nil
 			continue
 		end
 
-		combinedFields[fieldName] = field
+		if field.Type == "table" then
+			local firstField = first.Fields[fieldName] :: any
+			combinedFields[fieldName] = Protocol.compose(firstField, field :: any)
+		else
+			combinedFields[fieldName] = field :: any
+		end
 	end
 
 	return Protocol.table(combinedFields) :: any

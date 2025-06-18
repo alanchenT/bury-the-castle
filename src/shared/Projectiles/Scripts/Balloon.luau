@@ -5,6 +5,13 @@ local IS_SERVER = RunService:IsServer()
 local Projectile = require("../Projectile")
 local Simulation = require("@Core/Simulation/Simulation")
 local AreaOfEffect = require("@Core/AreaOfEffect")
+local Entity = require("@Core/Simulation/Entity")
+local Network = require("@Network/Network")
+local EffectVariants = require("@Shared/Effects/EffectVariants")
+
+local p = require("@Network/Protocol")
+
+local effectEvent = Network.Event("Effect")
 
 type Projectile = Projectile.Projectile
 
@@ -13,6 +20,17 @@ export type BalloonDefinition = Projectile.ProjectileDefinition & {
 	Length: number,
 	Lifetime: number?,
 }
+
+local protocol = p.build(p.table({
+	Values = p.table({
+		AttachedTo = p.u16,
+	}),
+}))
+
+local Balloon = Entity.RegisterChildClass("Projectile", {
+	ClassName = "Balloon",
+	Protocol = protocol,
+})
 
 local function createRopeConstraint(projectile: Projectile, target: Projectile): RopeConstraint
 	local definition = projectile.Definition :: BalloonDefinition
@@ -46,6 +64,15 @@ local function attachToProjectile(self: Projectile, other: Projectile): ()
 	createRopeConstraint(self, other)
 
 	other.WorldModel.Destroying:Connect(function()
+		effectEvent:FireAll({
+			Name = "Explosion",
+			EffectData = {
+				CFrame = CFrame.new(self.CFrame.Position),
+				Scale = 6, -- Yeah, it still looks terrible
+				Variant = EffectVariants.Explosion.BalloonPop,
+			},
+		})
+
 		Simulation.Remove(self)
 	end)
 
@@ -99,7 +126,7 @@ local function update(self: Projectile): ()
 				return
 			end
 
-			if entity.ClassName ~= "Projectile" then
+			if not entity.Classes.Projectile then
 				return
 			end
 
@@ -123,12 +150,22 @@ local function postUpdate(self: Projectile): ()
 	end
 
 	if self.Values.Health <= 0 then
+		effectEvent:FireAll({
+			Name = "Explosion",
+			EffectData = {
+				CFrame = CFrame.new(self.CFrame.Position),
+				Scale = 6,
+				Variant = EffectVariants.Explosion.BalloonPop,
+			},
+		})
+
 		Simulation.Remove(self)
 	end
 end
 
 local function new(self: Projectile): Projectile
 	local definition = self.Definition :: BalloonDefinition
+
 	self.Values.Health = definition.MaxHealth
 	self.Values.MaxHealth = definition.MaxHealth
 
@@ -151,6 +188,7 @@ local function new(self: Projectile): Projectile
 
 	self.ClientUpdate = clientUpdate
 
+	setmetatable(self, Balloon)
 	return self
 end
 

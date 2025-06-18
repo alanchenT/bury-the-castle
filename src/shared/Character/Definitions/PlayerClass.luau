@@ -23,6 +23,7 @@ local PlayerClass = {
 			Utility1 = "E",
 			Utility2 = "R",
 			Utility3 = "F",
+			Utility4 = "Z",
 		},
 	},
 }

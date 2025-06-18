@@ -218,7 +218,6 @@ local function new(params: PickupConstructorParams): Pickup
 	self.RespawnTimer.Ended:Connect(function(status: TimerStatus, t: number)
 		if status == "COMPLETED" then
 			self:SetActive(true)
-			print("ok we're back")
 		end
 	end)
 

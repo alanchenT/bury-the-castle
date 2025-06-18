@@ -7,4 +7,7 @@ nonSolidRaycastParams.CollisionGroup = "NonSolid"
 return {
 	ProjectileRaycast = projectileRaycastParams,
 	NonSolidRaycast = nonSolidRaycastParams,
+
+	DefaultOverlap = OverlapParams.new(),
+	DefaultRaycast = RaycastParams.new(),
 }

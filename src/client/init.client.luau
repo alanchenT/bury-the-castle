@@ -9,7 +9,11 @@ local Rendering = require("@Core/Simulation/Rendering")
 local Base = require("@Core/Game/Base")
 local Character = require("@Shared/Character/Character")
 local Projectile = require("@Shared/Projectiles/Projectile")
+local Bomb = require("@Shared/Projectiles/Scripts/Bomb")
+local Balloon = require("@Shared/Projectiles/Scripts/Balloon")
+local PrimerCharge = require("@Shared/Projectiles/Scripts/PrimerCharge")
 local Pickup = require("@Shared/Maps/Pickups/Pickup")
+local Trigger = require("@Shared/Maps/Triggers/Trigger")
 
 local AssetManager = require("@Shared/Assets/AssetManager")
 
@@ -18,6 +22,14 @@ local ObjectCache = require("@Utilities/ObjectCache")
 
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer.PlayerGui
+
+-- This is stupid
+-- local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- for i, instance in ReplicatedStorage:GetDescendants() do
+-- 	if instance:IsA("ModuleScript") then
+-- 		local r = require(instance) :: any
+-- 	end
+-- end
 
 Simulation.Init()
 

@@ -123,15 +123,11 @@ local function prepareBulkMoveEntityList(): ()
 
 		local primaryPart = model.PrimaryPart :: BasePart
 		primaryPart.Anchored = true
+		primaryPart.CanCollide = false -- I don't know
 
 		table.insert(bulkMovePartList, primaryPart)
 
-		-- TODO: Welds and orientation
-
 		local cFrame = getEntityCFrame(entity)
-
-		-- ??
-		-- local offset = Vector3.zero
 
 		table.insert(bulkMoveCFrameList, cFrame)
 	end

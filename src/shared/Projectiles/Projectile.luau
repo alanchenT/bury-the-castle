@@ -9,6 +9,7 @@ local Entity = require("@Core/Simulation/Entity")
 local Signal = require("@Utilities/Signal")
 local Simulation = require("@Core/Simulation/Simulation")
 local ModelUtilities = require("@Utilities/ModelUtilities")
+local TableUtilities = require("@Utilities/TableUtilities")
 local ProjectileSchema = require("./ProjectileSchema")
 
 local p = require("@Network/Protocol")
@@ -61,11 +62,10 @@ local protocol = p.build(p.table({
 	CFrame = p.cframe,
 	OwnerId = p.u16,
 
-	Values = p.partial({
-		Fuse = p.f16,
-		IsFuseActive = p.boolean,
-		Mode = p.u8,
-		AttachedTo = p.u16,
+	Values = p.table({
+		-- Mode = p.u8,
+		-- AttachedTo = p.u16,
+		ModelScale = p.f16,
 	}),
 }))
 
@@ -142,6 +142,7 @@ local function initModel(definition: ProjectileDefinition): Model
 
 	if IS_SERVER then
 		primaryPart:SetNetworkOwner()
+		primaryPart.Anchored = false
 	end
 
 	return model
@@ -184,6 +185,8 @@ type Fields = {
 
 	TouchedConnection: RBXScriptConnection,
 
+	Constraints: { [number]: Constraint | WeldConstraint },
+
 	Id: number,
 }
 
@@ -221,6 +224,10 @@ function Projectile.ApplyImpulse(self: Projectile, direction: Vector3, velocity:
 	self.PrimaryPart:ApplyImpulse(velocityVector)
 end
 
+function Projectile.GetConstraintCount(self: Projectile): number
+	return TableUtilities.KeyCount(self.Constraints)
+end
+
 -- Preserves the rotation!
 function Projectile.SetPosition(self: Projectile, position: Vector3): ()
 	self.CFrame = CFrame.new(position) * self.WorldModel:GetPivot().Rotation
@@ -249,11 +256,13 @@ function Projectile.IsAirborne(self: Projectile): boolean
 end
 
 function Projectile.ClientUpdate(self: Projectile): ()
-	return
+	if self.Values.ModelScale then
+		self.WorldModel:ScaleTo(self.Values.ModelScale :: number)
+	end
 end
 
 function Projectile.Init(self: Projectile): ()
-	local definition = ProjectileSchema.Definitions[self.Name] :: ProjectileDefinition
+	local definition = TableUtilities.DeepCopy(ProjectileSchema.Definitions[self.Name]) :: ProjectileDefinition
 	local model = initModel(definition)
 
 	local primaryPart = model.PrimaryPart :: BasePart
@@ -262,6 +271,8 @@ function Projectile.Init(self: Projectile): ()
 	self.Definition = definition
 	self.WorldModel = model
 	self.PrimaryPart = primaryPart
+
+	self.Values.ModelScale = self.WorldModel:GetScale()
 
 	self.CreationTime = workspace:GetServerTimeNow()
 
@@ -277,9 +288,11 @@ end
 function Projectile.Update(self: Projectile): ()
 	self.CFrame = self.WorldModel:GetPivot()
 
-	if not self.PrimaryPart or self.PrimaryPart.Parent == nil then
+	if not self.PrimaryPart or not self.PrimaryPart.Parent then
 		return
 	end
+
+	self.WorldModel:ScaleTo(self.Values.ModelScale)
 
 	self.OnUpdate:Fire()
 end
@@ -318,6 +331,8 @@ local function new(params: ProjectileConstructorParams): Projectile
 		OnUpdate = Signal.new(),
 		OnPostUpdate = Signal.new(),
 		Touched = Signal.new(),
+
+		Constraints = {},
 	} :: Fields
 	setmetatable(self, Projectile)
 

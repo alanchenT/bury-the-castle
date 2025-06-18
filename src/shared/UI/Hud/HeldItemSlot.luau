@@ -68,6 +68,10 @@ return function(properties: Properties)
 		end
 
 		local slot = character.Inventory.Slots[properties.SlotName]
+		if not slot then
+			return
+		end
+
 		slotInput(slot.Input)
 
 		local item = slot.Item

@@ -14,6 +14,12 @@ type Team = Types.Team
 
 local protocol = p.build(p.table({
 	Health = p.f32,
+	MaxHealth = p.f32,
+	Team = p.keys({
+		RED = 0,
+		BLUE = 1,
+		UNASSIGNED = 2,
+	}),
 }))
 
 local Base = {
@@ -40,7 +46,9 @@ export type Base = setmetatable<Fields, { __index: typeof(Base) }>
 
 function Base.SetPosition(self: Base): () end
 
-function Base.Update(self: Base): () end
+function Base.Update(self: Base): ()
+	return
+end
 
 function Base.PostUpdate(self: Base): ()
 	if self.Health <= 0 then
@@ -58,6 +66,7 @@ local function new(worldModel: Model?): Base
 	local self = {
 		WorldModel = worldModel,
 		Health = 4000,
+		MaxHealth = 4000,
 		Team = "UNASSIGNED",
 	} :: Fields
 	setmetatable(self, Base)
