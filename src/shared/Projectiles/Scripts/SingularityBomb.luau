@@ -5,26 +5,35 @@ local IS_SERVER = RunService:IsServer()
 local Projectile = require("../Projectile")
 local Simulation = require("@Core/Simulation/Simulation")
 local DamageEvent = require("@Core/Game/DamageEvent")
-local AreaOfEffect = require("@Core/AreaOfEffect")
 local Bomb = require("./Bomb")
+local Singularity = require("@Shared/Entities/Singularity")
 
 type Projectile = Projectile.Projectile
 type DamageProperties = DamageEvent.DamageProperties
 
 export type SingularityBombDefinition = Bomb.BombDefinition & {
-	PullStrength: number,
-	PullRadius: number,
+	Singularity: {
+		PullStrength: number,
+		PullRadius: number,
+		Lifetime: number,
+	},
 }
 
 local function postUpdate(self: Projectile): ()
 	if self.Values.Fuse == 0 then
+		local definition = self.Definition :: SingularityBombDefinition
+
+		local singularity = Singularity.new({
+			Definition = definition.Singularity,
+			Spawner = self,
+			CFrame = CFrame.new(self.CFrame.Position, self.CFrame.Position + self:GetVelocity()),
+		})
+		Simulation.Insert(singularity)
 	end
 end
 
 local function new(self: Projectile): Projectile
 	Bomb.new(self)
-
-	self.Values.Targets = {}
 
 	if IS_SERVER then
 		self.OnPostUpdate:Connect(function()

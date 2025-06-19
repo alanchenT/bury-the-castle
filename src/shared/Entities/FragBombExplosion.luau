@@ -39,8 +39,6 @@ export type FragBombExplosionConstructorParams = {
 	Spawner: any,
 }
 
-local DEFAULT_LIFETIME = 1
-
 local protocol = p.build(p.table({
 	CFrame = p.cframe,
 	RandomSeed = p.u16,
@@ -142,6 +140,7 @@ end
 
 function FragBombExplosion.Update(self: FragBombExplosion): ()
 	self.Lifetime -= Globals.DELTA_TIME
+
 	if self.Lifetime <= 0 or self.FinishedFrags >= #self.FragList then
 		Simulation.Remove(self)
 		return
@@ -166,6 +165,7 @@ function FragBombExplosion.Update(self: FragBombExplosion): ()
 
 			if IS_CLIENT then
 				worldModel:PivotTo(fragStatus.CFrame)
+				worldModel.Transparency = 1
 				-- ClientEffects.QueueEffect({
 				-- 	Name = "CanisterShotImpact",
 				-- 	EffectData = {

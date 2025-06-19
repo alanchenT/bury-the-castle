@@ -13,6 +13,7 @@ local PlayerClass = require("./Definitions/PlayerClass")
 local BaseItem = require("@Shared/Items/BaseItem")
 local Inventory = require("./Inventory")
 local Input = require("@Client/Input")
+local Signal = require("@Utilities/Signal")
 
 local p = require("@Network/Protocol")
 local i = require("@Core/Simulation/Interpolator")
@@ -24,6 +25,7 @@ type PlayerRecord = Simulation.PlayerRecord
 type PlayerClass = PlayerClass.PlayerClass
 type Inventory = Inventory.Inventory
 type BaseItem = BaseItem.BaseItem
+type Signal<T...> = Signal.Signal<T...>
 
 type PlayerClassDefinition = {
 	Values: { [string]: number },
@@ -142,11 +144,13 @@ type Fields = {
 	Team: Team,
 
 	Inventory: Inventory,
+	ItemMap: { [string]: string },
 
 	Position: Vector3,
 
-	ItemMap: { [string]: string },
 	Values: { [string]: number },
+
+	Died: Signal<>,
 }
 
 type Metatable = {
@@ -188,11 +192,55 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 		if IS_SERVER then
 			createBoundingBox(model)
 		end
+
+		model.Parent = workspace
 	end
 
 	for i, item in self.Inventory:GetItems() do
 		item:SetOwner(self, model)
 	end
+end
+
+function Character.Spawn(self: Character): ()
+	-- Fill in item map
+	for slotName, slot in self.Inventory.Slots do
+		local item = slot.Item
+
+		if item == nil then
+			continue
+		end
+
+		self.ItemMap[slotName] = item.Name
+	end
+
+	-- Initialize values
+	for valueName, initialValue in (PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[self.PlayerClass].Values do
+		self.Values[valueName] = initialValue
+	end
+
+	if self.WorldModel then
+		self.WorldModel.Parent = workspace
+	end
+end
+
+function Character.Respawn(self: Character): ()
+	local playerRecord = self.PlayerRecord
+	if playerRecord then
+		local player = playerRecord.Player
+		player:LoadCharacter()
+
+		if self.WorldModel then
+			self.WorldModel:Destroy()
+		end
+
+		self:SetWorldModel(player.Character)
+	end
+
+	self:Spawn()
+end
+
+function Character.IsDead(self: Character): boolean
+	return self.Values.Health <= 0
 end
 
 function Character.GetBoundingBox(self: Character): BasePart?
@@ -208,10 +256,8 @@ function Character.AddItem(self: Character, item: BaseItem, slot: string?): ()
 
 	if slot then
 		self.Inventory:AddItemToSlot(item, slot)
-		self.ItemMap[slot] = item.Name
 	else
-		local slotName = self.Inventory:AddItem(item, self.PlayerClass)
-		self.ItemMap[slotName] = item.Name
+		self.Inventory:AddItem(item, self.PlayerClass)
 	end
 
 	Simulation.Insert(item)
@@ -221,12 +267,19 @@ function Character.Init(self: Character): ()
 	self.InputState = InputState.new()
 	self.Inventory = Inventory.new()
 
+	self.Died = Signal.new()
+
 	if IS_CLIENT and Simulation.IsOwnedByPlayer(self) then
 		self.PlayerRecord = Simulation.GetPlayerRecord()
 		self.InputState = Input.InputState
 	end
 
 	self.InputState.OnInput:Connect(function(inputInfo: InputInfo)
+		local shouldNotProcessInput = self:IsDead() -- This is dumb
+		if shouldNotProcessInput then
+			return
+		end
+
 		self.Inventory:OnInput(inputInfo)
 	end)
 end
@@ -234,8 +287,28 @@ end
 function Character.ClientUpdate(self: Character): ()
 	-- We do not update the input state here. Client simulation does that for us.
 	if Simulation.IsOwnedByPlayer(self) then
+		if self.Values.Health <= 0 then
+			if self.WorldModel then
+				self.WorldModel.Parent = nil
+			end
+
+			table.clear(self.ItemMap)
+		end
+
 		self:SetPlayerClass(self.PlayerClass)
 		self:SetWorldModel(Players.LocalPlayer.Character)
+
+		-- Remove items
+		for slotName, slot in self.Inventory.Slots do
+			local itemName = self.ItemMap[slotName]
+
+			if not itemName or (slot.Item and itemName ~= slot.Item.Name) then
+				local item = self.Inventory:RemoveSlot(slotName)
+				if item then
+					Simulation.Remove(item)
+				end
+			end
+		end
 
 		-- Create items locally
 		for slotName, itemName in self.ItemMap do
@@ -261,7 +334,12 @@ end
 
 function Character.Update(self: Character): ()
 	if self.Values.Health <= 0 then
-		warn("damn we died")
+		if self.WorldModel then
+			self.WorldModel.Parent = nil
+		end
+
+		-- Clear out all items
+		table.clear(self.ItemMap)
 	end
 
 	-- Apply commands

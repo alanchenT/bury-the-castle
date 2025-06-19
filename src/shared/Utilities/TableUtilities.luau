@@ -104,6 +104,18 @@ function TableUtilities.GenerateDeltas(oldTable: any, newTable: any): (any, numb
 		end
 	end
 
+	for key, value in oldTable do
+		-- There's a deletion in this table (need to find a better way to do this garbage)
+		if (newTable :: any)[key] == nil then
+			changes += 1
+			for k, v in newTable do
+				deltaTable[k] = v
+			end
+
+			break
+		end
+	end
+
 	return deltaTable, changes
 end
 

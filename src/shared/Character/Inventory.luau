@@ -43,7 +43,6 @@ function Inventory.ApplySlotsDefinition(self: Inventory, slots: { [string]: Inpu
 		local existingSlot = self.Slots[slotName]
 		if existingSlot then
 			existingSlot.Input = input
-
 			continue
 		end
 
@@ -148,8 +147,19 @@ function Inventory.OnInput(self: Inventory, inputInfo: InputInfo)
 	end
 end
 
+function Inventory.RemoveSlot(self: Inventory, slotName: string): BaseItem?
+	local existingSlot = self.Slots[slotName]
+	if not existingSlot then
+		return nil
+	end
+
+	self.Slots[slotName] = nil
+
+	return existingSlot.Item
+end
+
 function Inventory.ClearSlots(self: Inventory): ()
-	for slotName, slot in self do
+	for slotName, slot in self.Slots do
 		self.Slots[slotName] = nil
 	end
 end

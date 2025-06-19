@@ -15,6 +15,7 @@ RenderedModels.Parent = workspace
 type Entity = Types.Entity
 type Snapshot = SnapshotBuffer.Snapshot
 type EffectDefinition = BaseEffect.EffectDefinition
+type BaseEffect = BaseEffect.BaseEffect
 
 local effectEvent = Network.Event("Effect")
 
@@ -179,4 +180,6 @@ RunService.PreRender:Connect(function(deltaTime: number)
 	playQueuedEffects()
 end)
 
-return nil
+local Rendering = {}
+
+return Rendering

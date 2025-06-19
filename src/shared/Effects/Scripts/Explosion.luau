@@ -1,29 +1,16 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Effects = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects") :: Folder
-local DefaultExplosionComponents = Effects:WaitForChild("DefaultExplosion") :: Folder
-
 local BaseEffect = require("../BaseEffect")
 local ParticleEmitterUtilities = require("@Utilities/ParticleEmitterUtilities")
-local Base = require(ReplicatedStorage.Shared.Core.Game.Base)
 
 local EffectVariants = require("../EffectVariants")
 
 type BaseEffect = BaseEffect.BaseEffect
 
-local defaultComponents = DefaultExplosionComponents:GetChildren()
 local variants, variantComponents = BaseEffect.RegisterVariants(EffectVariants.Explosion :: any)
 
 return function(self: BaseEffect): BaseEffect
 	self:CreateAnchor()
 
-	local components = defaultComponents
-	local variantId = self.EffectData.Variant
-	if variantId then
-		local variantName = variants[variantId]
-		components = variantComponents[variantName]
-	end
-
+	local components = BaseEffect.GetComponentsForVariant(self.EffectData.Variant, variants, variantComponents)
 	self:CloneComponents(components)
 	self:ParentAllToAnchor()
 

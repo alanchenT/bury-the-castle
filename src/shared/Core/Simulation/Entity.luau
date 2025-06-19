@@ -80,6 +80,7 @@ local function DUMMY_FUNCTION<T>(self: T): ()
 	return
 end
 
+-- Associates an Instance with an entity
 function Entity.TagInstance(entity: any, instance: Instance): ()
 	instance:SetAttribute("EntityId", entity.Id)
 end
@@ -187,6 +188,14 @@ function Entity.SerializeDelta(entity: Entity, deltas: any): buffer?
 	buffer.copy(finalBuffer, 2, entityBuffer.Buffer, 0, entityBuffer.Cursor)
 
 	return finalBuffer
+end
+
+function Entity.ApplyDeserializedDeltas(entity: Entity, deltas: any): ()
+	local protocol = entity.Protocol
+
+	if not protocol then
+		return
+	end
 end
 
 function Entity.DeserializeEntityId(b: Buffer): (number, boolean, boolean)

@@ -78,6 +78,11 @@ local function getHealth(entity: any): number
 	elseif entity.ClassName == "Base" then
 		local base = entity :: Base
 		return base.Health
+	elseif entity.Classes.Projectile then
+		local projectile = entity :: Projectile
+		if projectile.Values.Health then
+			return projectile.Values.Health
+		end
 	end
 
 	return -1
@@ -97,6 +102,13 @@ local function dealDamage(entity: any, damage: number): ()
 	elseif entity.Classes.Projectile then
 		local projectile = entity :: Projectile
 		-- Trigger some sorta event
+
+		local values = projectile.Values
+		if values.Health then
+			local health = values.Health
+			health -= damage
+			projectile.Values.Health = health
+		end
 	end
 end
 
@@ -278,11 +290,15 @@ function DamageEvent.ShouldDamage(self: DamageEvent): boolean
 		return true
 	end
 
+	local attackerTeam = self.Attacker.Team
+	local targetTeam = self.Target.Team
+
 	-- No friendly fire
 	if
 		self.Target.ClassName == "Character"
 		and self.Attacker.ClassName == "Character"
-		and self.Attacker.Team == self.Target.Team
+		and attackerTeam == targetTeam
+		and attackerTeam ~= "UNASSIGNED"
 	then
 		return false
 	end

@@ -1,7 +1,5 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Effects = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects") :: Folder
-
 local BaseEffect = require("../BaseEffect")
 local Simulation = require("@Core/Simulation/Simulation")
 local ParticleEmitterUtilities = require("@Utilities/ParticleEmitterUtilities")

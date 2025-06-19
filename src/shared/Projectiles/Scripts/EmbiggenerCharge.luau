@@ -8,10 +8,12 @@ local Network = require("@Network/Network")
 local AreaOfEffect = require("@Core/AreaOfEffect")
 local EffectVariants = require("@Shared/Effects/EffectVariants")
 local DamageEvent = require("@Core/Game/DamageEvent")
+local Globals = require("@Shared/Globals")
 
 local effectEvent = Network.Event("Effect")
 
-local BLAST_RADIUS = 20
+local BLAST_RADIUS = 10
+local INDIRECT_SCALE_FACTOR = 1.25
 local SCALE_FACTOR = 2
 
 type Projectile = Projectile.Projectile
@@ -22,7 +24,7 @@ type ScalableProperties = {
 	ExplosionDamageProperties: DamageEvent.DamageProperties?,
 }
 
-local function embiggen(self: Projectile, entity: any): ()
+local function embiggen(self: Projectile, entity: any, scaleFactor: number): ()
 	local projectile = entity :: Projectile
 
 	local values = projectile.Values
@@ -35,25 +37,25 @@ local function embiggen(self: Projectile, entity: any): ()
 		EffectData = {
 			EntityId = entity.Id,
 			Variant = EffectVariants.EntityWorldModelEffect.FusePrime,
-			Scale = SCALE_FACTOR,
+			Scale = scaleFactor,
 		},
 	})
 
 	values.ModelScale *= SCALE_FACTOR
 	local definition = projectile.Definition :: ScalableProperties
 	if definition.BlastRadius then
-		definition.BlastRadius *= SCALE_FACTOR
+		definition.BlastRadius *= scaleFactor
 	end
 
 	local explosionDamageProperties = definition.ExplosionDamageProperties
 	if explosionDamageProperties then
-		explosionDamageProperties.BaseDamage *= SCALE_FACTOR
+		explosionDamageProperties.BaseDamage *= scaleFactor
 
 		local distanceModifiers = explosionDamageProperties.DistanceModifiers
 		if distanceModifiers then
 			for i, distanceModifier in distanceModifiers do
-				distanceModifier.MinDistance *= SCALE_FACTOR
-				distanceModifier.MaxDistance *= SCALE_FACTOR
+				distanceModifier.MinDistance *= scaleFactor
+				distanceModifier.MaxDistance *= scaleFactor
 			end
 		end
 	end
@@ -104,7 +106,9 @@ local function explode(self: Projectile): ()
 		BLAST_RADIUS,
 		overlapParams,
 		function(entity: any, distance: number, hitParts: { BasePart })
-			embiggen(self, entity, distance, hitParts)
+			if entity.Classes.Projectile then
+				embiggen(self, entity, INDIRECT_SCALE_FACTOR)
+			end
 		end
 	)
 end
@@ -113,6 +117,7 @@ local function touched(self: Projectile, part: BasePart): ()
 	local entityId = Simulation.GetEntityIdFromPart(part)
 
 	if not entityId then
+		self.Values.LifetimeActive = true
 		return
 	end
 
@@ -124,11 +129,29 @@ local function touched(self: Projectile, part: BasePart): ()
 
 	-- Team check
 
-	embiggen(self, entity)
+	embiggen(self, entity, SCALE_FACTOR)
+end
+
+local function update(self: Projectile): ()
+	if self.Values.LifetimeActive then
+		self.Values.Lifetime -= Globals.DELTA_TIME
+	end
+
+	if self.Values.Lifetime <= 0 then
+		explode(self)
+		Simulation.Remove(self)
+	end
 end
 
 local function new(self: Projectile): Projectile
+	self.Values.Lifetime = 5
+	self.Values.LifetimeActive = false
+
 	if IS_SERVER then
+		self.OnUpdate:Connect(function()
+			update(self)
+		end)
+
 		self.Touched:Connect(function(part: BasePart)
 			touched(self, part)
 		end)

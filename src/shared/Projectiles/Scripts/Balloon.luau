@@ -60,19 +60,26 @@ local function getLiftForce(self: Projectile, targetId: number)
 	)
 end
 
+local function pop(self: Projectile): ()
+	effectEvent:FireAll({
+		Name = "Explosion",
+		EffectData = {
+			CFrame = CFrame.new(self.CFrame.Position),
+			Scale = 6, -- Yeah, it still looks terrible
+			Variant = EffectVariants.Explosion.BalloonPop,
+		},
+	})
+end
+
 local function attachToProjectile(self: Projectile, other: Projectile): ()
 	createRopeConstraint(self, other)
 
 	other.WorldModel.Destroying:Connect(function()
-		effectEvent:FireAll({
-			Name = "Explosion",
-			EffectData = {
-				CFrame = CFrame.new(self.CFrame.Position),
-				Scale = 6, -- Yeah, it still looks terrible
-				Variant = EffectVariants.Explosion.BalloonPop,
-			},
-		})
+		if self.Values.Health <= 0 then
+			return
+		end
 
+		pop(self)
 		Simulation.Remove(self)
 	end)
 
@@ -150,15 +157,7 @@ local function postUpdate(self: Projectile): ()
 	end
 
 	if self.Values.Health <= 0 then
-		effectEvent:FireAll({
-			Name = "Explosion",
-			EffectData = {
-				CFrame = CFrame.new(self.CFrame.Position),
-				Scale = 6,
-				Variant = EffectVariants.Explosion.BalloonPop,
-			},
-		})
-
+		pop(self)
 		Simulation.Remove(self)
 	end
 end

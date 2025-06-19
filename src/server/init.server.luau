@@ -21,9 +21,9 @@ local demomanItems = { "RightArm", "LeftArm" }
 
 local demomanLoadout = {
 	StickyBomb = "Bomb1",
-	FragBomb = "Bomb2",
+	SingularityBomb = "Bomb2",
 	MagneticBomb = "Bomb3",
-	BouncyBomb = "Bomb4",
+	FloatingBomb = "Bomb4",
 	BoosterCharge = "Utility1",
 	PrimerCharge = "Utility2",
 	Balloon = "Utility3",
@@ -90,15 +90,18 @@ local function playerAdded(player: Player): ()
 
 	if player.Character then
 		character:SetWorldModel(player.Character)
+		character:Spawn()
 	end
 
 	player.CharacterAdded:Connect(function(model: Model)
 		if model:IsAncestorOf(workspace) then
 			character:SetWorldModel(model)
+			character:Spawn()
 		else -- Only for Studio
 			model.AncestryChanged:Once(function(child: Instance, parent: Instance?)
 				if parent == workspace then
 					character:SetWorldModel(model)
+					character:Spawn()
 				end
 			end)
 		end
@@ -120,6 +123,15 @@ end)
 Simulation.Init()
 
 createBases()
+
+local dummy = workspace:WaitForChild("Jim") :: Model
+local character = Character.new()
+Simulation.Insert(character)
+character:SetPlayerClass("Demoman")
+character:SetWorldModel(dummy)
+character:Spawn()
+
+character.Died:Connect(function() end)
 
 task.wait(3)
 --[[

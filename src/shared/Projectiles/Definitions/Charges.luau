@@ -36,7 +36,7 @@ local Charges = {
 			DamageType = { BLAST = 1 },
 		},
 
-		BlastRadius = 16,
+		BlastRadius = 18,
 
 		ExplosionEffectVariant = EffectVariants.Explosion.Electro,
 	},

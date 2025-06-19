@@ -31,6 +31,9 @@ export type Field<T> = {
 
 	SerializeDeltas: (b: Buffer, deltas: any) -> ()?,
 	DeserializeDeltas: ((b: Buffer) -> any)?,
+
+	SendProxy: (() -> T)?,
+	RecvProxy: (() -> ())?,
 }
 
 export type TableField<T> = Field<T> & {
@@ -48,10 +51,6 @@ export type Protocol<T = any> = Field<T> & {
 }
 
 local Protocol = {}
-
-Protocol.Lerp = function(a: number, b: number, alpha: number): number
-	return a + (b - a) * alpha
-end
 
 -- Use to "remove" a field from a table with compose
 Protocol.null = {
@@ -756,6 +755,8 @@ function Protocol.build<T>(field: T): Protocol<T>
 
 	return protocol
 end
+
+function Protocol.wrap<T>(field: T) end
 
 -- Wicked nasty casts
 function Protocol.compose<T, U>(first: TableField<T>, second: TableField<U>): TableField<T & U>

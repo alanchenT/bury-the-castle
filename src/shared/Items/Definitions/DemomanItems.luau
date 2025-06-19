@@ -73,7 +73,7 @@ return {
 			Count = 4,
 			MaxCount = 4,
 
-			Cooldown = 4,
+			Cooldown = 5,
 			CountRestored = 1,
 		},
 
@@ -220,9 +220,9 @@ return {
 		DisplayName = "FragBomb",
 
 		Values = {
-			Count = 4,
-			MaxCount = 4,
-			Cooldown = 5,
+			Count = 3,
+			MaxCount = 3,
+			Cooldown = 7,
 		},
 
 		WorldModel = {
@@ -390,7 +390,7 @@ return {
 			Count = 2,
 			MaxCount = 2,
 
-			Cooldown = 10,
+			Cooldown = 12,
 		},
 
 		WorldModel = {
@@ -421,7 +421,7 @@ return {
 			Count = 2,
 			MaxCount = 2,
 
-			Cooldown = 10,
+			Cooldown = 15,
 		},
 
 		WorldModel = {

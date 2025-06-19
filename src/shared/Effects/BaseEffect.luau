@@ -1,5 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Types = require("@Types")
 local ParticleEmitterUtilities = require("@Utilities/ParticleEmitterUtilities")
 
 local EffectScripts = script.Parent.Scripts
@@ -13,10 +14,12 @@ export type EffectData = {
 	Position: Vector3?,
 	EntityId: number?,
 	Delay: number?,
+	Lifetime: number?,
+	Team: Types.Team?,
 }
 
 export type EffectDefinition = {
-	Name: string,
+	Name: string?,
 	EffectData: EffectData,
 }
 
@@ -41,7 +44,7 @@ local BaseEffect = {}
 BaseEffect.__index = BaseEffect
 
 type Fields = {
-	Anchor: (EffectAnchor | BasePart)?,
+	Anchor: (EffectAnchor | BasePart | Attachment)?,
 	Components: { [string]: Instance },
 	EffectData: EffectData,
 }
@@ -50,6 +53,15 @@ export type BaseEffect = setmetatable<Fields, { __index: typeof(BaseEffect) }>
 
 function BaseEffect.CreateAnchor(self: BaseEffect): EffectAnchor
 	local anchor = anchorPart:Clone()
+	anchor.Parent = EffectsFolder
+
+	self.Anchor = anchor
+
+	return anchor
+end
+
+function BaseEffect.CreateAttachmentAnchor(self: BaseEffect): Attachment
+	local anchor = Instance.new("Attachment")
 	anchor.Parent = EffectsFolder
 
 	self.Anchor = anchor
@@ -71,7 +83,14 @@ function BaseEffect.ApplyEffectData(self: BaseEffect): ()
 	end
 end
 
-function BaseEffect.Enable(self: BaseEffect, component: Instance): ()
+function BaseEffect.Enable(self: BaseEffect, which: Instance | string): ()
+	local component: Instance
+	if type(which) == "string" then
+		component = self:Component(which)
+	else
+		component = which
+	end
+
 	if component:IsA("ParticleEmitter") then
 		ParticleEmitterUtilities.Activate(component)
 	elseif component:IsA("Sound") then
@@ -81,7 +100,14 @@ function BaseEffect.Enable(self: BaseEffect, component: Instance): ()
 	end
 end
 
-function BaseEffect.Disable(self: BaseEffect, component: Instance)
+function BaseEffect.Disable(self: BaseEffect, which: Instance | string): ()
+	local component: Instance
+	if type(which) == "string" then
+		component = self:Component(which)
+	else
+		component = which
+	end
+
 	if component:IsA("ParticleEmitter") then
 		component.Enabled = false
 	elseif component:IsA("Sound") then
@@ -110,9 +136,19 @@ function BaseEffect.CloneComponents(self: BaseEffect, components: { Instance }):
 	end
 end
 
-function BaseEffect.ParentAllToAnchor(self: BaseEffect): ()
+function BaseEffect.Component(self: BaseEffect, name: string): Instance
+	return self.Components[name]
+end
+
+function BaseEffect.ParentAllToAnchor(self: BaseEffect, toAttachment: true?): ()
+	if not self.Anchor then
+		return
+	end
+
+	local parent = if toAttachment then self.Anchor:FindFirstChildOfClass("Attachment") else self.Anchor
+
 	for componentName, component in self.Components do
-		component.Parent = self.Anchor
+		component.Parent = parent
 	end
 end
 
@@ -142,10 +178,13 @@ local function new(definition: EffectDefinition): BaseEffect
 	} :: Fields
 	setmetatable(self, BaseEffect)
 
-	local implModule = EffectScripts:FindFirstChild(definition.Name, true)
-	local impl = require(implModule) :: (BaseEffect) -> BaseEffect
+	if definition.Name then
+		local implModule = EffectScripts:FindFirstChild(definition.Name, true)
+		local impl = require(implModule) :: (BaseEffect) -> BaseEffect
+		impl(self)
+	end
 
-	return impl(self)
+	return self
 end
 
 local function registerVariants(variantTable: { [string]: number }): ({ string }, { [string]: { Instance } })
@@ -167,6 +206,20 @@ local function registerVariants(variantTable: { [string]: number }): ({ string }
 	return variantNameArray, variantComponents
 end
 
+local function getComponentsForVariant(
+	variantId: number?,
+	nameArray: { string },
+	components: { [string]: { Instance } }
+): { Instance }
+	local default = nameArray[0]
+	if not variantId then
+		assert(default, `There's no default variant for this effect!`)
+		return components[default]
+	end
+
+	return components[nameArray[variantId]]
+end
+
 local function scaleParticleEmitters(components: { [string]: Instance }, scale: number): ()
 	for componentName, component in components do
 		if component:IsA("ParticleEmitter") then
@@ -179,5 +232,6 @@ end
 return {
 	new = new,
 	RegisterVariants = registerVariants,
+	GetComponentsForVariant = getComponentsForVariant,
 	ScaleParticleEmitters = scaleParticleEmitters,
 }

@@ -52,6 +52,7 @@ export type ProjectileDefinition = {
 	CustomPhysicalProperties: CustomPhysicalProperties?,
 
 	CollisionGroup: string?,
+	FluidForces: true?,
 	GravityScale: number?,
 
 	MaxTorque: number?,
@@ -125,6 +126,10 @@ local function initModel(definition: ProjectileDefinition): Model
 	local primaryPart = model.PrimaryPart :: BasePart
 
 	primaryPart.CollisionGroup = definition.CollisionGroup or "Projectile"
+
+	if definition.FluidForces then
+		primaryPart.EnableFluidForces = true
+	end
 
 	if definition.CustomPhysicalProperties then
 		applyPhysicalProperties(primaryPart, definition.CustomPhysicalProperties)

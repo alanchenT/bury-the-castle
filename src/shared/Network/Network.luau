@@ -20,6 +20,7 @@ local DEFINITIONS = {
 			Name = p.keys({
 				Explosion = 0,
 				EntityWorldModelEffect = 1,
+				Singularity = 2,
 			}),
 			EffectData = p.partial({
 				CFrame = p.cframe,
@@ -29,6 +30,7 @@ local DEFINITIONS = {
 				EntityId = p.u16,
 				Delay = p.f32,
 				Team = p.u8,
+				Lifetime = p.f32,
 			}),
 		})),
 		Reliability = "UNRELIABLE",

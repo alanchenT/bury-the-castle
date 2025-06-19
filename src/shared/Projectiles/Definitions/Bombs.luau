@@ -252,7 +252,7 @@ local Bombs = {
 		},
 
 		ExplosionDamageProperties = {
-			BaseDamage = 100,
+			BaseDamage = 60,
 			DamageType = { BLAST = 1 },
 
 			DistanceModifiers = {
@@ -264,7 +264,7 @@ local Bombs = {
 		BlastRadius = 10,
 
 		Frags = {
-			Lifetime = 0.3,
+			Lifetime = 1,
 			Count = 40,
 			Velocity = 10,
 			Spread = math.pi / 2,
@@ -380,7 +380,7 @@ local Bombs = {
 	SingularityBomb = {
 		Name = "SingularityBomb",
 		DisplayName = "Singularity Bomb",
-		Module = "Bomb",
+		Module = "SingularityBomb",
 
 		WorldModel = {
 			Name = "SingularityBomb",
@@ -388,19 +388,19 @@ local Bombs = {
 		},
 
 		CustomPhysicalProperties = {
-			Density = 1.5,
+			Density = 1.8,
 			Elasticity = 0.2,
 			ElasticityWeight = 1,
 			Friction = 2,
 			FrictionWeight = 95,
 		},
 
-		GravityScale = 0.5,
+		GravityScale = 0.2,
 
 		Fuse = 20,
 
 		KnockbackProperties = {
-			BaseValue = 100,
+			BaseValue = 150,
 
 			DistanceModifiers = {
 				{ Min = 0.75, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
@@ -419,8 +419,11 @@ local Bombs = {
 
 		BlastRadius = 18,
 
-		PullStrength = 2500,
-		PullRadius = 36,
+		Singularity = {
+			PullStrength = 1500000,
+			PullRadius = 20,
+			Lifetime = 8,
+		},
 	},
 }
 
