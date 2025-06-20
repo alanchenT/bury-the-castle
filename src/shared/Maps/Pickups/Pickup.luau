@@ -93,8 +93,8 @@ function Pickup.OnPickup(self: Pickup, character: Character): boolean
 	local definition = Definitions[self.Type][self.Size]
 
 	if self.Type == "Health" then
-		local health = character.Values.Health
-		local maxHealth = character.Values.MaxHealth
+		local health = character.Values.Health.Value
+		local maxHealth = character.Values.MaxHealth.Value
 
 		if not health or not maxHealth then
 			return false
@@ -104,7 +104,9 @@ function Pickup.OnPickup(self: Pickup, character: Character): boolean
 			return false
 		end
 
-		character.Values.Health = math.min(health + definition.Values.MaxHealthPercent * maxHealth, maxHealth)
+		character.Values.Health:SetBaseValue(
+			math.min(health + definition.Values.MaxHealthPercent * maxHealth, maxHealth)
+		)
 
 		return true
 	elseif self.Type == "Cleanse" then

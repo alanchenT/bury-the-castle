@@ -158,6 +158,16 @@ function Inventory.RemoveSlot(self: Inventory, slotName: string): BaseItem?
 	return existingSlot.Item
 end
 
+function Inventory.ClearItems(self: Inventory): ()
+	for slotName, slot in self.Slots do
+		if slot.Item then
+			slot.Item:Destroy()
+		end
+
+		slot.Item = nil
+	end
+end
+
 function Inventory.ClearSlots(self: Inventory): ()
 	for slotName, slot in self.Slots do
 		self.Slots[slotName] = nil

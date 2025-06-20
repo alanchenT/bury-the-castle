@@ -1,3 +1,5 @@
+local Players = game:GetService("Players")
+
 local Types = require("@Types")
 local Entity = require("./Entity")
 local SnapshotBuffer = require("./SnapshotBuffer")

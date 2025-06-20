@@ -197,13 +197,20 @@ local function serializeFullSnapshot(player: Player, serverTick: number, entitie
 
 	setWriteMetadataFunction(sendQueue, getFullSnapshotMetadataWriter(serverTick))
 
+	local playerId = player:GetAttribute("PlayerId") :: number
+
 	for entityId, entity in entities do
 		local cachedBuffer = getCachedEntityBuffer(entityId, serverTick)
 
 		if cachedBuffer then
 			copyBuffer(sendQueue, cachedBuffer)
 		else
-			local entityBuffer = Entity.SerializeFull(entity)
+			local sendData = Entity.GenerateFullSendData(entity)
+			if sendData.Proxy then
+				sendData = sendData.Proxy.Send(sendData, playerId)
+			end
+
+			local entityBuffer = Entity.SerializeFull(sendData)
 			if not entityBuffer then
 				continue
 			end
@@ -249,6 +256,8 @@ local function serializeDeltaSnapshot(
 
 	setWriteMetadataFunction(sendQueue, getDeltaSnapshotMetadataWriter(serverTick, comparisonTick))
 
+	local playerId = player:GetAttribute("PlayerId") :: number
+
 	for entityId, entity in entities do
 		local cachedBuffer = getCachedEntityBuffer(entityId, serverTick, comparisonTick)
 
@@ -259,30 +268,49 @@ local function serializeDeltaSnapshot(
 		if cachedBuffer then
 			copyBuffer(sendQueue, cachedBuffer)
 		else
-			local deltas = TableUtilities.GenerateDeltas(comparisonEntities[entityId], entity)
-
-			local fields = entity.Protocol.Fields
-			if fields then -- Remove irrelevant fields
-				for key in deltas do
-					if fields[key] == nil then
-						deltas[key] = nil
-					end
+			if not comparisonEntities[entityId] then -- Full snapshot
+				local sendData = Entity.GenerateFullSendData(entity)
+				if sendData.Proxy then
+					sendData = sendData.Proxy.Send(sendData, playerId)
 				end
+
+				local entityBuffer = Entity.SerializeFull(sendData)
+				if not entityBuffer then
+					continue
+				end
+
+				cacheEntityBuffer(entityId, serverTick, entityBuffer)
+				copyBuffer(sendQueue, entityBuffer)
+				continue
 			end
+
+			local deltas = Entity.GenerateDeltaSendData(comparisonEntities[entityId], entity, entity.Protocol)
 
 			if not next(deltas) then
 				cacheEntityBuffer(entityId, serverTick, EMPTY_BUFFER, comparisonTick)
 				continue
 			end
 
+			local shouldCache = entity.Proxy == nil
+
+			if entity.Proxy then
+				deltas = entity.Proxy.Send(deltas, playerId)
+			end
+
 			local entityBuffer = Entity.SerializeDelta(entity, deltas)
 
 			if not entityBuffer then
-				cacheEntityBuffer(entityId, serverTick, EMPTY_BUFFER, comparisonTick)
+				if shouldCache then
+					cacheEntityBuffer(entityId, serverTick, EMPTY_BUFFER, comparisonTick)
+				end
+
 				continue
 			end
 
-			cacheEntityBuffer(entityId, serverTick, entityBuffer, comparisonTick)
+			if shouldCache then
+				cacheEntityBuffer(entityId, serverTick, entityBuffer, comparisonTick)
+			end
+
 			copyBuffer(sendQueue, entityBuffer)
 		end
 	end

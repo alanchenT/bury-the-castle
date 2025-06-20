@@ -11,7 +11,7 @@ local function areVectorsClose(a: Vector3, b: Vector3): boolean
 end
 
 -- True if the data are close enough
-return function(a: any, b: any): boolean
+local function isClose(a: any, b: any): boolean
 	if type(a) == "number" then
 		return math.abs(a - b) < FP_EPSILON
 	elseif typeof(a) == "Vector3" then
@@ -22,3 +22,5 @@ return function(a: any, b: any): boolean
 
 	return a == b
 end
+
+return isClose

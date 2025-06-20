@@ -74,7 +74,7 @@ end
 local function getHealth(entity: any): number
 	if entity.Classes.Character then
 		local character = entity :: Character
-		return character.Values.Health
+		return character.Values.Health.Value
 	elseif entity.ClassName == "Base" then
 		local base = entity :: Base
 		return base.Health
@@ -94,8 +94,7 @@ local function dealDamage(entity: any, damage: number): ()
 
 		-- This is dumb
 		local health = character.Values.Health
-		health -= damage
-		character.Values.Health = health
+		health:SetBaseValue(health.Value - damage)
 	elseif entity.ClassName == "Base" then
 		local base = entity :: Base
 		base.Health -= damage

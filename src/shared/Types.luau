@@ -2,6 +2,7 @@ local InputState = require("@Shared/Input/InputState")
 local PlayerClass = require("@Shared/Character/Definitions/PlayerClass")
 
 local p = require("@Network/Protocol")
+local proxy = require("@Network/Proxy")
 local i = require("@Core/Simulation/Interpolator")
 
 export type PlayerClass = PlayerClass.PlayerClass
@@ -41,12 +42,12 @@ export type EffectData = {
 	EntityId: number?,
 }
 
-export type Proxy<T = any> = (sendToPlayer: Player, entity: T) -> boolean
+export type Proxy = proxy.Proxy
 
 export type EntityProtocol<T = any> = {
 	Id: number,
 	Protocol: Protocol<T>,
-	Proxy: Proxy<T>?,
+	Proxy: Proxy?,
 }
 
 export type Entity<T = any> = {
@@ -59,6 +60,7 @@ export type Entity<T = any> = {
 	IsLocal: boolean,
 
 	Protocol: Protocol<T>,
+	Proxy: Proxy?,
 	Interpolator: Interpolator,
 
 	PlayerId: number?, -- The player who "owns" the entity
@@ -87,6 +89,7 @@ export type EntityMetatable<T = any> = {
 	IsLocal: boolean,
 
 	Protocol: Protocol<T>,
+	Proxy: Proxy?,
 	Interpolator: Interpolator,
 
 	InstanceKeys: { [string]: true }?,

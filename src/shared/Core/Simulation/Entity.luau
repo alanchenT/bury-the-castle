@@ -1,3 +1,5 @@
+--!native
+
 --[[
     Structure for each serialized entity:
 
@@ -18,6 +20,7 @@ local IS_SERVER = RunService:IsServer()
 
 local Types = require("@Types")
 local TableUtilities = require("@Utilities/TableUtilities")
+local isClose = require("@Utilities/IsClose")
 
 local p = require("@Network/Protocol")
 
@@ -95,7 +98,7 @@ function Entity.RegisterClass(metatable: any): ()
 	classNameToMetatable[metatable.ClassName] = metatable
 
 	if metatable.Classes == nil then
-		metatable.Classes = {}
+		metatable.Classes = {} :: any
 	end
 
 	metatable.Classes[metatable.ClassName] = true
@@ -141,6 +144,24 @@ function Entity.RegisterChildClass(parentClassName: string, childMetatable: any)
 	return newMetatable
 end
 
+function Entity.GenerateFullSendData(entity: any): any
+	local protocol = entity.Protocol
+	local fields = protocol.Fields
+
+	local data = {}
+
+	for fieldName in fields do
+		local field = entity[fieldName]
+
+		data[fieldName] = field
+	end
+
+	data.Id = entity.Id -- Copy over entity ID
+
+	setmetatable(data, getmetatable(entity))
+	return data
+end
+
 function Entity.SerializeFull(entity: Entity): buffer?
 	local protocol = entity.Protocol
 
@@ -160,6 +181,54 @@ function Entity.SerializeFull(entity: Entity): buffer?
 	buffer.copy(finalBuffer, 4, entityBuffer.Buffer, 0, entityBuffer.Cursor)
 
 	return finalBuffer
+end
+
+function Entity.GenerateDeltaSendData(past: any, current: any, tableProtocol: Protocol): any
+	if not past then
+		return current
+	end
+
+	local deltaTable = {}
+
+	if not current then
+		return deltaTable
+	end
+
+	local fields = tableProtocol.Fields
+	if not fields then
+		return deltaTable
+	end
+
+	for key, data in current do
+		if fields[key] == nil then -- This value isn't replicated
+			continue
+		end
+
+		local oldData = (past :: any)[key]
+
+		if oldData == nil then
+			deltaTable[key] = data
+			continue
+		end
+
+		if type(data) == "table" then
+			if fields[key].Fields then -- Another table field: recurse
+				local innerDeltas = Entity.GenerateDeltaSendData(oldData, data, fields[key] :: any)
+				if next(innerDeltas) then
+					deltaTable[key] = innerDeltas
+				end
+			else -- Just some table
+				local innerDeltas, innerChanges = TableUtilities.GenerateDeltas(oldData, data)
+				if innerChanges > 0 then
+					deltaTable[key] = innerDeltas
+				end
+			end
+		elseif not isClose(oldData, data) then
+			deltaTable[key] = data
+		end
+	end
+
+	return deltaTable
 end
 
 function Entity.SerializeDelta(entity: Entity, deltas: any): buffer?
@@ -190,14 +259,6 @@ function Entity.SerializeDelta(entity: Entity, deltas: any): buffer?
 	return finalBuffer
 end
 
-function Entity.ApplyDeserializedDeltas(entity: Entity, deltas: any): ()
-	local protocol = entity.Protocol
-
-	if not protocol then
-		return
-	end
-end
-
 function Entity.DeserializeEntityId(b: Buffer): (number, boolean, boolean)
 	local entityId = buffer.readu16(b.Buffer, b.Cursor)
 	b.Cursor += 2
@@ -221,5 +282,7 @@ function Entity.PlayerProxy(player: Player, entity: any): boolean
 
 	return owner == playerId
 end
+
+function Entity.ValueChangedSignal() end
 
 return Entity

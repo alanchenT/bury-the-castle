@@ -421,7 +421,7 @@ local Bombs = {
 
 		Singularity = {
 			PullStrength = 1500000,
-			PullRadius = 20,
+			PullRadius = 36,
 			Lifetime = 8,
 		},
 	},

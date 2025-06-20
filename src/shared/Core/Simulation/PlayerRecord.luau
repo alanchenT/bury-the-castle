@@ -288,7 +288,7 @@ local function new(player: Player?): PlayerRecord
 
 		ViewInterpolationDelay = Globals.VIEW_INTERPOLATION_DELAY,
 		UpdateRate = Globals.NETWORK_UPDATE_RATE,
-		CommandRate = Globals.NETWORK_UPDATE_RATE,
+		CommandRate = Globals.UPDATE_RATE,
 
 		LatestCommand = DUMMY_COMMAND,
 		NextCommandSendTime = workspace:GetServerTimeNow(),

@@ -105,7 +105,7 @@ function TableUtilities.GenerateDeltas(oldTable: any, newTable: any): (any, numb
 	end
 
 	for key, value in oldTable do
-		-- There's a deletion in this table (need to find a better way to do this garbage)
+		-- There's a deletion in this table, so add the rest of the table to deltas
 		if (newTable :: any)[key] == nil then
 			changes += 1
 			for k, v in newTable do

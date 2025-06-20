@@ -47,8 +47,12 @@ local function createRopeConstraint(projectile: Projectile, target: Projectile):
 	return ropeConstraint
 end
 
-local function getLiftForce(self: Projectile, targetId: number)
+local function getLiftForce(self: Projectile, targetId: number): Vector3
 	local projectile = Simulation.FromId(targetId) :: Projectile
+
+	if not projectile then
+		return Vector3.zero
+	end
 
 	local velocity = projectile:GetVelocity()
 	local balloonVelocity = self:GetVelocity()

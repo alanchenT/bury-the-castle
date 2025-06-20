@@ -20,8 +20,8 @@ local function updateSources(healthSource: Source<number>, maxHealthSource: Sour
 		return
 	end
 
-	healthSource(character.Values.Health)
-	maxHealthSource(character.Values.MaxHealth)
+	healthSource(character.Values.Health.Value)
+	maxHealthSource(character.Values.MaxHealth.Value)
 end
 
 return function(properties: Properties)

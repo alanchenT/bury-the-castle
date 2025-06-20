@@ -11,6 +11,7 @@ type DataType =
 	| "boolean"
 	| "table"
 	| "optional"
+	| "bitfield"
 	| "buffer"
 
 export type Buffer = {
@@ -26,14 +27,11 @@ export type Field<T> = {
 	Serialize: (b: Buffer, data: T) -> (),
 	Deserialize: (b: Buffer) -> T,
 
-	Fields: { Field<any> }?,
+	Fields: { [string]: Field<any> }?,
 	FieldOrder: { string }?,
 
 	SerializeDeltas: (b: Buffer, deltas: any) -> ()?,
 	DeserializeDeltas: ((b: Buffer) -> any)?,
-
-	SendProxy: (() -> T)?,
-	RecvProxy: (() -> ())?,
 }
 
 export type TableField<T> = Field<T> & {
@@ -755,8 +753,6 @@ function Protocol.build<T>(field: T): Protocol<T>
 
 	return protocol
 end
-
-function Protocol.wrap<T>(field: T) end
 
 -- Wicked nasty casts
 function Protocol.compose<T, U>(first: TableField<T>, second: TableField<U>): TableField<T & U>

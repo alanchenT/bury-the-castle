@@ -127,6 +127,11 @@ local function touched(self: Projectile, part: BasePart): ()
 		return
 	end
 
+	-- Don't do balloons
+	if entity.Classes.Balloon then
+		return
+	end
+
 	-- Team check
 
 	embiggen(self, entity, SCALE_FACTOR)

@@ -51,13 +51,24 @@ local function clientUpdate(): ()
 	end
 end
 
-local function updateEntity(old: any, new: any): ()
+local function updateEntity(old: any, new: any, playerId: number): ()
+	local proxy = old.Proxy
+	if proxy then
+		proxy.Receive(new, old, playerId)
+	end
+
 	for key, value in new do
+		if proxy and proxy.Fields[key] then
+			continue
+		end
+
 		old[key] = value
 	end
 end
 
 local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: number?): ()
+	local playerId = localPlayerRecord.PlayerId
+
 	local comparisonSnapshot = if comparisonTick
 		then persistentNetworkedEntitySnapshotBuffer:FromTick(comparisonTick)
 		else nil
@@ -83,17 +94,23 @@ local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: 
 			local entityCopy = TableUtilities.DeepCopy(entity)
 			entityCopy.Id = entityId -- The copy doesn't come with the ID!
 			entityCopy.CreationTime = workspace:GetServerTimeNow()
+
 			setmetatable(entityCopy, getmetatable(entity :: any))
 
 			-- Construct the entity
 			if entityCopy.Init then
 				entityCopy:Init()
 			end
+
 			Shared.TagEntityInstances(entityCopy)
 
 			networkedEntityTable[entityId] = entityCopy
+
+			if entityCopy.Proxy then
+				entityCopy.Proxy.Receive(entity, entityCopy, playerId)
+			end
 		else -- Just copy over the fields
-			updateEntity(previousClientSideEntity, entity)
+			updateEntity(previousClientSideEntity, entity, playerId)
 		end
 	end
 

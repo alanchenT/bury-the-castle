@@ -14,8 +14,10 @@ local BaseItem = require("@Shared/Items/BaseItem")
 local Inventory = require("./Inventory")
 local Input = require("@Client/Input")
 local Signal = require("@Utilities/Signal")
+local NumberValue = require("@Utilities/NumberValue")
 
 local p = require("@Network/Protocol")
+local proxy = require("@Network/Proxy")
 local i = require("@Core/Simulation/Interpolator")
 
 type Team = Types.Team
@@ -26,6 +28,7 @@ type PlayerClass = PlayerClass.PlayerClass
 type Inventory = Inventory.Inventory
 type BaseItem = BaseItem.BaseItem
 type Signal<T...> = Signal.Signal<T...>
+type NumberValue = NumberValue.NumberValue
 
 type PlayerClassDefinition = {
 	Values: { [string]: number },
@@ -65,6 +68,11 @@ do
 	}))
 end
 
+local proxy = proxy.table({
+	Fields = {
+		Values = proxy.numberValueTable(),
+	},
+})
 --[[
 local interpolator = i.build({
 	Position = i.lerp,
@@ -129,6 +137,7 @@ local Character = {
 	IsLocal = false,
 
 	Protocol = protocol,
+	Proxy = proxy,
 	--Interpolator = interpolator,
 }
 Character.__index = Character
@@ -148,7 +157,7 @@ type Fields = {
 
 	Position: Vector3,
 
-	Values: { [string]: number },
+	Values: { [string]: NumberValue },
 
 	Died: Signal<>,
 }
@@ -172,7 +181,7 @@ function Character.SetPlayerClass(self: Character, class: PlayerClass): ()
 
 	if self.PlayerClass ~= self.PreviousPlayerClass then
 		for valueName, initialValue in classInformation.Values do
-			self.Values[valueName] = initialValue
+			self.Values[valueName] = NumberValue.new(initialValue)
 		end
 	end
 end
@@ -215,7 +224,13 @@ function Character.Spawn(self: Character): ()
 
 	-- Initialize values
 	for valueName, initialValue in (PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[self.PlayerClass].Values do
-		self.Values[valueName] = initialValue
+		local value = self.Values[valueName]
+
+		if not value then
+			self.Values[valueName] = NumberValue.new(initialValue)
+		else
+			value:SetBaseValue(initialValue)
+		end
 	end
 
 	if self.WorldModel then
@@ -240,7 +255,7 @@ function Character.Respawn(self: Character): ()
 end
 
 function Character.IsDead(self: Character): boolean
-	return self.Values.Health <= 0
+	return self.Values.Health.Value <= 0
 end
 
 function Character.GetBoundingBox(self: Character): BasePart?
@@ -264,6 +279,8 @@ function Character.AddItem(self: Character, item: BaseItem, slot: string?): ()
 end
 
 function Character.Init(self: Character): ()
+	self.Values = {}
+
 	self.InputState = InputState.new()
 	self.Inventory = Inventory.new()
 
@@ -287,11 +304,8 @@ end
 function Character.ClientUpdate(self: Character): ()
 	-- We do not update the input state here. Client simulation does that for us.
 	if Simulation.IsOwnedByPlayer(self) then
-		if self.Values.Health <= 0 then
-			if self.WorldModel then
-				self.WorldModel.Parent = nil
-			end
-
+		if self.Values.Health.Value <= 0 then
+			Players.LocalPlayer.Character = nil
 			table.clear(self.ItemMap)
 		end
 
@@ -333,10 +347,10 @@ function Character.ClientUpdate(self: Character): ()
 end
 
 function Character.Update(self: Character): ()
-	if self.Values.Health <= 0 then
-		if self.WorldModel then
-			self.WorldModel.Parent = nil
-		end
+	if self.Values.Health.Value <= 0 then
+		-- if self.WorldModel then
+		-- 	self.WorldModel.Parent = nil
+		-- end
 
 		-- Clear out all items
 		table.clear(self.ItemMap)

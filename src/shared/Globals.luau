@@ -1,4 +1,5 @@
 return {
+	UPDATE_RATE = 60,
 	DELTA_TIME = 1 / 60,
 
 	MAX_NETWORKED_ENTITIES = 4096,
