@@ -295,7 +295,7 @@ return {
 		DefaultInventorySlot = "Utility",
 
 		Values = {
-			ThrowVelocityMultiplier = 0.8,
+			ThrowVelocityMultiplier = 1.9,
 
 			Count = 2,
 			MaxCount = 2,
@@ -327,7 +327,7 @@ return {
 		DefaultInventorySlot = "Utility",
 
 		Values = {
-			ThrowVelocityMultiplier = 2,
+			ThrowVelocityMultiplier = 1.9,
 
 			Count = 2,
 			MaxCount = 2,
@@ -390,7 +390,7 @@ return {
 			Count = 2,
 			MaxCount = 2,
 
-			Cooldown = 12,
+			Cooldown = 14,
 		},
 
 		WorldModel = {

@@ -1,5 +1,6 @@
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
 
 local IS_CLIENT = RunService:IsClient()
 local IS_SERVER = RunService:IsServer()
@@ -36,6 +37,7 @@ type PlayerClassDefinition = {
 }
 
 local BOUNDING_BOX_COLLISION_GROUP = "BoundingBox"
+local LOCK_PARENT = Lighting
 
 local protocol
 do
@@ -68,7 +70,7 @@ do
 	}))
 end
 
-local proxy = proxy.table({
+local proxyTable = proxy.table({
 	Fields = {
 		Values = proxy.numberValueTable(),
 	},
@@ -137,7 +139,7 @@ local Character = {
 	IsLocal = false,
 
 	Protocol = protocol,
-	Proxy = proxy,
+	Proxy = proxyTable,
 	--Interpolator = interpolator,
 }
 Character.__index = Character
@@ -146,14 +148,14 @@ type Fields = {
 	WorldModel: Model?,
 	InputState: InputState,
 	PlayerId: number,
-	PlayerRecord: PlayerRecord?,
+	PlayerRecord: PlayerRecord,
 	PlayerClass: PlayerClass,
 	PreviousPlayerClass: PlayerClass,
 
 	Team: Team,
 
 	Inventory: Inventory,
-	ItemMap: { [string]: string },
+	ItemMap: { [string]: string }, -- Map of items we are actively using. Cleared out when we die
 
 	Position: Vector3,
 
@@ -168,6 +170,44 @@ type Metatable = {
 
 export type Character = setmetatable<Fields, Metatable>
 
+function Character.LockWorldModel(self: Character, state: boolean): ()
+	if not self.WorldModel then
+		return
+	end
+
+	local primaryPart = self.WorldModel.PrimaryPart :: BasePart
+	primaryPart.Anchored = state
+
+	if state then
+		self.WorldModel.Parent = LOCK_PARENT
+	else
+		self.WorldModel.Parent = workspace
+	end
+end
+
+function Character.CreateItems(self: Character): ()
+	for slotName, slot in self.Inventory.Slots do
+		local itemName = slot.ItemName
+		if not itemName then
+			continue
+		end
+
+		self:AddItem(BaseItem.new(ItemSchema.Definitions[itemName]), slotName)
+	end
+end
+
+function Character.SetValues(self: Character, values: { [string]: number }): ()
+	for valueName, initialValue in values do
+		local value = self.Values[valueName]
+
+		if not value then
+			self.Values[valueName] = NumberValue.new(initialValue)
+		else
+			value:SetBaseValue(initialValue)
+		end
+	end
+end
+
 function Character.SetPlayerClass(self: Character, class: PlayerClass): ()
 	-- This is dumb
 	local classInformation = (PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[class]
@@ -180,9 +220,7 @@ function Character.SetPlayerClass(self: Character, class: PlayerClass): ()
 	end
 
 	if self.PlayerClass ~= self.PreviousPlayerClass then
-		for valueName, initialValue in classInformation.Values do
-			self.Values[valueName] = NumberValue.new(initialValue)
-		end
+		self:SetValues(classInformation.Values)
 	end
 end
 
@@ -202,6 +240,7 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 			createBoundingBox(model)
 		end
 
+		self.PlayerRecord.CharacterModel = model
 		model.Parent = workspace
 	end
 
@@ -210,47 +249,30 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 	end
 end
 
-function Character.Spawn(self: Character): ()
+function Character.Spawn(self: Character, position: Vector3?): ()
 	-- Fill in item map
 	for slotName, slot in self.Inventory.Slots do
-		local item = slot.Item
+		local itemName = slot.ItemName
 
-		if item == nil then
+		if itemName == nil then
 			continue
 		end
 
-		self.ItemMap[slotName] = item.Name
+		self.ItemMap[slotName] = itemName
 	end
 
-	-- Initialize values
-	for valueName, initialValue in (PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[self.PlayerClass].Values do
-		local value = self.Values[valueName]
+	self:SetValues((PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[self.PlayerClass].Values)
 
-		if not value then
-			self.Values[valueName] = NumberValue.new(initialValue)
-		else
-			value:SetBaseValue(initialValue)
-		end
+	local worldModel = self.WorldModel
+	if worldModel then
+		self:LockWorldModel(false)
+		worldModel:PivotTo(CFrame.new(30, 20, -40)) -- TODO: DETERMINE SPAWN POSITION
 	end
 
-	if self.WorldModel then
-		self.WorldModel.Parent = workspace
-	end
+	self:CreateItems()
 end
 
 function Character.Respawn(self: Character): ()
-	local playerRecord = self.PlayerRecord
-	if playerRecord then
-		local player = playerRecord.Player
-		player:LoadCharacter()
-
-		if self.WorldModel then
-			self.WorldModel:Destroy()
-		end
-
-		self:SetWorldModel(player.Character)
-	end
-
 	self:Spawn()
 end
 
@@ -279,14 +301,19 @@ function Character.AddItem(self: Character, item: BaseItem, slot: string?): ()
 end
 
 function Character.Init(self: Character): ()
-	self.Values = {}
+	self.Values = {
+		Health = NumberValue.new(0),
+		MaxHealth = NumberValue.new(0),
+	}
 
 	self.InputState = InputState.new()
 	self.Inventory = Inventory.new()
 
 	self.Died = Signal.new()
 
-	if IS_CLIENT and Simulation.IsOwnedByPlayer(self) then
+	local ownedByClient = IS_CLIENT and Simulation.IsOwnedByPlayer(self)
+
+	if ownedByClient then
 		self.PlayerRecord = Simulation.GetPlayerRecord()
 		self.InputState = Input.InputState
 	end
@@ -299,18 +326,27 @@ function Character.Init(self: Character): ()
 
 		self.Inventory:OnInput(inputInfo)
 	end)
+
+	self.Values.Health.ValueChangedSignal:Connect(function(old: number, new: number)
+		if new <= 0 then
+			self.Died:Fire()
+
+			self.Inventory:DestroyItems()
+			table.clear(self.ItemMap)
+
+			self:LockWorldModel(true)
+		end
+	end)
 end
 
 function Character.ClientUpdate(self: Character): ()
 	-- We do not update the input state here. Client simulation does that for us.
 	if Simulation.IsOwnedByPlayer(self) then
-		if self.Values.Health.Value <= 0 then
-			Players.LocalPlayer.Character = nil
-			table.clear(self.ItemMap)
-		end
-
 		self:SetPlayerClass(self.PlayerClass)
-		self:SetWorldModel(Players.LocalPlayer.Character)
+
+		if Players.LocalPlayer.Character ~= nil then
+			self:SetWorldModel(Players.LocalPlayer.Character)
+		end
 
 		-- Remove items
 		for slotName, slot in self.Inventory.Slots do
@@ -347,18 +383,9 @@ function Character.ClientUpdate(self: Character): ()
 end
 
 function Character.Update(self: Character): ()
-	if self.Values.Health.Value <= 0 then
-		-- if self.WorldModel then
-		-- 	self.WorldModel.Parent = nil
-		-- end
-
-		-- Clear out all items
-		table.clear(self.ItemMap)
-	end
-
 	-- Apply commands
 	local playerRecord = self.PlayerRecord
-	if playerRecord then
+	if not playerRecord.IsBot then -- TODO: Make bots generate commands so this isn't necessary
 		for i, command in playerRecord.CommandQueue do
 			-- Apply inputs
 			self.InputState:SetStates(command.Inputs)
@@ -383,7 +410,7 @@ end
 Entity.RegisterClass(Character)
 
 local function new(player: Player?): Character
-	local playerRecord = if player then Simulation.GetPlayerRecord(player) else nil
+	local playerRecord = if player then Simulation.GetPlayerRecord(player) else Simulation.GetBotPlayerRecord()
 
 	local self = {
 		InputState = InputState.new(),

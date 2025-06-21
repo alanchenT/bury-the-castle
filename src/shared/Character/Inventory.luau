@@ -11,6 +11,7 @@ type PlayerClass = PlayerClass.PlayerClass
 export type InventorySlot = {
 	Name: string,
 	Input: Input,
+	ItemName: string?,
 	Item: BaseItem?,
 }
 
@@ -49,6 +50,7 @@ function Inventory.ApplySlotsDefinition(self: Inventory, slots: { [string]: Inpu
 		self.Slots[slotName] = {
 			Name = slotName,
 			Input = input,
+			ItemName = nil,
 			Item = nil,
 		} :: InventorySlot
 	end
@@ -59,6 +61,7 @@ function Inventory.AddItemToSlot(self: Inventory, item: BaseItem, slotName: stri
 	assert(self.Slots[slotName], `Tried to add item to non-existent slot {slotName}`)
 
 	local slot = self.Slots[slotName]
+	slot.ItemName = item.Name
 	slot.Item = item
 end
 
@@ -158,6 +161,16 @@ function Inventory.RemoveSlot(self: Inventory, slotName: string): BaseItem?
 	return existingSlot.Item
 end
 
+function Inventory.DestroyItems(self: Inventory): ()
+	for slotName, slot in self.Slots do
+		if slot.Item then
+			slot.Item:Destroy()
+		end
+
+		slot.Item = nil
+	end
+end
+
 function Inventory.ClearItems(self: Inventory): ()
 	for slotName, slot in self.Slots do
 		if slot.Item then
@@ -165,6 +178,7 @@ function Inventory.ClearItems(self: Inventory): ()
 		end
 
 		slot.Item = nil
+		slot.ItemName = nil
 	end
 end
 

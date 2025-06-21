@@ -21,7 +21,7 @@ local FUSE_PRIME_EFFECT_SCALE = 3
 local FUSE_SETTINGS = {
 	[1] = 5,
 	[2] = 2,
-	[3] = 0.25,
+	[3] = 0.2,
 }
 
 local protocol = p.build(p.table({

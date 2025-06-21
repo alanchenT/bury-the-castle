@@ -23,7 +23,7 @@ local demomanLoadout = {
 	StickyBomb = "Bomb1",
 	SingularityBomb = "Bomb2",
 	MagneticBomb = "Bomb3",
-	FloatingBomb = "Bomb4",
+	ClusterBomb = "Bomb4",
 	BoosterCharge = "Utility1",
 	PrimerCharge = "Utility2",
 	Balloon = "Utility3",
@@ -93,6 +93,13 @@ local function playerAdded(player: Player): ()
 		character:Spawn()
 	end
 
+	character.Died:Connect(function()
+		task.delay(3, function()
+			warn("RESPAWNING US")
+			character:Respawn()
+		end)
+	end)
+
 	player.CharacterAdded:Connect(function(model: Model)
 		if model:IsAncestorOf(workspace) then
 			character:SetWorldModel(model)
@@ -130,10 +137,19 @@ Simulation.Insert(character)
 character:SetPlayerClass("Demoman")
 character:SetWorldModel(dummy)
 character:Spawn()
+setClassDemoman(character)
 
-character.Died:Connect(function() end)
+character.InputState:Press("1")
+character.InputState:Hold("MOUSE1")
+character.InputState:Hold("MOUSE2")
 
-task.wait(3)
+character.Died:Connect(function()
+	task.delay(3, function()
+		character:Spawn()
+		character.InputState:Press("2")
+	end)
+end)
+
 --[[
 local bomb = Bomb.new({ Name = "BouncyBomb" })
 
@@ -149,5 +165,3 @@ do
 	b:SetPosition(Vector3.new(26.968, 6.435, -71.256))
 end
 ]]
-
-print("Hello world, from server!")

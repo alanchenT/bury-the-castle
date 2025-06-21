@@ -201,6 +201,9 @@ function BaseItem.Destroy(self: BaseItem): ()
 	if self.WorldModel then
 		self.WorldModel:Destroy()
 	end
+
+	self.AnimationController:StopAll()
+	self.AnimationController:Destroy()
 end
 
 local function new(definition: ItemDefinition): BaseItem

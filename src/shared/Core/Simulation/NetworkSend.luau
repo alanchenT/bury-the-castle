@@ -5,7 +5,6 @@ local Types = require("@Types")
 local Entity = require("./Entity")
 local PlayerRecord = require("./PlayerRecord")
 local SnapshotBuffer = require("./SnapshotBuffer")
-local TableUtilities = require("@Utilities/TableUtilities")
 
 local SimulationEvent = ReplicatedStorage:WaitForChild("SimulationEvent") :: UnreliableRemoteEvent
 
@@ -19,6 +18,7 @@ type SendQueue = {
 	CurrentBuffer: Buffer,
 	CurrentDataSizeBytes: number,
 	WriteMetadata: (b: Buffer) -> ()?,
+	Recipient: Player,
 }
 
 local UNRELIABLE_BUFFER_MAXIMUM_SIZE = 950 -- Unreliable packets have 1000 byte size limit
@@ -35,7 +35,7 @@ local entityBufferCache: {
 } =
 	{}
 
-local playerSendQueues: { [Player]: SendQueue } = {}
+local playerSendQueues: { [number]: SendQueue } = {}
 
 local function setWriteMetadataFunction(self: SendQueue, fn: (b: Buffer) -> ()): ()
 	self.WriteMetadata = fn
@@ -62,9 +62,9 @@ local function queueNewBuffer(self: SendQueue): ()
 end
 
 local function queueCurrentBuffer(self: SendQueue): ()
-	if self.CurrentDataSizeBytes == 0 then
-		return
-	end
+	-- if self.CurrentDataSizeBytes == 0 then
+	-- 	return
+	-- end
 
 	local currentBuffer, currentOffset = self.CurrentBuffer.Buffer, self.CurrentBuffer.Cursor
 
@@ -104,7 +104,7 @@ local function clear(self: SendQueue): ()
 end
 
 -- This is dumb
-local function newSendQueue(): SendQueue
+local function newSendQueue(recipient: Player): SendQueue
 	local self = {
 		BufferQueue = {},
 
@@ -116,6 +116,8 @@ local function newSendQueue(): SendQueue
 		CurrentDataSizeBytes = 0,
 
 		WriteMetadata = nil,
+
+		Recipient = recipient,
 	} :: SendQueue
 
 	queueNewBuffer(self)
@@ -192,12 +194,10 @@ local function getFullSnapshotMetadataWriter(serverTick: number): (b: Buffer) ->
 	end
 end
 
-local function serializeFullSnapshot(player: Player, serverTick: number, entities: { Entity }): ()
-	local sendQueue = playerSendQueues[player]
+local function serializeFullSnapshot(playerId: number, serverTick: number, entities: { Entity }): ()
+	local sendQueue = playerSendQueues[playerId]
 
 	setWriteMetadataFunction(sendQueue, getFullSnapshotMetadataWriter(serverTick))
-
-	local playerId = player:GetAttribute("PlayerId") :: number
 
 	for entityId, entity in entities do
 		local cachedBuffer = getCachedEntityBuffer(entityId, serverTick)
@@ -246,17 +246,15 @@ local function getDeltaSnapshotMetadataWriter(serverTick: number, comparisonTick
 end
 
 local function serializeDeltaSnapshot(
-	player: Player,
+	playerId: number,
 	serverTick: number,
 	comparisonTick: number,
 	entities: { Entity },
 	comparisonEntities: { Entity }
 ): ()
-	local sendQueue = playerSendQueues[player]
+	local sendQueue = playerSendQueues[playerId]
 
 	setWriteMetadataFunction(sendQueue, getDeltaSnapshotMetadataWriter(serverTick, comparisonTick))
-
-	local playerId = player:GetAttribute("PlayerId") :: number
 
 	for entityId, entity in entities do
 		local cachedBuffer = getCachedEntityBuffer(entityId, serverTick, comparisonTick)
@@ -328,21 +326,26 @@ local function serializeDeltaSnapshot(
 		end
 	end
 
+	-- In the rare event that there are no deltas, send only the header data so the client knows we're alive
+	if #sendQueue.BufferQueue == 0 then
+		copyBuffer(sendQueue, EMPTY_BUFFER)
+	end
+
 	queueCurrentBuffer(sendQueue)
 end
 
 local NetworkSend = {}
 
-function NetworkSend.PlayerAdded(player: Player): ()
-	playerSendQueues[player] = newSendQueue()
+function NetworkSend.PlayerAdded(player: Player, playerId: number): ()
+	playerSendQueues[playerId] = newSendQueue(player)
 end
 
-function NetworkSend.PlayerRemoving(player: Player): ()
-	playerSendQueues[player] = nil
+function NetworkSend.PlayerRemoving(playerId: number): ()
+	playerSendQueues[playerId] = nil
 end
 
 function NetworkSend.Generate(
-	playerRecords: { [Player]: PlayerRecord },
+	playerRecords: { PlayerRecord },
 	snapshotBuffer: SnapshotBuffer,
 	serverTick: number,
 	currentTime: number
@@ -350,7 +353,7 @@ function NetworkSend.Generate(
 	local currentSnapshot = snapshotBuffer:FromTick(serverTick)
 	local currentEntities = currentSnapshot.State
 
-	for player, playerRecord in playerRecords do
+	for playerId, playerRecord in playerRecords do
 		local shouldSendUpdate = playerRecord:ShouldSendUpdateToClient(currentTime)
 		if not shouldSendUpdate then
 			continue
@@ -360,19 +363,19 @@ function NetworkSend.Generate(
 		local comparisonSnapshot = snapshotBuffer:FromTick(comparisonTick)
 
 		if not comparisonSnapshot then
-			serializeFullSnapshot(player, serverTick, currentEntities)
+			serializeFullSnapshot(playerId, serverTick, currentEntities)
 			playerRecord.LastAcknowledgedUpdateTick = 0
 			continue
 		end
 
-		serializeDeltaSnapshot(player, serverTick, comparisonTick, currentEntities, comparisonSnapshot.State)
+		serializeDeltaSnapshot(playerId, serverTick, comparisonTick, currentEntities, comparisonSnapshot.State)
 	end
 end
 
 function NetworkSend.Dispatch(): ()
-	for player, sendQueue in playerSendQueues do
+	for playerId, sendQueue in playerSendQueues do
 		for i, buf in sendQueue.BufferQueue do
-			SimulationEvent:FireClient(player, buf)
+			SimulationEvent:FireClient(sendQueue.Recipient, buf)
 		end
 
 		clear(sendQueue)

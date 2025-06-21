@@ -60,28 +60,6 @@ local function embiggen(self: Projectile, entity: any, scaleFactor: number): ()
 		end
 	end
 
-	-- local total = values.ModelScale * (SCALE_FACTOR - 1)
-	-- local increment = 0.025 * total
-	-- local current = 0
-
-	-- local disconnect: () -> ()
-	-- disconnect = projectile.OnUpdate:Connect(function()
-	-- 	-- The projectile got destroyed
-	-- 	if not projectile.PrimaryPart or not projectile.WorldModel.Parent then
-	-- 		disconnect()
-	-- 		return
-	-- 	end
-
-	-- 	-- Done growing
-	-- 	if current >= total then
-	-- 		disconnect()
-	-- 		return
-	-- 	end
-
-	-- 	current += increment
-	-- 	values.ModelScale += increment
-	-- end)
-
 	Simulation.Remove(self)
 end
 

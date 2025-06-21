@@ -86,6 +86,7 @@ function TableUtilities.GenerateDeltas(oldTable: any, newTable: any): (any, numb
 		local oldData = (oldTable :: any)[key]
 
 		if oldData == nil then
+			changes += 1
 			deltaTable[key] = data
 		else
 			if type(data) == "table" then

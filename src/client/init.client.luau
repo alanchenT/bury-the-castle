@@ -33,6 +33,8 @@ local playerGui = localPlayer.PlayerGui
 
 Simulation.Init()
 
+require("@Client/Camera")
+
 local Vide = require("@Packages/vide")
 local root = Vide.root
 

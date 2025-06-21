@@ -219,6 +219,7 @@ function Entity.GenerateDeltaSendData(past: any, current: any, tableProtocol: Pr
 				end
 			else -- Just some table
 				local innerDeltas, innerChanges = TableUtilities.GenerateDeltas(oldData, data)
+
 				if innerChanges > 0 then
 					deltaTable[key] = innerDeltas
 				end

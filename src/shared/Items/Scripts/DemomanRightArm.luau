@@ -40,7 +40,6 @@ local function spawnBomb(self: BaseItem): ()
 		return
 	end
 
-	-- TODO: We need to do something else for bots
 	local playerRecord = Simulation.GetPlayerRecordFromCharacter(self.CharacterOwner)
 
 	if playerRecord == nil then
@@ -53,8 +52,9 @@ local function spawnBomb(self: BaseItem): ()
 
 	local heldItem: BaseItem = self.Values.ItemToThrow
 
+	self.AnimationController:Play("Underhand")
+
 	if IS_CLIENT then
-		self.AnimationController:Play("Underhand")
 		return
 	end
 

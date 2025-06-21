@@ -19,7 +19,7 @@ local Charges = {
 			FrictionWeight = 95,
 		},
 
-		GravityScale = 0.75,
+		GravityScale = 0.85,
 
 		Fuse = 0.01,
 
@@ -27,7 +27,7 @@ local Charges = {
 			BaseValue = 1800,
 
 			DistanceModifiers = {
-				{ Min = 0.9, Max = 1.2, MinDistance = 16, MaxDistance = 12 },
+				{ Min = 0.9, Max = 1.2, MinDistance = 20, MaxDistance = 14 },
 			},
 		},
 
@@ -36,7 +36,7 @@ local Charges = {
 			DamageType = { BLAST = 1 },
 		},
 
-		BlastRadius = 18,
+		BlastRadius = 20,
 
 		ExplosionEffectVariant = EffectVariants.Explosion.Electro,
 	},

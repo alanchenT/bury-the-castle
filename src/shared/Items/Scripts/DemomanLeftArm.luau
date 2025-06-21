@@ -27,7 +27,6 @@ local function parry(self: BaseItem): ()
 		return
 	end
 
-	-- TODO: We need to do something else for bots
 	local playerRecord = Simulation.GetPlayerRecordFromCharacter(self.CharacterOwner)
 
 	if playerRecord == nil then

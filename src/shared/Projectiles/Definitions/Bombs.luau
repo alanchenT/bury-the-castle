@@ -35,7 +35,7 @@ local Bombs = {
 
 			DistanceModifiers = {
 				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
-				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 12, MaxDistance = 3 },
 			},
 		},
 
@@ -78,7 +78,7 @@ local Bombs = {
 
 			DistanceModifiers = {
 				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
-				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 12, MaxDistance = 3 },
 			},
 		},
 
@@ -121,7 +121,7 @@ local Bombs = {
 
 			DistanceModifiers = {
 				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
-				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 12, MaxDistance = 3 },
 			},
 		},
 
@@ -207,7 +207,7 @@ local Bombs = {
 
 			DistanceModifiers = {
 				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
-				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 14, MaxDistance = 3 },
 			},
 		},
 
@@ -325,7 +325,7 @@ local Bombs = {
 
 			DistanceModifiers = {
 				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
-				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 12, MaxDistance = 3 },
 			},
 		},
 
@@ -413,7 +413,7 @@ local Bombs = {
 
 			DistanceModifiers = {
 				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
-				{ Min = 0.5, Max = 1.35, MinDistance = 9, MaxDistance = 3 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 16, MaxDistance = 3 },
 			},
 		},
 

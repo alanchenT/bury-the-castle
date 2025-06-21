@@ -150,4 +150,14 @@ function Proxy.numberValueTable(): Proxy
 	}
 end
 
+function Proxy.entity()
+	return {
+		Send = function(sendData: any)
+			return sendData.Id
+		end,
+
+		Receive = function(recvData: any, target: any) end,
+	}
+end
+
 return Proxy

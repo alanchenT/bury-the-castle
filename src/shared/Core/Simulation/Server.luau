@@ -22,7 +22,7 @@ local networkedEntitySnapshotBuffer = SnapshotBuffer.new()
 local localEntityTable = {}
 local localEntityIds = Shared.IdAllocator(Globals.MAX_LOCAL_ENTITIES)
 
-local playerRecords: { [Player]: PlayerRecord } = {}
+local playerRecords: { [number]: PlayerRecord } = {}
 
 local Server = {
 	CurrentTime = workspace:GetServerTimeNow(),
@@ -45,7 +45,8 @@ local function scheduleNextTickTime(currentTime: number)
 end
 
 local function receiveCommandBuffer(player: Player, commandBuffer: buffer): ()
-	playerRecords[player]:ReceiveCommandBuffer(commandBuffer)
+	local playerId = player:GetAttribute("PlayerId") :: number
+	playerRecords[playerId]:ReceiveCommandBuffer(commandBuffer)
 end
 
 local function main(): ()
@@ -86,13 +87,15 @@ function Server.Init(): ()
 end
 
 function Server.PlayerAdded(player: Player): ()
-	playerRecords[player] = PlayerRecord.new(player)
-	NetworkSend.PlayerAdded(player)
+	local playerRecord = PlayerRecord.new(player)
+	playerRecords[playerRecord.PlayerId] = playerRecord
+	NetworkSend.PlayerAdded(player, playerRecord.PlayerId)
 end
 
 function Server.PlayerRemoving(player: Player): ()
-	playerRecords[player] = nil
-	NetworkSend.PlayerRemoving(player)
+	local playerId = player:GetAttribute("PlayerId") :: number
+	playerRecords[playerId] = nil
+	NetworkSend.PlayerRemoving(playerId)
 end
 
 function Server.Insert(entity: any): ()

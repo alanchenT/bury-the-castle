@@ -25,11 +25,12 @@ type Simulation = {
 	Init: () -> (),
 	Insert: (entity: any) -> (),
 	Remove: (entity: any) -> (),
-	PlayerRecords: { [Player]: PlayerRecord },
+	PlayerRecords: { [number]: PlayerRecord },
 
 	CurrentTick: () -> number,
 	CurrentTime: () -> number,
 	GetPlayerRecord: (player: Player?) -> PlayerRecord,
+	GetBotPlayerRecord: () -> PlayerRecord,
 	GetPlayerId: (player: Player?) -> number,
 	IsOwnedByPlayer: (entity: any, playerId: number?) -> boolean,
 	FromId: (id: number) -> Entity,
@@ -54,6 +55,8 @@ end
 
 local module = if IS_SERVER then require("./Server") else require("./Client")
 
+local bots: { [Model]: PlayerRecord } = {}
+
 local Simulation = {}
 
 Simulation.LocalEntities = module.LocalEntities
@@ -75,18 +78,28 @@ end
 -- Pass in no argument on the client to get the local player record
 function Simulation.GetPlayerRecord(player: Player?): PlayerRecord
 	if player then
-		return Simulation.PlayerRecords[player]
+		local playerId = Simulation.GetPlayerId(player)
+		return Simulation.PlayerRecords[playerId]
 	end
 
-	return Simulation.PlayerRecords[Players.LocalPlayer]
+	local _, playerRecord = next(Simulation.PlayerRecords)
+	return playerRecord
+end
+
+function Simulation.GetBotPlayerRecord(): PlayerRecord
+	local botRecord = PlayerRecord.new()
+	Simulation.PlayerRecords[botRecord.PlayerId] = botRecord
+	return botRecord
 end
 
 function Simulation.GetPlayerId(player: Player?): number
 	if player then
-		return Simulation.PlayerRecords[player].PlayerId
+		return player:GetAttribute("PlayerId") :: number
 	end
 
-	return Simulation.PlayerRecords[Players.LocalPlayer].PlayerId
+	-- Client side (what a hack!)
+	local playerId = next(Simulation.PlayerRecords) :: number
+	return playerId
 end
 
 function Simulation.IsOwnedByPlayer(entity: any, playerId: number?): boolean
@@ -107,13 +120,18 @@ function Simulation.GetId(entity: any): number
 end
 
 function Simulation.GetPlayerRecordFromCharacter(character: Model): PlayerRecord?
-	local player = Players:GetPlayerFromCharacter(character)
-
-	if not player then
+	local entityId = character:GetAttribute("EntityId") :: number?
+	if not entityId then
 		return nil
 	end
 
-	return Simulation.PlayerRecords[player]
+	local entity = Simulation.FromId(entityId)
+
+	if entity and entity.PlayerId then
+		return Simulation.PlayerRecords[entity.PlayerId]
+	end
+
+	return nil
 end
 
 function Simulation.GetEntityIdFromPart(part: BasePart): number?

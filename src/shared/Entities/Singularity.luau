@@ -74,7 +74,7 @@ local function createForce(self: Singularity, other: Projectile): ()
 	lineForce.Attachment0 = other:GetMainAttachment()
 	lineForce.ApplyAtCenterOfMass = true
 	lineForce.InverseSquareLaw = true
-	lineForce.MaxForce = 8500
+	lineForce.MaxForce = 10000
 	lineForce.Magnitude = self.Definition.PullStrength
 
 	lineForce.Parent = self.WorldModel

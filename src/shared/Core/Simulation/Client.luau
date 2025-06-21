@@ -29,7 +29,7 @@ local localEntityTable = {}
 local localEntityIds = Shared.IdAllocator(Globals.MAX_LOCAL_ENTITIES)
 
 local localPlayerRecord = PlayerRecord.new(Players.LocalPlayer)
-local playerRecords = { [Players.LocalPlayer] = localPlayerRecord } -- For compatability with shared Simulation
+local playerRecords = { [localPlayerRecord.PlayerId] = localPlayerRecord } -- For compatability with shared Simulation
 
 -- This is dumb (true false)
 local function clientUpdate(): ()

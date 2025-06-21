@@ -114,10 +114,16 @@ type Fields = {
 export type PlayerRecord = setmetatable<Fields, { __index: typeof(PlayerRecord) }>
 
 function PlayerRecord.GetLookVector(self: PlayerRecord): Vector3
+	if self.IsBot then
+		if not self.CharacterModel then
+			return Vector3.zero
+		end
+
+		return self.CharacterModel:GetPivot().LookVector
+	end
+
 	local latestCommand = self.LatestCommand
-
 	local pitch, yaw = latestCommand.Pitch, latestCommand.Yaw
-
 	return CFrame.fromEulerAnglesYXZ(pitch, yaw, 0).LookVector
 end
 
