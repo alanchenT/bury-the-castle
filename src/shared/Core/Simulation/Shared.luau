@@ -66,6 +66,7 @@ function Shared.IdAllocator(size: number): IdAllocator
 	}
 end
 
+-- TODO: Only tag WorldModel since that's the only instance key there ever will be?
 function Shared.TagEntityInstances(entity: any): ()
 	local instanceKeys = entity.InstanceKeys
 

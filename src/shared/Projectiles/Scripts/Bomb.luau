@@ -1,7 +1,4 @@
-local RunService = game:GetService("RunService")
-
-local IS_SERVER = RunService:IsServer()
-
+local RunContext = require("@Shared/RunContext")
 local Projectile = require("../Projectile")
 local Simulation = require("@Core/Simulation/Simulation")
 local Network = require("@Network/Network")
@@ -173,7 +170,7 @@ local function touched(self: Projectile, part: BasePart): ()
 
 	local entity = Simulation.FromId(entityId)
 
-	if entity.ClassName == "Character" then
+	if entity.Classes.Character then
 		-- Don't immediately explode on our creator
 		if
 			entity.PlayerId
@@ -186,11 +183,9 @@ local function touched(self: Projectile, part: BasePart): ()
 		-- Blow up if our fuse isn't lit and we hit a character
 		if not self.Values.IsFuseActive then
 			self.Values.Fuse = 0
-			print("oh shit we just hit some guy")
 			return
 		end
 	elseif entity.ClassName == "Base" then
-		warn("we hit the base!")
 		self.Values.Fuse = 0
 		return
 	end
@@ -218,7 +213,7 @@ local function new(self: Projectile): Projectile
 	self.Values.Fuse = definition.Fuse
 	self.Values.IsFuseActive = false
 
-	if IS_SERVER then
+	if RunContext.IsServer then
 		self.OnUpdate:Connect(function()
 			update(self)
 		end)

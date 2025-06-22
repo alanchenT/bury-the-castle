@@ -1,10 +1,8 @@
 local PhysicsService = game:GetService("PhysicsService")
-local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local IS_SERVER = RunService:IsServer()
-
 local Types = require("@Types")
+local RunContext = require("@Shared/RunContext")
 local Entity = require("@Core/Simulation/Entity")
 local Signal = require("@Utilities/Signal")
 local Simulation = require("@Core/Simulation/Simulation")
@@ -72,8 +70,6 @@ local protocol = p.build(p.table({
 
 local interpolator = i.build({
 	CFrame = i.cframe,
-}, {
-	WorldModel = true,
 })
 
 local function applyPhysicalProperties(primaryPart: BasePart, properties: CustomPhysicalProperties): ()
@@ -145,7 +141,7 @@ local function initModel(definition: ProjectileDefinition): Model
 
 	model.Parent = Entity.EntityModelsFolder
 
-	if IS_SERVER then
+	if RunContext.IsServer then
 		primaryPart:SetNetworkOwner()
 		primaryPart.Anchored = false
 	end
@@ -258,6 +254,10 @@ function Projectile.IsAirborne(self: Projectile): boolean
 	end
 
 	return false
+end
+
+function Projectile.Anchor(self: Projectile, state: boolean): ()
+	self.PrimaryPart.Anchored = state
 end
 
 function Projectile.ClientUpdate(self: Projectile): ()

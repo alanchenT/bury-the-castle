@@ -4,7 +4,6 @@ export type InterpolationFunction<T = any> = (a: T, b: T, alpha: number) -> T
 
 export type Interpolator = {
 	Fields: { [string]: true },
-	Models: { [string]: true },
 	Interpolate: InterpolationFunction,
 }
 
@@ -21,10 +20,7 @@ function Interpolator.constant(a: any, b: any, alpha: number): any
 	return b
 end
 
-function Interpolator.build(
-	interpolatedFields: { [string]: InterpolationFunction },
-	modelFields: { [string]: true }?
-): Interpolator
+function Interpolator.build(interpolatedFields: { [string]: InterpolationFunction }): Interpolator
 	local function interpolate(pastTable: any & {}, goalTable: any & {}, alpha: number): any
 		if not goalTable then
 			return pastTable
@@ -57,7 +53,6 @@ function Interpolator.build(
 
 	return {
 		Fields = fields,
-		Models = modelFields or {},
 		Interpolate = interpolate,
 	}
 end

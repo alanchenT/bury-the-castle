@@ -1,7 +1,4 @@
-local RunService = game:GetService("RunService")
-
-local IS_SERVER = RunService:IsServer()
-
+local RunContext = require("@Shared/RunContext")
 local Projectile = require("../Projectile")
 local Simulation = require("@Core/Simulation/Simulation")
 local Network = require("@Network/Network")
@@ -101,7 +98,7 @@ local function touched(self: Projectile, part: BasePart): ()
 
 	local entity = Simulation.FromId(entityId)
 
-	if entity.ClassName == "Character" then
+	if entity.Classes.Character then
 		-- Don't immediately explode on our creator
 		if
 			entity.PlayerId
@@ -112,13 +109,18 @@ local function touched(self: Projectile, part: BasePart): ()
 		end
 	end
 
+	-- Don't explode on this stuff
+	if entity.Classes.Pickup then
+		return
+	end
+
 	explode(self)
 end
 
 local function new(self: Projectile): Projectile
 	self.Values.Mode = 3
 
-	if IS_SERVER then
+	if RunContext.IsServer then
 		self.Touched:Connect(function(part: BasePart)
 			touched(self, part)
 		end)

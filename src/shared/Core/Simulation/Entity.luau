@@ -13,12 +13,9 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-
-local IS_CLIENT = RunService:IsClient()
-local IS_SERVER = RunService:IsServer()
 
 local Types = require("@Types")
+local RunContext = require("@Shared/RunContext")
 local TableUtilities = require("@Utilities/TableUtilities")
 local isClose = require("@Utilities/IsClose")
 
@@ -26,13 +23,25 @@ local p = require("@Network/Protocol")
 
 local Models = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Models") :: Folder
 
+-- Private entity models
 local EntityModels = Instance.new("Folder")
 EntityModels.Name = "EntityModels"
 
-if IS_SERVER then
+if RunContext.IsServer then
 	EntityModels.Parent = workspace.CurrentCamera
 else
 	EntityModels.Parent = workspace
+end
+
+-- For entity models that I'm too lazy to interpolate (i.e. characters)
+local ReplicatedEntityModels
+
+if RunContext.IsServer then
+	ReplicatedEntityModels = Instance.new("Folder")
+	ReplicatedEntityModels.Name = "ReplicatedEntityModels"
+	ReplicatedEntityModels.Parent = workspace
+else
+	ReplicatedEntityModels = workspace:WaitForChild("ReplicatedEntityModels")
 end
 
 type Buffer = Types.Buffer
@@ -75,6 +84,7 @@ local Entity = {
 
 	ErrorModel = Models:WaitForChild("Error") :: Model,
 	EntityModelsFolder = EntityModels,
+	ReplicatedEntityModelsFolder = ReplicatedEntityModels,
 }
 
 -- Used to fill in functions that are still required to satisfy the typechecker

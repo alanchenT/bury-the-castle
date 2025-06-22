@@ -1,9 +1,5 @@
-local RunService = game:GetService("RunService")
-
-local IS_CLIENT = RunService:IsClient()
-local IS_SERVER = RunService:IsServer()
-
 local Types = require("@Types")
+local RunContext = require("@Shared/RunContext")
 local Simulation = require("@Core/Simulation/Simulation")
 local BaseItem = require("../BaseItem")
 local Projectile = require("@Shared/Projectiles/Projectile")
@@ -54,7 +50,7 @@ local function spawnBomb(self: BaseItem): ()
 
 	self.AnimationController:Play("Underhand")
 
-	if IS_CLIENT then
+	if RunContext.IsClient then
 		return
 	end
 

@@ -1,9 +1,7 @@
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local IS_CLIENT = RunService:IsClient()
-
+local RunContext = require("@Shared/RunContext")
 local Inputs = require("@Core/Inputs")
 local Globals = require("@Shared/Globals")
 local InputState = require("@Shared/Input/InputState")
@@ -309,7 +307,7 @@ local function new(player: Player?): PlayerRecord
 	setmetatable(self, PlayerRecord)
 
 	if player then
-		if IS_CLIENT then
+		if RunContext.IsClient then
 			-- Yes, this looks terrible, but it is absolutely necessary (including the yield) that the client gets their player ID.
 			-- Should only really ever be a problem in Studio, where the client joins way quicker than it actually should.
 			local id = nil

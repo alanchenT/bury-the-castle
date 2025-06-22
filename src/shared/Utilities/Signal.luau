@@ -81,7 +81,7 @@ end
 	@param callback (T...) -> ()
 	@return () -> ()
 ]=]
-function Signal.Connect<T...>(self: InternalIdentity<T...>, callback: (T...) -> ())
+function Signal.Connect<T...>(self: InternalIdentity<T...>, callback: (T...) -> ()): () -> ()
 	table.insert(self, callback)
 
 	return function()
@@ -197,6 +197,8 @@ export type Signal<T...> = {
 	DisconnectAll: (self: Signal<T...>) -> (),
 	Destroy: (self: Signal<T...>) -> (),
 }
+
+export type Connection = () -> ()
 
 return {
 	new = constructor :: <T...>() -> Signal<T...>,

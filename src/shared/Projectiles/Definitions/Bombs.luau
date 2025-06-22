@@ -270,11 +270,19 @@ local Bombs = {
 			Spread = math.pi / 2,
 
 			DamageProperties = {
-				BaseDamage = 80,
+				BaseDamage = 60,
 				DamageType = { BULLET = 1 },
 
 				DistanceModifiers = {
-					{ Min = 0.5, Max = 1.35, MinDistance = 30, MaxDistance = 10 },
+					{ Min = 0.5, Max = 1.35, MinDistance = 100, MaxDistance = 20 },
+				},
+			},
+
+			KnockbackProperties = {
+				BaseValue = 200,
+
+				DistanceModifiers = {
+					{ Min = 0.75, Max = 1.35, MinDistance = 100, MaxDistance = 20 },
 				},
 			},
 

@@ -1,11 +1,8 @@
 --!native
-
-local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 
-local IS_SERVER = RunService:IsServer()
-
 local Types = require("@Types")
+local RunContext = require("@Shared/RunContext")
 local Globals = require("@Shared/Globals")
 local PlayerRecord = require("./PlayerRecord")
 local SnapshotBuffer = require("./SnapshotBuffer")
@@ -30,8 +27,10 @@ type Simulation = {
 	CurrentTick: () -> number,
 	CurrentTime: () -> number,
 	GetPlayerRecord: (player: Player?) -> PlayerRecord,
-	GetBotPlayerRecord: () -> PlayerRecord,
+	CreateBotPlayerRecord: () -> PlayerRecord,
+	RemoveBot: (playerRecord: PlayerRecord) -> (),
 	GetPlayerId: (player: Player?) -> number,
+	GetPlayer: (playerId: number) -> Player,
 	IsOwnedByPlayer: (entity: any, playerId: number?) -> boolean,
 	FromId: (id: number) -> Entity,
 	GetId: (entity: any) -> number,
@@ -47,15 +46,13 @@ type Simulation = {
 local RewindFolder = Instance.new("Folder")
 RewindFolder.Name = "Rewind"
 
-if IS_SERVER then
+if RunContext.IsServer then
 	RewindFolder.Parent = workspace.CurrentCamera
 else
 	RewindFolder.Parent = workspace
 end
 
-local module = if IS_SERVER then require("./Server") else require("./Client")
-
-local bots: { [Model]: PlayerRecord } = {}
+local module = if RunContext.IsServer then require("./Server") else require("./Client")
 
 local Simulation = {}
 
@@ -86,10 +83,14 @@ function Simulation.GetPlayerRecord(player: Player?): PlayerRecord
 	return playerRecord
 end
 
-function Simulation.GetBotPlayerRecord(): PlayerRecord
+function Simulation.CreateBotPlayerRecord(): PlayerRecord
 	local botRecord = PlayerRecord.new()
 	Simulation.PlayerRecords[botRecord.PlayerId] = botRecord
 	return botRecord
+end
+
+function Simulation.RemoveBot(playerRecord: PlayerRecord): ()
+	Simulation.PlayerRecords[playerRecord.PlayerId] = nil
 end
 
 function Simulation.GetPlayerId(player: Player?): number
@@ -100,6 +101,10 @@ function Simulation.GetPlayerId(player: Player?): number
 	-- Client side (what a hack!)
 	local playerId = next(Simulation.PlayerRecords) :: number
 	return playerId
+end
+
+function Simulation.GetPlayer(playerId: number): Player
+	return Simulation.PlayerRecords[playerId].Player
 end
 
 function Simulation.IsOwnedByPlayer(entity: any, playerId: number?): boolean
@@ -217,10 +222,10 @@ function Simulation.CreateRewoundModels(entities: { any }): { Model }
 	return rewoundModels
 end
 
-function Simulation.Rewind(command: Command, filter: ((entity: any) -> boolean)?, playerRecord: PlayerRecord?): { any }?
+function Simulation.Rewind(command: Command, filter: ((entity: any) -> boolean)?, playerRecord: PlayerRecord): { any }?
 	local snapshotBuffer = Simulation.NetworkedEntitiesSnapshotBuffer
 
-	if not IS_SERVER then
+	if not RunContext.IsServer then
 		return nil
 	end
 
@@ -233,9 +238,7 @@ function Simulation.Rewind(command: Command, filter: ((entity: any) -> boolean)?
 
 	local latency = if command.CreationTime < 0 or not snapshot then 0 else command.CreationTime - snapshot.CreationTime
 
-	local interpolationDelay = if playerRecord
-		then playerRecord.ViewInterpolationDelay
-		else Globals.VIEW_INTERPOLATION_DELAY
+	local interpolationDelay = playerRecord.ViewInterpolationDelay
 
 	local commandExecutionTime = workspace:GetServerTimeNow() - latency - interpolationDelay
 

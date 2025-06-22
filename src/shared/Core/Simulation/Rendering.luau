@@ -81,12 +81,7 @@ local function updateEntityModels(): ()
 			continue
 		end
 
-		local modelFields = interpolator.Models
-
-		-- No, this does not support multiple models
-		for fieldName in modelFields do
-			entityModels[id] = (clientEntity :: any)[fieldName]
-		end
+		entityModels[id] = clientEntity.WorldModel
 	end
 end
 

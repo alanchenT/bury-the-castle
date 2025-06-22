@@ -1,12 +1,10 @@
 --!native
-
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
-local IS_SERVER = RunService:IsServer()
-
 local Types = require("@Types")
+local RunContext = require("@Shared/RunContext")
 
 local NetworkReliableEvent = ReplicatedStorage:WaitForChild("NetworkReliableEvent") :: RemoteEvent
 local NetworkUnreliableEvent = ReplicatedStorage:WaitForChild("NetworkUnreliableEvent") :: UnreliableRemoteEvent
@@ -65,7 +63,7 @@ function Server.SendAllUnreliable<T>(eventId: number, protocol: Protocol<T>, dat
 	protocol.Serialize(globalUnreliableChannel, data)
 end
 
-if IS_SERVER then
+if RunContext.IsServer then
 	-- For studio? I don't know why this is a problem
 	for i, player in Players:GetPlayers() do
 		playerReliableChannels[player] = newChannel()

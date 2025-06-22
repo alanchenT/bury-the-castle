@@ -12,6 +12,7 @@ local NetworkReceive = require("./NetworkReceive")
 local TableUtilities = require("@Utilities/TableUtilities")
 
 local SimulationEvent = ReplicatedStorage:WaitForChild("SimulationEvent") :: UnreliableRemoteEvent
+local ReplicatedEntityModels = workspace:WaitForChild("ReplicatedEntityModels") :: Folder
 
 type Entity = Types.Entity
 type PlayerRecord = PlayerRecord.PlayerRecord
@@ -151,6 +152,25 @@ local function receiveServerSnapshot(b: buffer): ()
 	updateNetworkedEntities(serverState, metadata.ComparisonTick)
 end
 
+--[[
+    For entities with shared world models (i.e. characters (because it's too hard)), we have to check under the ReplicatedEntityModels folder
+    to find their model and set the WorldModel field (because I'm not adding Instance as a protocol field)
+]]
+local function updateReplicatedWorldModels()
+	for i, model: Model in ReplicatedEntityModels:GetChildren() do
+		local entityId = model:GetAttribute("EntityId") :: number?
+		if not entityId then
+			continue
+		end
+
+		local entity = networkedEntityTable[entityId]
+
+		if not entity.WorldModel then
+			entity.WorldModel = model :: any -- This is dumb
+		end
+	end
+end
+
 local Client = {
 	CurrentTime = workspace:GetServerTimeNow(),
 	CurrentTick = 0,
@@ -205,6 +225,7 @@ local function main(): ()
 	localInputState:Update()
 
 	Shared.Update(localEntityTable)
+	updateReplicatedWorldModels()
 	clientUpdate()
 
 	networkedEntitySnapshotBuffer:RemoveExpired()
@@ -213,6 +234,8 @@ local function main(): ()
 
 	Shared.PostUpdate(localEntityTable)
 end
+
+local function setWorldModel(instance: Instance) end
 
 function Client.Init(): ()
 	SimulationEvent.OnClientEvent:Connect(receiveServerSnapshot)

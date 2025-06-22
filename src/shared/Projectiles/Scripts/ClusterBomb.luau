@@ -1,7 +1,4 @@
-local RunService = game:GetService("RunService")
-
-local IS_SERVER = RunService:IsServer()
-
+local RunContext = require("@Shared/RunContext")
 local Projectile = require("../Projectile")
 local Simulation = require("@Core/Simulation/Simulation")
 local Bomb = require("./Bomb")
@@ -83,7 +80,7 @@ end
 local function new(self: Projectile): Projectile
 	Bomb.new(self)
 
-	if IS_SERVER then
+	if RunContext.IsServer then
 		self.OnPostUpdate:Connect(function()
 			postUpdate(self)
 		end)

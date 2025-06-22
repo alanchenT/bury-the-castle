@@ -1,7 +1,4 @@
-local RunService = game:GetService("RunService")
-
-local IS_SERVER = RunService:IsServer()
-
+local RunContext = require("@Shared/RunContext")
 local Entity = require("@Core/Simulation/Entity")
 local Network = require("@Network/Network")
 local Simulation = require("@Core/Simulation/Simulation")
@@ -35,7 +32,7 @@ end)
 local ReplicateLocalEntity = {}
 
 function ReplicateLocalEntity.SendAll(entity: any)
-	if not IS_SERVER then
+	if not RunContext.IsServer then
 		return
 	end
 

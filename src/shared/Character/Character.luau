@@ -1,11 +1,8 @@
-local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 
-local IS_CLIENT = RunService:IsClient()
-local IS_SERVER = RunService:IsServer()
-
 local Types = require("@Types")
+local RunContext = require("@Shared/RunContext")
 local InputState = require("@Shared/Input/InputState")
 local ItemSchema = require("@Shared/Items/ItemSchema")
 local Entity = require("@Core/Simulation/Entity")
@@ -141,6 +138,10 @@ local Character = {
 	Protocol = protocol,
 	Proxy = proxyTable,
 	--Interpolator = interpolator,
+
+	InstanceKeys = {
+		WorldModel = true,
+	},
 }
 Character.__index = Character
 
@@ -170,6 +171,19 @@ type Metatable = {
 
 export type Character = setmetatable<Fields, Metatable>
 
+-- Items will be created when the character spawns
+function Character.SetItems(self: Character, items: { [string]: string }): ()
+	for slotName, itemName in items do
+		local slot = self.Inventory.Slots[slotName]
+		if not slot then
+			warn(`No slot "{slotName}" in inventory`)
+			continue
+		end
+
+		slot.ItemName = itemName
+	end
+end
+
 function Character.LockWorldModel(self: Character, state: boolean): ()
 	if not self.WorldModel then
 		return
@@ -181,7 +195,7 @@ function Character.LockWorldModel(self: Character, state: boolean): ()
 	if state then
 		self.WorldModel.Parent = LOCK_PARENT
 	else
-		self.WorldModel.Parent = workspace
+		self.WorldModel.Parent = Entity.ReplicatedEntityModelsFolder
 	end
 end
 
@@ -192,7 +206,8 @@ function Character.CreateItems(self: Character): ()
 			continue
 		end
 
-		self:AddItem(BaseItem.new(ItemSchema.Definitions[itemName]), slotName)
+		local item = BaseItem.new(ItemSchema.Definitions[itemName])
+		self:AddItem(item, slotName)
 	end
 end
 
@@ -236,12 +251,12 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 	if model then
 		Entity.TagInstance(self, model)
 
-		if IS_SERVER then
+		if RunContext.IsServer then
 			createBoundingBox(model)
 		end
 
 		self.PlayerRecord.CharacterModel = model
-		model.Parent = workspace
+		model.Parent = Entity.ReplicatedEntityModelsFolder
 	end
 
 	for i, item in self.Inventory:GetItems() do
@@ -311,7 +326,7 @@ function Character.Init(self: Character): ()
 
 	self.Died = Signal.new()
 
-	local ownedByClient = IS_CLIENT and Simulation.IsOwnedByPlayer(self)
+	local ownedByClient = RunContext.IsClient and Simulation.IsOwnedByPlayer(self)
 
 	if ownedByClient then
 		self.PlayerRecord = Simulation.GetPlayerRecord()
@@ -410,7 +425,7 @@ end
 Entity.RegisterClass(Character)
 
 local function new(player: Player?): Character
-	local playerRecord = if player then Simulation.GetPlayerRecord(player) else Simulation.GetBotPlayerRecord()
+	local playerRecord = if player then Simulation.GetPlayerRecord(player) else Simulation.CreateBotPlayerRecord()
 
 	local self = {
 		InputState = InputState.new(),

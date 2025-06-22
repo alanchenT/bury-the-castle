@@ -1,10 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 
-local IS_CLIENT = RunService:IsClient()
-local IS_SERVER = RunService:IsServer()
-
+local RunContext = require("@Shared/RunContext")
 local NetworkEvent = require("./NetworkEvent")
 local p = require("./Protocol")
 
@@ -42,21 +39,25 @@ local DEFINITIONS = {
 		})),
 		Reliability = "RELIABLE",
 	},
+
+	EntityIndicator = {
+		Protocol = p.build(p.table({
+			Type = p.bitfield({
+				Damage = true,
+			}),
+			EntityId = p.u16,
+			Params = p.partial({
+				Damage = p.u32,
+			}),
+		})),
+		Reliability = "UNRELIABLE",
+	},
 }
 
 local localPlayer = Players.LocalPlayer
 
 local networkEvents: { [string]: NetworkEvent } = {}
 local networkEventOrder: { string } = {}
-
-for eventName in DEFINITIONS do
-	table.insert(networkEventOrder, eventName)
-end
-table.sort(networkEventOrder)
-
-for i, eventName in networkEventOrder do
-	networkEvents[eventName] = NetworkEvent.new(DEFINITIONS[eventName])
-end
 
 -- Don't need to separate this into another file
 local function receive(sentBuffer: buffer, player: Player)
@@ -83,7 +84,26 @@ function Network.Event(eventName: keyof<typeof(DEFINITIONS)>): NetworkEvent
 	return networkEvents[eventName]
 end
 
-if IS_CLIENT then
+function Network.Create(eventName: string, definition: any): NetworkEvent
+	table.insert(networkEventOrder, eventName)
+	table.sort(networkEventOrder)
+
+	local networkEvent = NetworkEvent.new(definition)
+	networkEvents[eventName] = networkEvent
+
+	-- Update all IDs
+	for i, eventName in networkEventOrder do
+		networkEvents[eventName].Id = i
+	end
+
+	return networkEvent
+end
+
+for eventName, definition in DEFINITIONS :: { [string]: any } do
+	Network.Create(eventName, definition)
+end
+
+if RunContext.IsClient then
 	NetworkReliableEvent.OnClientEvent:Connect(function(b: buffer)
 		receive(b, localPlayer)
 	end)
@@ -93,7 +113,7 @@ if IS_CLIENT then
 	end)
 end
 
-if IS_SERVER then
+if RunContext.IsServer then
 	NetworkReliableEvent.OnServerEvent:Connect(function(player: Player, b: buffer)
 		receive(b, player)
 	end)

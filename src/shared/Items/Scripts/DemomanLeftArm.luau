@@ -1,9 +1,5 @@
-local RunService = game:GetService("RunService")
-
-local IS_CLIENT = RunService:IsClient()
-local IS_SERVER = RunService:IsServer()
-
 local Types = require("@Types")
+local RunContext = require("@Shared/RunContext")
 local Simulation = require("@Core/Simulation/Simulation")
 local Network = require("@Network/Network")
 local BaseItem = require("../BaseItem")
@@ -123,7 +119,7 @@ local function new(self: BaseItem): BaseItem
 
 			self.AnimationController:Play("Swing")
 
-			if IS_SERVER then
+			if RunContext.IsServer then
 				parry(self)
 			end
 		end

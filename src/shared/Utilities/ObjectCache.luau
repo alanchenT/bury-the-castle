@@ -1,11 +1,9 @@
-local RunService = game:GetService("RunService")
-
-local IS_SERVER = RunService:IsServer()
+local RunContext = require("@Shared/RunContext")
 
 local ObjectCachesFolder = Instance.new("Folder")
 ObjectCachesFolder.Name = "ObjectCaches"
 
-if IS_SERVER then -- Camera trick
+if RunContext.IsServer then -- Camera trick
 	ObjectCachesFolder.Parent = workspace.CurrentCamera
 else
 	ObjectCachesFolder.Parent = workspace

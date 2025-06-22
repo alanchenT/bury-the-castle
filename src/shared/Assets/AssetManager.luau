@@ -4,12 +4,10 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ContentProvider = game:GetService("ContentProvider")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 
-local IS_CLIENT = RunService:IsClient()
-
+local RunContext = require("@Shared/RunContext")
 local Globals = require("@Shared/Globals")
 local Animations = require("./Animations") :: RawAssetList
 local Audio = require("./Audio") :: RawAssetList
@@ -228,7 +226,7 @@ local function init(): ()
 	preload("Audio")
 	preload("Image")
 
-	if IS_CLIENT then
+	if RunContext.IsClient then
 		print(`[AssetManager]: Loaded all assets in {os.clock() - startTime} seconds`)
 	end
 

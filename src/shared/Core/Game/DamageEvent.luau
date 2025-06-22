@@ -1,7 +1,11 @@
 local Types = require("@Types")
+local Network = require("@Network/Network")
+local Simulation = require("@Core/Simulation/Simulation")
 local Base = require("./Base")
 local Character = require("@Shared/Character/Character")
 local Projectile = require("@Shared/Projectiles/Projectile")
+
+local entityIndicatorEvent = Network.Event("EntityIndicator")
 
 type Entity = Types.Entity
 type Base = Base.Base
@@ -339,11 +343,35 @@ function DamageEvent.DealDamage(self: DamageEvent): DamageEventResults?
 	local knockbackVector = direction * knockbackMagnitude
 	applyKnockback(self.Target, knockbackVector)
 
-	return {
+	local damageResults = {
 		FinalDamage = damage,
 		DamageDealt = damageDealt,
 		KnockbackVector = knockbackVector,
 	}
+
+	-- Notify attacker that they dealt damage
+	if
+		self.Attacker
+		and self.Target ~= self.Attacker
+		and self.Attacker.PlayerId
+		and self.Attacker.WorldModel
+		and damage > 0
+	then
+		local recipient = Simulation.GetPlayer(self.Attacker.PlayerId :: number)
+		if recipient then
+			entityIndicatorEvent:Fire({
+				Type = {
+					Damage = true,
+				},
+				EntityId = self.Target.Id,
+				Params = {
+					Damage = damage,
+				},
+			}, recipient)
+		end
+	end
+
+	return damageResults
 end
 
 --[[

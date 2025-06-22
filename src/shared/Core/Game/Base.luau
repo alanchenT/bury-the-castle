@@ -1,7 +1,3 @@
-local RunService = game:GetService("RunService")
-
-local IS_SERVER = RunService:IsServer()
-
 local Types = require("@Types")
 local Globals = require("@Shared/Globals")
 local Entity = require("@Core/Simulation/Entity")

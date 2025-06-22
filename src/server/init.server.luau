@@ -7,6 +7,7 @@ local Types = require("@Types")
 local Simulation = require("@Core/Simulation/Simulation")
 local Server = require("@Core/Simulation/Server")
 local Network = require("@Network/Network")
+local ConVar = require("@Shared/ConVar")
 
 local ItemSchema = require("@Shared/Items/ItemSchema")
 local BaseItem = require("@Shared/Items/BaseItem")
@@ -17,42 +18,15 @@ local Projectile = require("@Shared/Projectiles/Projectile")
 local Pickup = require("@Shared/Maps/Pickups/Pickup")
 local Trigger = require("@Shared/Maps/Triggers/Trigger")
 
-local demomanItems = { "RightArm", "LeftArm" }
-
-local demomanLoadout = {
-	StickyBomb = "Bomb1",
-	SingularityBomb = "Bomb2",
-	MagneticBomb = "Bomb3",
-	ClusterBomb = "Bomb4",
-	BoosterCharge = "Utility1",
-	PrimerCharge = "Utility2",
-	Balloon = "Utility3",
-	EmbiggenerCharge = "Utility4",
-} :: { [string]: string }
-
-local function setClassDemoman(character: Character.Character): ()
-	character:SetPlayerClass("Demoman")
-
-	for i, itemName in demomanItems do
-		local item = BaseItem.new(ItemSchema.Definitions[itemName])
-		character:AddItem(item)
-	end
-
-	for bombName, slot in demomanLoadout do
-		local item = BaseItem.new(ItemSchema.Definitions[bombName])
-		character:AddItem(item, slot)
-	end
-end
-
 local function createBases(): ()
-	local redModel = workspace:FindFirstChild("RedBase") :: Model
+	local redModel = workspace:WaitForChild("RedBase") :: Model
 
 	local base = Base.new(redModel)
 	base.Team = "RED"
 
 	Simulation.Insert(base)
 
-	local blueModel = workspace:FindFirstChild("BlueBase") :: Model
+	local blueModel = workspace:WaitForChild("BlueBase") :: Model
 
 	base = Base.new(blueModel)
 	base.Team = "BLUE"
@@ -86,7 +60,19 @@ local function playerAdded(player: Player): ()
 	local character = Character.new(player)
 	Simulation.Insert(character)
 
-	setClassDemoman(character)
+	character:SetPlayerClass("Demoman")
+	character:SetItems({
+		Primary = "LeftArm",
+		Secondary = "RightArm",
+		Bomb1 = "StickyBomb",
+		Bomb2 = "SingularityBomb",
+		Bomb3 = "MagneticBomb",
+		Bomb4 = "FragBomb",
+		Utility1 = "BoosterCharge",
+		Utility2 = "PrimerCharge",
+		Utility3 = "Balloon",
+		Utility4 = "EmbiggenerCharge",
+	})
 
 	if player.Character then
 		character:SetWorldModel(player.Character)
@@ -135,18 +121,30 @@ local dummy = workspace:WaitForChild("Jim") :: Model
 local character = Character.new()
 Simulation.Insert(character)
 character:SetPlayerClass("Demoman")
+character:SetItems({
+	Primary = "LeftArm",
+	Secondary = "RightArm",
+	Bomb1 = "StickyBomb",
+	Bomb2 = "SingularityBomb",
+	Bomb3 = "ClusterBomb",
+	Bomb4 = "FragBomb",
+	Utility1 = "BoosterCharge",
+	Utility2 = "PrimerCharge",
+	Utility3 = "Balloon",
+	Utility4 = "EmbiggenerCharge",
+})
 character:SetWorldModel(dummy)
 character:Spawn()
-setClassDemoman(character)
 
-character.InputState:Press("1")
+character.InputState:Press("4")
 character.InputState:Hold("MOUSE1")
 character.InputState:Hold("MOUSE2")
 
 character.Died:Connect(function()
 	task.delay(3, function()
 		character:Spawn()
-		character.InputState:Press("2")
+		task.wait(1)
+		character.InputState:Press("4")
 	end)
 end)
 

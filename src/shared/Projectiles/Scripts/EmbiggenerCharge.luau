@@ -1,7 +1,4 @@
-local RunService = game:GetService("RunService")
-
-local IS_SERVER = RunService:IsServer()
-
+local RunContext = require("@Shared/RunContext")
 local Projectile = require("../Projectile")
 local Simulation = require("@Core/Simulation/Simulation")
 local Network = require("@Network/Network")
@@ -130,7 +127,7 @@ local function new(self: Projectile): Projectile
 	self.Values.Lifetime = 5
 	self.Values.LifetimeActive = false
 
-	if IS_SERVER then
+	if RunContext.IsServer then
 		self.OnUpdate:Connect(function()
 			update(self)
 		end)

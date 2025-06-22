@@ -8,6 +8,9 @@
             },
             "Packages": {
                 "$path": "roblox_packages"
+            },
+            "Config": {
+                "$path": "src/config"
             }
         },
         "ServerScriptService": {

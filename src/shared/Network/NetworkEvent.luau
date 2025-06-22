@@ -1,8 +1,4 @@
-local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
-
-local IS_CLIENT = RunService:IsClient()
-local IS_SERVER = RunService:IsServer()
 
 local Types = require("@Types")
 local Client = require("./Client")
@@ -18,8 +14,6 @@ export type NetworkEventDefinition = {
 	Protocol: Protocol,
 	Reliability: ReliabilityType,
 }
-
-local currentEventId = 0
 
 local NetworkEvent = {}
 NetworkEvent.__index = NetworkEvent
@@ -94,10 +88,8 @@ function NetworkEvent.Connect(self: NetworkEvent, callback: (...any) -> ()): ()
 end
 
 local function new(definition: NetworkEventDefinition): NetworkEvent
-	currentEventId += 1
-
 	local self = {
-		Id = currentEventId,
+		Id = -1,
 		Reliability = definition.Reliability,
 		Protocol = definition.Protocol,
 		ReceiveSignal = Signal.new(),

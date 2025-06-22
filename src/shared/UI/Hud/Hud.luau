@@ -8,6 +8,7 @@ local Vide = require("@Packages/vide")
 local create = Vide.create
 
 require("./BombFuseIndicators")
+require("./EntityIndicators")
 
 return function()
 	return create("ScreenGui")({

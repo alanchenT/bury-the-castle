@@ -1,10 +1,4 @@
-local RunService = game:GetService("RunService")
-
-local IS_CLIENT = RunService:IsClient()
-local IS_SERVER = RunService:IsServer()
-
-local p = require("@Network/Protocol")
-
+local RunContext = require("@Shared/RunContext")
 local Simulation = require("@Core/Simulation/Simulation")
 local Globals = require("@Shared/Globals")
 local Entity = require("@Core/Simulation/Entity")
@@ -14,7 +8,10 @@ local ObjectCache = require("@Utilities/ObjectCache")
 local QueryParams = require("@Core/QueryParams")
 local DamageEvent = require("@Core/Game/DamageEvent")
 
+local p = require("@Network/Protocol")
+
 type DamageProperties = DamageEvent.DamageProperties
+type KnockbackProperties = DamageEvent.KnockbackProperties
 type DamageEventParams = DamageEvent.DamageEventParams
 type ObjectCache = ObjectCache.ObjectCache
 
@@ -30,6 +27,7 @@ export type FragBombExplosionDefinition = {
 	Velocity: number,
 	Spread: number,
 	DamageProperties: DamageProperties,
+	KnockbackProperties: KnockbackProperties?,
 	BaseDamageProperties: DamageProperties,
 }
 
@@ -88,12 +86,12 @@ local function dealDamage(self: FragBombExplosion, entity: any): ()
 		DamageOrigin = position,
 
 		DamageProperties = if isBase then definition.BaseDamageProperties else definition.DamageProperties,
-		-- KnockbackProperties = definition.KnockbackProperties,
+		KnockbackProperties = definition.KnockbackProperties,
 	} :: DamageEventParams
 
 	local damageEvent = DamageEvent.new(damageParams)
 	local damageResults = damageEvent:DealDamage()
-	warn(damageResults)
+	-- warn(entity.ClassName, damageResults)
 end
 
 local function initFragWorldModel(part: BasePart, cFrame: CFrame): ()
@@ -127,7 +125,7 @@ function FragBombExplosion.Init(self: FragBombExplosion): ()
 			Finished = false,
 		}
 
-		if IS_CLIENT then
+		if RunContext.IsClient then
 			local worldModel = fragCache:Get()
 			fragStatus.WorldModel = worldModel
 
@@ -155,7 +153,7 @@ function FragBombExplosion.Update(self: FragBombExplosion): ()
 		local direction = fragCFrame.LookVector
 
 		local velocity = direction * self.Definition.Velocity
-		local result = workspace:Raycast(fragCFrame.Position, velocity, QueryParams.NonSolidRaycast)
+		local result = workspace:Raycast(fragCFrame.Position, velocity, QueryParams.ProjectileRaycast)
 
 		local worldModel = fragStatus.WorldModel :: BasePart
 
@@ -163,7 +161,7 @@ function FragBombExplosion.Update(self: FragBombExplosion): ()
 			fragStatus.CFrame = CFrame.lookAt(result.Position, result.Position + result.Normal)
 			fragStatus.Finished = true :: false -- This is dumb
 
-			if IS_CLIENT then
+			if RunContext.IsClient then
 				worldModel:PivotTo(fragStatus.CFrame)
 				worldModel.Transparency = 1
 				-- ClientEffects.QueueEffect({
@@ -176,7 +174,7 @@ function FragBombExplosion.Update(self: FragBombExplosion): ()
 
 			self.FinishedFrags += 1
 
-			if IS_SERVER then
+			if RunContext.IsServer then
 				local entityId = Simulation.GetEntityIdFromPart(result.Instance :: BasePart)
 				if not entityId then
 					continue
@@ -192,14 +190,14 @@ function FragBombExplosion.Update(self: FragBombExplosion): ()
 		local nextPosition = fragCFrame.Position + velocity
 		fragStatus.CFrame = CFrame.lookAt(nextPosition, nextPosition + velocity - Vector3.new(0, 0.1, 0))
 
-		if IS_CLIENT then
+		if RunContext.IsClient then
 			worldModel:PivotTo(fragStatus.CFrame)
 		end
 	end
 end
 
 function FragBombExplosion.Destroy(self: FragBombExplosion): ()
-	if IS_CLIENT then
+	if RunContext.IsClient then
 		for i, fragStatus in self.FragList do
 			local part = fragStatus.WorldModel :: BasePart
 

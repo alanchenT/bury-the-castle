@@ -1,8 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local IS_CLIENT = RunService:IsClient()
-
+local RunContext = require("@Shared/RunContext")
 local Types = require("@Types")
 
 local NetworkReliableEvent = ReplicatedStorage:WaitForChild("NetworkReliableEvent") :: RemoteEvent
@@ -49,7 +48,7 @@ function Client.SendUnreliable<T>(eventId: number, protocol: Protocol<T>, data: 
 	protocol.Serialize(unreliableChannel, data)
 end
 
-if IS_CLIENT then
+if RunContext.IsClient then
 	RunService.PostSimulation:Connect(function(deltaTime: number)
 		if reliableChannel.Cursor > 0 then
 			NetworkReliableEvent:FireAllClients(exportChannel(reliableChannel))

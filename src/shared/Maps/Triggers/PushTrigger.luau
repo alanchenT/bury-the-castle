@@ -13,8 +13,13 @@ type Timer = Timer.Timer
 type TimerStatus = Timer.TimerStatus
 type Character = Character.Character
 
-export type BoostPadConstructorParams = {
+export type PushTriggerConstructorParams = {
 	CFrame: CFrame,
+	Position: Vector3?, -- A point on the map to push towards
+	Direction: Vector3?, -- A direction that the force will be applied
+	PushForce: number,
+	MultiplyByMass: true?,
+	Filter: (entity: any) -> boolean,
 }
 
 local protocol = p.build(p.table({
@@ -22,8 +27,8 @@ local protocol = p.build(p.table({
 	IsActive = p.boolean,
 }))
 
-local BoostPad = {
-	ClassName = "BoostPad",
+local PushTrigger = {
+	ClassName = "PushTrigger",
 	IsLocal = false,
 
 	Protocol = protocol,
@@ -32,7 +37,7 @@ local BoostPad = {
 		WorldModel = true,
 	},
 }
-BoostPad.__index = BoostPad
+PushTrigger.__index = PushTrigger
 
 type Fields = {
 	CFrame: CFrame,
@@ -42,17 +47,17 @@ type Fields = {
 	BoundingBoxSize: Vector3,
 }
 
-export type BoostPad = setmetatable<Fields, typeof({ __index = BoostPad })>
+export type PushTrigger = setmetatable<Fields, typeof({ __index = PushTrigger })>
 
-function BoostPad.OnEntityEntered() end
+function PushTrigger.OnEntityEntered() end
 
-Entity.RegisterClass(BoostPad)
+Entity.RegisterClass(PushTrigger)
 
-local function new(params: BoostPadConstructorParams)
+local function new(params: PushTriggerConstructorParams)
 	local self = {
 		CFrame = params.CFrame,
 	}
-	setmetatable(self, BoostPad)
+	setmetatable(self, PushTrigger)
 
 	return self
 end

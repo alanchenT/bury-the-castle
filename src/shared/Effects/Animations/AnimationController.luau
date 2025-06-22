@@ -1,8 +1,6 @@
-local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 
-local IS_SERVER = RunService:IsServer()
-
+local RunContext = require("@Shared/RunContext")
 local DynamicEnum = require("@Utilities/DynamicEnum")
 local AnimationInstance = require("./AnimationInstance")
 local Signal = require("@Utilities/Signal")
@@ -132,7 +130,7 @@ function AnimationController.Play(self: AnimationController, alias: string): ()
 	self.AnimationPlayed:Fire(alias)
 
 	-- The client is the one playing the animation. Not the server
-	if IS_SERVER and self.Rig and Players:GetPlayerFromCharacter(self.Rig) then
+	if RunContext.IsServer and self.Rig and Players:GetPlayerFromCharacter(self.Rig) then
 		return
 	end
 

@@ -1,10 +1,4 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-
-local IS_CLIENT = RunService:IsClient()
-local IS_SERVER = RunService:IsServer()
-
-local p = require("@Network/Protocol")
 
 local Simulation = require("@Core/Simulation/Simulation")
 local Globals = require("@Shared/Globals")
@@ -12,6 +6,8 @@ local AreaOfEffect = require("@Core/AreaOfEffect")
 local BaseEffect = require("@Shared/Effects/BaseEffect")
 local Network = require("@Network/Network")
 local Projectile = require("@Shared/Projectiles/Projectile")
+
+local p = require("@Network/Protocol")
 
 local effectsEvent = Network.Event("Effect")
 

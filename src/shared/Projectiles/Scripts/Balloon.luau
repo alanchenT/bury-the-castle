@@ -1,7 +1,4 @@
-local RunService = game:GetService("RunService")
-
-local IS_SERVER = RunService:IsServer()
-
+local RunContext = require("@Shared/RunContext")
 local Projectile = require("../Projectile")
 local Simulation = require("@Core/Simulation/Simulation")
 local AreaOfEffect = require("@Core/AreaOfEffect")
@@ -175,7 +172,7 @@ local function new(self: Projectile): Projectile
 	self.Values.HealthDrainActive = false
 	self.Values.AttachedTo = -1
 
-	if IS_SERVER then
+	if RunContext.IsServer then
 		self.OnUpdate:Connect(function()
 			update(self)
 		end)

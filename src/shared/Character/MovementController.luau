@@ -1,15 +1,8 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-
-local IS_CLIENT = RunService:IsClient()
-
+local RunContext = require("@Shared/RunContext")
 local Globals = require("@Shared/Globals")
 local InputState = require("@Shared/Input/InputState")
 local TableUtilities = require("@Utilities/TableUtilities")
-local MathUtilities = require(ReplicatedStorage.Shared.Utilities.MathUtilities)
-
-if IS_CLIENT then
-end
+local MathUtilities = require("@Utilities/MathUtilities")
 
 type InputState = InputState.InputState
 

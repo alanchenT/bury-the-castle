@@ -1,7 +1,3 @@
-local RunService = game:GetService("RunService")
-
-local IS_CLIENT = RunService:IsClient()
-
 local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local AnimationController = require("@Shared/Effects/Animations/AnimationController")
