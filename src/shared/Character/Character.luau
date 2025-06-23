@@ -108,6 +108,16 @@ local function createBoundingBox(model: Model): BasePart
 	return boundingBox
 end
 
+local function setModelChildrenCollision(model: Model): ()
+	for i, part in model:GetChildren() do
+		if not part:IsA("Part") then
+			continue
+		end
+
+		part.CollisionGroup = "NonSolid"
+	end
+end
+
 local function createCollider(model: Model): BasePart
 	local primaryPart = model.PrimaryPart :: BasePart
 
@@ -252,6 +262,7 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 		Entity.TagInstance(self, model)
 
 		if RunContext.IsServer then
+			setModelChildrenCollision(model)
 			createBoundingBox(model)
 		end
 

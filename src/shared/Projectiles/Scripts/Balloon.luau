@@ -5,6 +5,7 @@ local AreaOfEffect = require("@Core/AreaOfEffect")
 local Entity = require("@Core/Simulation/Entity")
 local Network = require("@Network/Network")
 local EffectVariants = require("@Shared/Effects/EffectVariants")
+local Globals = require("@Shared/Globals")
 
 local p = require("@Network/Protocol")
 
@@ -17,6 +18,8 @@ export type BalloonDefinition = Projectile.ProjectileDefinition & {
 	Length: number,
 	Lifetime: number?,
 }
+
+local LIFETIME = 15
 
 local protocol = p.build(p.table({
 	Values = p.table({
@@ -154,7 +157,7 @@ end
 
 local function postUpdate(self: Projectile): ()
 	if self.Values.HealthDrainActive then
-		self.Values.Health -= 1
+		self.Values.Health -= (self.Values.MaxHealth / LIFETIME) * Globals.DELTA_TIME
 	end
 
 	if self.Values.Health <= 0 then

@@ -9,9 +9,10 @@ local Vide = require("@Packages/vide")
 local source = Vide.source
 
 type Source<T> = Vide.Source<T>
+type Signal<T...> = Signal.Signal<T...>
 type Character = Character.Character
 
-local uiUpdateSignal = Signal.new()
+local uiUpdateSignal = Signal.new() :: Signal<number>
 
 local characterEntityIdSource = source() :: Source<number>
 
@@ -35,7 +36,7 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 		characterEntityIdSource(characterEntity.Id)
 	end
 
-	uiUpdateSignal:Fire()
+	uiUpdateSignal:Fire(deltaTime)
 end)
 
 return {

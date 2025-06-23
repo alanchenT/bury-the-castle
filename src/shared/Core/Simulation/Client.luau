@@ -165,6 +165,10 @@ local function updateReplicatedWorldModels()
 
 		local entity = networkedEntityTable[entityId]
 
+		if not entity then -- It's possible that the model replicates before the entity
+			continue
+		end
+
 		if not entity.WorldModel then
 			entity.WorldModel = model :: any -- This is dumb
 		end

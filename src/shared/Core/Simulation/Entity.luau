@@ -45,8 +45,8 @@ else
 end
 
 type Buffer = Types.Buffer
-type Entity = Types.Entity
-type EntityMetatable = Types.EntityMetatable
+export type Entity = Types.Entity
+export type EntityMetatable = Types.EntityMetatable
 type Protocol<T = any> = Types.Protocol<T>
 
 local NEW_ENTITY = 2 ^ 14

@@ -56,6 +56,12 @@ export type DamageEventResults = {
 	KnockbackVector: Vector3,
 }
 
+export type DamageEventSummary = {
+	TargetId: number,
+	AttackerId: number?,
+	Results: DamageEventResults,
+}
+
 local function getMass(entity: any): number
 	if entity.Classes.Projectile then
 		local projectile = entity :: Projectile
@@ -279,6 +285,8 @@ type Fields = {
 	DamageOrigin: Vector3?,
 	DamageProperties: DamageProperties,
 	KnockbackProperties: KnockbackProperties?,
+
+	Results: DamageEventResults?,
 }
 
 export type DamageEvent = setmetatable<Fields, { __index: typeof(DamageEvent) }>
@@ -307,6 +315,36 @@ function DamageEvent.ShouldDamage(self: DamageEvent): boolean
 	end
 
 	return true
+end
+
+function DamageEvent.ShouldNetwork(self: DamageEvent): Player?
+	local results = self.Results
+	if not results then
+		return nil
+	end
+
+	if
+		results.DamageDealt > 0 -- Did we actually do damage?
+		and self.Attacker -- Was there an attacker?
+		and self.Target ~= self.Attacker -- Was this self-damage?
+		and self.Attacker.PlayerId -- Is the attacker a player-owned entity?
+		and self.Attacker.WorldModel
+	then
+		local recipient = Simulation.GetPlayer(self.Attacker.PlayerId :: number)
+		if recipient then
+			return recipient
+		end
+	end
+
+	return nil
+end
+
+function DamageEvent.GetEventSummary(self: DamageEvent): DamageEventSummary
+	return {
+		TargetId = self.Target.Id,
+		AttackerId = if self.Attacker then self.Attacker.Id else nil,
+		Result = self.Results,
+	} :: DamageEventSummary
 end
 
 function DamageEvent.DealDamage(self: DamageEvent): DamageEventResults?
@@ -348,8 +386,8 @@ function DamageEvent.DealDamage(self: DamageEvent): DamageEventResults?
 		DamageDealt = damageDealt,
 		KnockbackVector = knockbackVector,
 	}
+	self.Results = damageResults
 
-	-- Notify attacker that they dealt damage
 	if
 		self.Attacker
 		and self.Target ~= self.Attacker
@@ -386,7 +424,7 @@ local function new(params: DamageEventParams): DamageEvent
 		DamageOrigin = params.DamageOrigin,
 		DamageProperties = params.DamageProperties,
 		KnockbackProperties = params.KnockbackProperties,
-	}
+	} :: Fields
 	setmetatable(self, DamageEvent)
 
 	return self

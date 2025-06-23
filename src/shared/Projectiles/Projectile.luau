@@ -62,8 +62,6 @@ local protocol = p.build(p.table({
 	OwnerId = p.u16,
 
 	Values = p.table({
-		-- Mode = p.u8,
-		-- AttachedTo = p.u16,
 		ModelScale = p.f16,
 	}),
 }))
@@ -201,7 +199,7 @@ function Projectile.DisableCollisionWithOwner(self: Projectile, duration: number
 		return
 	end
 
-	if ownerEntity.ClassName ~= "Character" then
+	if not ownerEntity.Classes.Character then
 		return
 	end
 
@@ -287,7 +285,9 @@ function Projectile.Init(self: Projectile): ()
 		impl.new(self)
 	end
 
-	self:DisableCollisionWithOwner(0.4)
+	if RunContext.IsServer then
+		self:DisableCollisionWithOwner(0.4)
+	end
 end
 
 function Projectile.Update(self: Projectile): ()

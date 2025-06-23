@@ -1,5 +1,3 @@
-local LOCK_TRANSPARENCY_NAME = "LockTransparency"
-
 local ModelUtilities = {}
 
 function ModelUtilities.CreateNoCollisionConstraints(model: Model, part: BasePart): { NoCollisionConstraint }

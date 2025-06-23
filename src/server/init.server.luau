@@ -117,9 +117,10 @@ Simulation.Init()
 
 createBases()
 
+task.wait(3)
 local dummy = workspace:WaitForChild("Jim") :: Model
 local character = Character.new()
-Simulation.Insert(character)
+
 character:SetPlayerClass("Demoman")
 character:SetItems({
 	Primary = "LeftArm",
@@ -133,18 +134,25 @@ character:SetItems({
 	Utility3 = "Balloon",
 	Utility4 = "EmbiggenerCharge",
 })
+
+Simulation.Insert(character)
 character:SetWorldModel(dummy)
 character:Spawn()
 
-character.InputState:Press("4")
-character.InputState:Hold("MOUSE1")
-character.InputState:Hold("MOUSE2")
+character.Values.MaxHealth.Value = 50000
+character.Values.Health.Value = 50000
 
-character.Died:Connect(function()
-	task.delay(3, function()
-		character:Spawn()
-		task.wait(1)
-		character.InputState:Press("4")
+task.delay(3, function()
+	character.InputState:Press("4")
+	character.InputState:Hold("MOUSE1")
+	character.InputState:Hold("MOUSE2")
+
+	character.Died:Connect(function()
+		task.delay(3, function()
+			character:Spawn()
+			task.wait(1)
+			character.InputState:Press("4")
+		end)
 	end)
 end)
 

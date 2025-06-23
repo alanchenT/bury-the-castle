@@ -82,7 +82,7 @@ local Charges = {
 
 		GravityScale = 0.5,
 
-		MaxHealth = 900,
+		MaxHealth = 200,
 		Length = 10,
 	},
 

@@ -95,7 +95,7 @@ local function dealDamage(self: FragBombExplosion, entity: any): ()
 end
 
 local function initFragWorldModel(part: BasePart, cFrame: CFrame): ()
-	part.CollisionGroup = "NonSolid"
+	part.CollisionGroup = "Projectile"
 	part.CFrame = cFrame
 	part.Transparency = 0
 

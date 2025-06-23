@@ -44,6 +44,7 @@ local DEFINITIONS = {
 		Protocol = p.build(p.table({
 			Type = p.bitfield({
 				Damage = true,
+				Kill = true,
 			}),
 			EntityId = p.u16,
 			Params = p.partial({

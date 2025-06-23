@@ -11,6 +11,7 @@ local p = require("@Network/Protocol")
 
 local effectEvent = Network.Event("Effect")
 
+type Entity = Entity.Entity
 type Projectile = Projectile.Projectile
 type KnockbackProperties = DamageEvent.KnockbackProperties
 type DamageProperties = DamageEvent.DamageProperties
@@ -66,37 +67,6 @@ local function damageBase(self: Projectile, base: any, distance: number): ()
 	warn("hit base", damageResults)
 end
 
-local function dealDamage(self: Projectile, entity: any, distance: number, hitParts: { BasePart }): ()
-	-- We can't see them
-	if distance == math.huge then
-		return
-	end
-
-	if entity.ClassName == "Base" then
-		damageBase(self, entity, distance)
-		return
-	end
-
-	local position = self.CFrame.Position
-	local definition = self.Definition :: BombDefinition
-
-	local damageParams = {
-		Target = entity,
-		Inflictor = self,
-		Attacker = Simulation.FromId(self.OwnerId),
-
-		Distance = distance,
-		DamageOrigin = position,
-
-		DamageProperties = definition.ExplosionDamageProperties,
-		KnockbackProperties = definition.KnockbackProperties,
-	} :: DamageEventParams
-
-	local damageEvent = DamageEvent.new(damageParams)
-	local damageResults = damageEvent:DealDamage()
-	print(distance, entity.ClassName, damageResults)
-end
-
 local function explode(self: Projectile): ()
 	local position = self.CFrame.Position
 	local definition = self.Definition :: BombDefinition
@@ -130,7 +100,7 @@ local function explode(self: Projectile): ()
 		end
 	end
 
-	-- No knockback explosions if we hit the base
+	-- Explosions do zero knockback if we hit the base
 	for entityId, distance in entitiesHit do
 		if distance == math.huge then
 			continue
@@ -157,6 +127,13 @@ local function explode(self: Projectile): ()
 	end
 end
 
+-- Don't immediately explode on our creator
+local function isInvalidCharacterTouch(self: Projectile, entity: Entity): boolean
+	return entity.PlayerId ~= nil
+		and self.PlayerId == entity.PlayerId
+		and workspace:GetServerTimeNow() - self.CreationTime < 0.15
+end
+
 local function touched(self: Projectile, part: BasePart): ()
 	local entityId = Simulation.GetEntityIdFromPart(part)
 
@@ -171,12 +148,7 @@ local function touched(self: Projectile, part: BasePart): ()
 	local entity = Simulation.FromId(entityId)
 
 	if entity.Classes.Character then
-		-- Don't immediately explode on our creator
-		if
-			entity.PlayerId
-			and self.PlayerId == entity.PlayerId
-			and workspace:GetServerTimeNow() - self.CreationTime < 0.15
-		then
+		if isInvalidCharacterTouch(self, entity) then
 			return
 		end
 
@@ -210,6 +182,7 @@ end
 
 local function new(self: Projectile): Projectile
 	local definition = self.Definition :: BombDefinition
+
 	self.Values.Fuse = definition.Fuse
 	self.Values.IsFuseActive = false
 
@@ -235,4 +208,5 @@ return {
 	new = new,
 	ScaleExplosion = scaleExplosion,
 	Explode = explode,
+	IsInvalidCharacterTouch = isInvalidCharacterTouch,
 }

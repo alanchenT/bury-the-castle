@@ -2,9 +2,9 @@
 
 local Client = require("@Core/Simulation/Client")
 local Network = require("@Network/Network")
+local AssetManager = require("@Shared/Assets/AssetManager")
 local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
-local Globals = require("@Shared/Globals")
 
 local Vide = require("@Packages/vide")
 local create, source, derive, root, effect, cleanup, spring =
@@ -29,7 +29,9 @@ type EntityIndicatorParams = {
 type IndicatorType = "Damage"
 
 type IndicatorRecord = {
-	Source: Source<number>,
+	Value: Source<number>,
+	Lifetime: Source<number>,
+	MaxLifetime: Source<number>,
 	Destroy: () -> (),
 }
 
@@ -41,7 +43,9 @@ type IndicatorPartProperties = {
 type DamageIndicatorProperties = {
 	EntityId: number,
 	WorldModel: Model,
-	Source: Source<number>,
+	Value: Source<number>,
+	Lifetime: Source<number>,
+	MaxLifetime: Source<number>,
 }
 
 local indicators: {
@@ -50,85 +54,116 @@ local indicators: {
 	},
 } = {}
 
+local function createSound(pathToSound: string): ()
+	local soundId = AssetManager.GetAudioId(pathToSound)
+
+	local sound = Instance.new("Sound")
+	sound.Name = "IndicatorSound"
+	sound.SoundId = soundId
+	sound.Volume = 0.25
+	sound.Parent = Effects
+
+	sound.Ended:Connect(function()
+		sound:Destroy()
+	end)
+
+	return sound
+end
+
+local function destroyIndicator(entityId: number, type: IndicatorType)
+	local entityIndicatorsTable = indicators[entityId]
+
+	if not entityIndicatorsTable then
+		return
+	end
+
+	entityIndicatorsTable[type] = nil
+
+	if not next(entityIndicatorsTable) then
+		indicators[entityId] = nil
+	end
+end
+
 local function indicatorPart(properties: IndicatorPartProperties): Part
+	local billboardGui = properties.BillboardGui
+
 	return create("Part")({
 		Name = "Indicator",
 		Parent = Effects,
 		Position = properties.Position,
+		Size = Vector3.one,
 		Anchored = true,
 		Transparency = 1,
 		CanCollide = false,
 		CanTouch = false,
 		CanQuery = false,
 
-		properties.BillboardGui,
+		billboardGui,
 	})
 end
 
-local function damageIndicator(properties: DamageIndicatorProperties)
+local function damageIndicator(properties: DamageIndicatorProperties): Part
 	local entityId = properties.EntityId
-	local damage = properties.Source
 
-	local removeTask: thread? = nil
+	local damage = properties.Value
+	local lifetime = properties.Lifetime
+	local maxLifetime = properties.MaxLifetime
 
 	local primaryPart = properties.WorldModel.PrimaryPart :: BasePart
-
-	local size = source(UDim2.fromOffset(35, 35))
-	local studsOffset = source(Vector3.new(0, 2, 0))
 	local position = source(primaryPart.Position)
+
+	local defaultTextSize = source(32)
+	local textSize, textSizeSetter = spring(function()
+		return 20
+	end, maxLifetime(), 1)
+
+	local defaultStudsOffset = source(Vector3.new(0, 2, 0))
+	local studsOffset, studsOffsetSetter = spring(function()
+		return Vector3.new(0, 4, 0)
+	end, maxLifetime(), 1)
+
+	-- TODO: This goes outside of the component
+	local sound = createSound("ui/damage")
+
+	effect(function()
+		if lifetime() >= maxLifetime() then
+			-- Reset springs and billboard position
+			textSizeSetter({
+				position = defaultTextSize(),
+			})
+
+			studsOffsetSetter({
+				position = defaultStudsOffset(),
+			})
+
+			position(primaryPart.Position)
+
+			sound:Play()
+		end
+	end)
 
 	local getText = derive(function(): string
 		return `-{damage()}`
 	end)
 
-	effect(function()
-		-- Set size + offset here
-
-		if removeTask then
-			task.cancel(removeTask)
-			removeTask = nil
-		end
-
-		local d = damage()
-
-		removeTask = task.delay(1, function()
-			warn("BYE BYE")
-			local record = indicators[entityId].Damage
-			record.Destroy()
-		end)
-
-		cleanup(function() end)
-	end)
-
 	return indicatorPart({
 		Position = position,
+
 		BillboardGui = create("BillboardGui")({
 			Name = "DamageIndicator",
 
 			LightInfluence = 0,
-			Parent = primaryPart,
-			Adornee = primaryPart,
 			MaxDistance = 500,
 			StudsOffsetWorldSpace = studsOffset,
 			AlwaysOnTop = true,
-			Size = size,
+			Size = UDim2.fromOffset(30, 30),
 			SizeOffset = Vector2.new(0, 0.5),
 			ResetOnSpawn = false,
 
 			DistanceUpperLimit = 500,
 
 			Destroying = function()
-				local entityIndicatorsTable = indicators[entityId]
-
-				if not entityIndicatorsTable then
-					return
-				end
-
-				entityIndicatorsTable.Damage = nil
-
-				if not next(entityIndicatorsTable) then
-					indicators[entityId] = nil
-				end
+				destroyIndicator(entityId, "Damage")
 			end,
 
 			create("Frame")({
@@ -144,7 +179,8 @@ local function damageIndicator(properties: DamageIndicatorProperties)
 					BackgroundTransparency = 1,
 
 					Font = Styles.Fonts.NormalBold,
-					TextScaled = true,
+					TextScaled = false,
+					TextSize = textSize,
 					TextColor3 = Styles.Colors.Red,
 
 					Text = getText,
@@ -185,20 +221,25 @@ entityIndicatorEvent:Connect(function(params: EntityIndicatorParams)
 
 		local currentRecord = entityIndicatorsTable.Damage
 		if currentRecord then
-			local currentSource = currentRecord.Source
-			currentSource(currentSource() + damage)
+			local value = currentRecord.Value
+			value(value() + damage)
+
+			local lifetime = currentRecord.Lifetime
+			local maxLifetime = currentRecord.MaxLifetime
+			lifetime(maxLifetime())
 		else
-			local newSource = source(damage)
+			local value = source(damage)
+			local maxLifetime = source(1)
+			local lifetime = source(maxLifetime())
 
-			entityIndicatorsTable.Damage = {
-				Source = newSource,
-			}
-
-			local destroy = root(function()
+			local destroy: () -> ()
+			destroy = root(function()
 				local component = damageIndicator({
 					EntityId = entity.Id,
 					WorldModel = worldModel,
-					Source = newSource,
+					Value = value,
+					Lifetime = lifetime,
+					MaxLifetime = maxLifetime,
 				})
 
 				cleanup(function()
@@ -206,7 +247,24 @@ entityIndicatorEvent:Connect(function(params: EntityIndicatorParams)
 				end)
 			end)
 
-			entityIndicatorsTable.Damage.Destroy = destroy
+			entityIndicatorsTable.Damage = {
+				Value = value,
+				Lifetime = lifetime,
+				MaxLifetime = maxLifetime,
+				Destroy = destroy,
+			}
+		end
+	end
+end)
+
+Update.UpdateSignal:Connect(function(deltaTime: number)
+	for entityId, records in indicators do
+		for indicatorType, record in records do
+			record.Lifetime(record.Lifetime() - deltaTime)
+
+			if record.Lifetime() < 0 then
+				record.Destroy()
+			end
 		end
 	end
 end)

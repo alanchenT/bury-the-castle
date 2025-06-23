@@ -157,7 +157,7 @@ local function cacheEntityBuffer(
 
 	local buffersAtTick = entityBuffers[serverTick]
 	if not buffersAtTick then -- Create buffer table under this tick
-		buffersAtTick = {} :: any -- RETARDED
+		buffersAtTick = {}
 		entityBuffers[serverTick] = buffersAtTick
 	end
 
