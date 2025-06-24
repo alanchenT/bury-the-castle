@@ -1,12 +1,10 @@
 local RunContext = require("@Shared/RunContext")
 local Projectile = require("../Projectile")
 local Simulation = require("@Core/Simulation/Simulation")
-local DamageEvent = require("@Core/Game/DamageEvent")
 local Bomb = require("./Bomb")
 local Singularity = require("@Shared/Entities/Singularity")
 
 type Projectile = Projectile.Projectile
-type DamageProperties = DamageEvent.DamageProperties
 
 export type SingularityBombDefinition = Bomb.BombDefinition & {
 	Singularity: {

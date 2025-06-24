@@ -6,8 +6,10 @@ local AssetManager = require("@Shared/Assets/AssetManager")
 local Types = require("@Types")
 local Simulation = require("@Core/Simulation/Simulation")
 local Server = require("@Core/Simulation/Server")
+
 local Network = require("@Network/Network")
 local ConVar = require("@Shared/ConVar")
+local GameEventTracker = require("@Core/Game/GameEventTracker")
 
 local ItemSchema = require("@Shared/Items/ItemSchema")
 local BaseItem = require("@Shared/Items/BaseItem")
@@ -139,11 +141,11 @@ Simulation.Insert(character)
 character:SetWorldModel(dummy)
 character:Spawn()
 
-character.Values.MaxHealth.Value = 50000
-character.Values.Health.Value = 50000
+character.Values.MaxHealth.Value = 500000
+character.Values.Health.Value = 500000
 
 task.delay(3, function()
-	character.InputState:Press("4")
+	character.InputState:Press("2")
 	character.InputState:Hold("MOUSE1")
 	character.InputState:Hold("MOUSE2")
 
@@ -151,10 +153,30 @@ task.delay(3, function()
 		task.delay(3, function()
 			character:Spawn()
 			task.wait(1)
-			character.InputState:Press("4")
+			character.InputState:Press("2")
 		end)
 	end)
 end)
+
+local function spawnDummy(position: Vector3)
+	local rig = workspace:WaitForChild("Rig"):Clone() :: Model
+	local character = Character.new()
+
+	Simulation.Insert(character)
+	character:SetWorldModel(rig)
+	character.ValueOverrides = {
+		MaxHealth = 100,
+		Health = 100,
+	}
+	character:Spawn(position)
+
+	character.Died:Connect(function()
+		task.delay(1, function()
+			character:Spawn(position)
+		end)
+	end)
+end
+spawnDummy(Vector3.new(50, 10, -50))
 
 --[[
 local bomb = Bomb.new({ Name = "BouncyBomb" })

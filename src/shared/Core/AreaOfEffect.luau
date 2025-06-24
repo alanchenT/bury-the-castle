@@ -39,6 +39,7 @@ local function getHitEntities(parts: { BasePart }): HitEntities
 	return hitEntities
 end
 
+-- A value of math.huge means the entity was not visible
 local function createDistanceTable(hitEntities: HitEntities): { [number]: number }
 	local distances = {}
 
@@ -53,6 +54,7 @@ local function checkLineOfSightToEntity(
 	entity: Entity,
 	position: Vector3,
 	length: number,
+	targetPart: BasePart,
 	raycastParams: RaycastParams,
 	totalDistance: number?
 ): (RaycastResult?, number?)
@@ -61,7 +63,7 @@ local function checkLineOfSightToEntity(
 		return nil, nil
 	end
 
-	local direction = (worldModel:GetPivot().Position - position).Unit
+	local direction = (targetPart.Position - position).Unit
 	local raycastResult = workspace:Raycast(position, direction * length, raycastParams)
 
 	if not raycastResult then -- It's not actually there?
@@ -89,6 +91,7 @@ local function checkLineOfSightToEntity(
 			entity,
 			raycastResult.Position,
 			length - raycastResult.Distance,
+			targetPart,
 			newRaycastParams,
 			currentDistance
 		)
@@ -127,17 +130,17 @@ function AreaOfEffect.Sphere(
 			continue
 		end
 
+		if not entity.WorldModel then
+			break
+		end
+
 		for i, part in parts do
 			if isPointInPart(position, part) then -- We're directly inside of the entity
 				distances[entityId] = 0
 				break
 			end
 
-			if not entity.WorldModel then
-				break
-			end
-
-			local raycastResult, distance = checkLineOfSightToEntity(entity, position, radius, raycastParams)
+			local raycastResult, distance = checkLineOfSightToEntity(entity, position, radius, part, raycastParams)
 
 			if (raycastResult and distance) and distance < distances[entityId] then
 				distances[entityId] = distance

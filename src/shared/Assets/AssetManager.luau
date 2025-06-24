@@ -191,7 +191,9 @@ local function preload(assetType: AssetType, instances: any?): ()
 			table.insert(preloadArray, tempInstance)
 		end
 
-		ContentProvider:PreloadAsync(preloadArray)
+		if RunContext.IsClient then
+			ContentProvider:PreloadAsync(preloadArray)
+		end
 
 		for i, tempInstance in preloadArray do
 			tempInstance:Destroy()
@@ -207,6 +209,18 @@ local function loadAnimationKeyframeMarkerNamesAsync(): ()
 end
 
 local function init(): ()
+	-- Models are in ReplicatedStorage/Assets/Models
+	for i, model in Models:GetDescendants() do
+		if not model:IsA("Model") then
+			continue
+		end
+
+		local currentOrientation = model:GetPivot().Rotation
+		model:PivotTo(FAR_AWAY_CFRAME * currentOrientation)
+
+		models[model.Name] = model
+	end
+
 	local startTime = os.clock()
 
 	load("Animation")
@@ -228,18 +242,6 @@ local function init(): ()
 
 	if RunContext.IsClient then
 		print(`[AssetManager]: Loaded all assets in {os.clock() - startTime} seconds`)
-	end
-
-	-- Models are in ReplicatedStorage/Assets/Models
-	for i, model in Models:GetDescendants() do
-		if not model:IsA("Model") then
-			continue
-		end
-
-		local currentOrientation = model:GetPivot().Rotation
-		model:PivotTo(FAR_AWAY_CFRAME * currentOrientation)
-
-		models[model.Name] = model
 	end
 end
 

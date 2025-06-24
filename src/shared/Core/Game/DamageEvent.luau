@@ -32,6 +32,7 @@ export type DamageProperties = {
 	BaseDamage: number,
 	DamageType: { [DamageType]: number },
 	DistanceModifiers: { DistanceModifier }?,
+	KillTypes: { string }?,
 }
 
 export type KnockbackProperties = {
@@ -48,12 +49,15 @@ export type DamageEventParams = {
 	DamageOrigin: Vector3?,
 	DamageProperties: DamageProperties,
 	KnockbackProperties: KnockbackProperties?,
+
+	KillTypes: { string },
 }
 
 export type DamageEventResults = {
 	FinalDamage: number,
 	DamageDealt: number,
 	KnockbackVector: Vector3,
+	Killed: boolean,
 }
 
 export type DamageEventSummary = {
@@ -263,7 +267,7 @@ local function applyDistanceModifiers(
 		for i, distanceModifier in distanceModifierList do
 			local distance = self.Distance :: number
 
-			if not distance or distanceModifier.Origin ~= "DAMAGE_ORIGIN" then
+			if not distance or (distanceModifier.Origin and distanceModifier.Origin ~= "DAMAGE_ORIGIN") then
 				distance = (targetOrigin - getDamageOrigin(self, distanceModifier.Origin)).Magnitude
 			end
 
@@ -287,6 +291,7 @@ type Fields = {
 	KnockbackProperties: KnockbackProperties?,
 
 	Results: DamageEventResults?,
+	KillTypes: { string },
 }
 
 export type DamageEvent = setmetatable<Fields, { __index: typeof(DamageEvent) }>
@@ -359,7 +364,7 @@ function DamageEvent.DealDamage(self: DamageEvent): DamageEventResults?
 	local damageDealt = 0
 
 	-- Only do this if we've actually hit something with health
-	if targetHealth ~= -1 then
+	if targetHealth > 0 then
 		damage = self.DamageProperties.BaseDamage
 		damageDealt = damage
 
@@ -385,29 +390,9 @@ function DamageEvent.DealDamage(self: DamageEvent): DamageEventResults?
 		FinalDamage = damage,
 		DamageDealt = damageDealt,
 		KnockbackVector = knockbackVector,
+		Killed = targetHealth > 0 and getHealth(self.Target) <= 0,
 	}
 	self.Results = damageResults
-
-	if
-		self.Attacker
-		and self.Target ~= self.Attacker
-		and self.Attacker.PlayerId
-		and self.Attacker.WorldModel
-		and damage > 0
-	then
-		local recipient = Simulation.GetPlayer(self.Attacker.PlayerId :: number)
-		if recipient then
-			entityIndicatorEvent:Fire({
-				Type = {
-					Damage = true,
-				},
-				EntityId = self.Target.Id,
-				Params = {
-					Damage = damage,
-				},
-			}, recipient)
-		end
-	end
 
 	return damageResults
 end
@@ -424,8 +409,19 @@ local function new(params: DamageEventParams): DamageEvent
 		DamageOrigin = params.DamageOrigin,
 		DamageProperties = params.DamageProperties,
 		KnockbackProperties = params.KnockbackProperties,
+		KillTypes = {},
 	} :: Fields
 	setmetatable(self, DamageEvent)
+
+	local killTypes = params.DamageProperties.KillTypes
+	if killTypes then
+		table.move(killTypes, 1, #killTypes, #self.KillTypes + 1, self.KillTypes)
+	end
+
+	local customKillTypes = params.KillTypes
+	if customKillTypes then
+		table.move(customKillTypes, 1, #customKillTypes, #self.KillTypes + 1, self.KillTypes)
+	end
 
 	return self
 end

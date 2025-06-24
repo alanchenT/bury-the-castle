@@ -19,6 +19,7 @@ type Source<T> = Vide.Source<T>
 type EntityIndicatorParams = {
 	Type: {
 		Damage: true?,
+		Kill: true?,
 	},
 	EntityId: number,
 	Params: {
@@ -205,7 +206,7 @@ entityIndicatorEvent:Connect(function(params: EntityIndicatorParams)
 	local entity = Client.NetworkedEntities[params.EntityId]
 
 	local worldModel = entity.WorldModel
-	if not worldModel then -- This is a useless check, but I wrote it anyways to inflate the lines of code in this file
+	if not worldModel then -- This is a pretty useless check, but I wrote it anyways to inflate the lines of code in this file
 		return
 	end
 

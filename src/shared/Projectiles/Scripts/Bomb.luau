@@ -4,6 +4,7 @@ local Simulation = require("@Core/Simulation/Simulation")
 local Network = require("@Network/Network")
 local Globals = require("@Shared/Globals")
 local DamageEvent = require("@Core/Game/DamageEvent")
+local GameEventTracker = require("@Core/Game/GameEventTracker")
 local AreaOfEffect = require("@Core/AreaOfEffect")
 local Entity = require("@Core/Simulation/Entity")
 
@@ -118,10 +119,13 @@ local function explode(self: Projectile): ()
 
 			DamageProperties = definition.ExplosionDamageProperties,
 			KnockbackProperties = if hitBase then { BaseValue = 0 } else definition.KnockbackProperties,
+
+			KillTypes = { self.Name, "BombExplosion" },
 		} :: DamageEventParams
 
 		local damageEvent = DamageEvent.new(damageParams)
 		local damageResults = damageEvent:DealDamage()
+		GameEventTracker.Damage(damageEvent)
 
 		print(distance, entity.ClassName, damageResults)
 	end

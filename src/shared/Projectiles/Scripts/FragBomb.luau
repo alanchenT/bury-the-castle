@@ -1,13 +1,11 @@
 local RunContext = require("@Shared/RunContext")
 local Projectile = require("../Projectile")
 local Simulation = require("@Core/Simulation/Simulation")
-local DamageEvent = require("@Core/Game/DamageEvent")
 local Bomb = require("./Bomb")
 local FragBombExplosion = require("@Shared/Entities/FragBombExplosion")
 local ReplicateLocalEntity = require("@Core/ReplicateLocalEntity")
 
 type Projectile = Projectile.Projectile
-type DamageProperties = DamageEvent.DamageProperties
 
 export type FragBombDefinition = Bomb.BombDefinition & {
 	Frags: FragBombExplosion.FragBombExplosionDefinition,

@@ -7,6 +7,8 @@ local RandomTables = require("@Utilities/RandomTables")
 local ObjectCache = require("@Utilities/ObjectCache")
 local QueryParams = require("@Core/QueryParams")
 local DamageEvent = require("@Core/Game/DamageEvent")
+local GameEventTracker = require("@Core/Game/GameEventTracker")
+local BulletWhiz = require("@Shared/Effects/BulletWhiz")
 
 local p = require("@Network/Protocol")
 
@@ -50,6 +52,16 @@ local protocol = p.build(p.table({
 
 local fragCache = ObjectCache.new("FragBombExplosionFrags", AssetManager.GetModel("Frag"))
 
+local playbackSpeedGenerator = Random.new()
+local bulletWhizParams = {
+	Sound = "effects/frag_whiz",
+	MaxDistance = 20,
+	SoundModifier = function(sound: Sound, distance: number)
+		sound.Volume = 0.2
+		sound.PlaybackSpeed = playbackSpeedGenerator:NextNumber(0.25, 1)
+	end,
+}
+
 local FragBombExplosion = {
 	ClassName = "FragBombExplosion",
 	IsLocal = true,
@@ -90,8 +102,9 @@ local function dealDamage(self: FragBombExplosion, entity: any): ()
 	} :: DamageEventParams
 
 	local damageEvent = DamageEvent.new(damageParams)
-	local damageResults = damageEvent:DealDamage()
-	-- warn(entity.ClassName, damageResults)
+	damageEvent:DealDamage()
+
+	GameEventTracker.Damage(damageEvent)
 end
 
 local function initFragWorldModel(part: BasePart, cFrame: CFrame): ()
@@ -130,6 +143,8 @@ function FragBombExplosion.Init(self: FragBombExplosion): ()
 			fragStatus.WorldModel = worldModel
 
 			initFragWorldModel(worldModel, fragStatus.CFrame)
+
+			BulletWhiz.Create(worldModel, bulletWhizParams)
 		end
 
 		table.insert(self.FragList, fragStatus)
@@ -162,6 +177,9 @@ function FragBombExplosion.Update(self: FragBombExplosion): ()
 			fragStatus.Finished = true :: false -- This is dumb
 
 			if RunContext.IsClient then
+				BulletWhiz.Update(worldModel, result.Position, result.Position + result.Normal)
+				task.delay(0, BulletWhiz.Destroy, worldModel)
+
 				worldModel:PivotTo(fragStatus.CFrame)
 				worldModel.Transparency = 1
 				-- ClientEffects.QueueEffect({
@@ -191,6 +209,7 @@ function FragBombExplosion.Update(self: FragBombExplosion): ()
 		fragStatus.CFrame = CFrame.lookAt(nextPosition, nextPosition + velocity - Vector3.new(0, 0.1, 0))
 
 		if RunContext.IsClient then
+			BulletWhiz.Update(worldModel, fragCFrame.Position, nextPosition)
 			worldModel:PivotTo(fragStatus.CFrame)
 		end
 	end

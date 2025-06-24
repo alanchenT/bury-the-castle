@@ -53,6 +53,16 @@ local DEFINITIONS = {
 		})),
 		Reliability = "UNRELIABLE",
 	},
+
+	KillFeed = {
+		Protocol = p.build(p.table({
+			TargetId = p.u16,
+			KillerId = p.optional(p.u16),
+			AssistId = p.optional(p.u16),
+			KillTypes = p.array(p.keys(require("@Core/KillTypes"))),
+		})),
+		Reliability = "RELIABLE",
+	},
 }
 
 local localPlayer = Players.LocalPlayer

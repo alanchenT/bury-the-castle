@@ -24,7 +24,7 @@ export type ServerState = {
 	Entities: { [number]: Entity },
 }
 
-local currentSnapshot = {}
+local currentSnapshot: { [number]: { [number]: Entity } } = {}
 local isBuilding = false
 
 local currentTick = -1

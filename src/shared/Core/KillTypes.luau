@@ -1,0 +1,20 @@
+return {
+	Default = { Image = "default" },
+
+	World = {}, -- Default kill type
+	Suicide = {},
+
+	BombExplosion = { Image = "bomb_explosion" },
+
+	Bomb = { Image = "bomb" },
+	MiniBomb = { Image = "bomb" },
+	BouncyBomb = { Image = "bomb" },
+	StickyBomb = { Image = "sticky_bomb" },
+	FloatingBomb = { Image = "bomb" },
+	ClusterBomb = { Image = "bomb" },
+	FragBomb = { Image = "bomb" },
+	MagneticBomb = { Image = "bomb" },
+	SingularityBomb = { Image = "bomb" },
+
+	FragBombFrag = {},
+}

@@ -13,4 +13,8 @@ return {
 		damage = { Id = 2868331684 },
 		kill = { Id = 2866718318 },
 	},
+
+	effects = {
+		frag_whiz = { Id = 92387458125824 },
+	},
 }

@@ -12,6 +12,7 @@ local BaseItem = require("@Shared/Items/BaseItem")
 local Inventory = require("./Inventory")
 local Input = require("@Client/Input")
 local Signal = require("@Utilities/Signal")
+local TableUtilities = require("@Utilities/TableUtilities")
 local NumberValue = require("@Utilities/NumberValue")
 
 local p = require("@Network/Protocol")
@@ -97,7 +98,7 @@ local function createBoundingBox(model: Model): BasePart
 	boundingBox.Size = getModelBoundingBoxSize(model)
 	boundingBox.Transparency = 1
 	boundingBox.Position = primaryPart.Position
-	boundingBox.Parent = primaryPart
+	boundingBox.Parent = model
 
 	local weld = Instance.new("WeldConstraint")
 	weld.Name = "BoundingBoxWeld"
@@ -111,6 +112,10 @@ end
 local function setModelChildrenCollision(model: Model): ()
 	for i, part in model:GetChildren() do
 		if not part:IsA("Part") then
+			continue
+		end
+
+		if part.Name == "BoundingBox" then
 			continue
 		end
 
@@ -171,6 +176,7 @@ type Fields = {
 	Position: Vector3,
 
 	Values: { [string]: NumberValue },
+	ValueOverrides: { [string]: number },
 
 	Died: Signal<>,
 }
@@ -222,6 +228,8 @@ function Character.CreateItems(self: Character): ()
 end
 
 function Character.SetValues(self: Character, values: { [string]: number }): ()
+	values = TableUtilities.Reconcile(self.ValueOverrides, values)
+
 	for valueName, initialValue in values do
 		local value = self.Values[valueName]
 
@@ -231,6 +239,18 @@ function Character.SetValues(self: Character, values: { [string]: number }): ()
 			value:SetBaseValue(initialValue)
 		end
 	end
+end
+
+function Character.GetName(self: Character): string
+	if self.PlayerRecord and self.PlayerRecord.Player then -- TODO
+		return self.PlayerRecord.Player.Name
+	end
+
+	if not self.WorldModel then
+		return self.ClassName
+	end
+
+	return self.WorldModel.Name
 end
 
 function Character.SetPlayerClass(self: Character, class: PlayerClass): ()
@@ -292,7 +312,9 @@ function Character.Spawn(self: Character, position: Vector3?): ()
 	local worldModel = self.WorldModel
 	if worldModel then
 		self:LockWorldModel(false)
-		worldModel:PivotTo(CFrame.new(30, 20, -40)) -- TODO: DETERMINE SPAWN POSITION
+
+		local spawnPosition = position or Vector3.new(30, 20, -40)
+		worldModel:PivotTo(CFrame.new(spawnPosition)) -- TODO: DETERMINE SPAWN POSITION
 	end
 
 	self:CreateItems()
@@ -450,7 +472,7 @@ local function new(player: Player?): Character
 		Position = Vector3.zero,
 
 		ItemMap = {},
-		Values = {},
+		ValueOverrides = {},
 	} :: Fields
 	setmetatable(self, Character)
 

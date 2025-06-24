@@ -487,7 +487,7 @@ function Protocol.bitfield(items: { [string]: any }): Field<{ [string]: any }>
 	local bytesPerOperation = math.ceil(bitsPerOperation / 8)
 
 	return {
-		Type = "map",
+		Type = "bitfield",
 
 		Serialize = function(b: Buffer, data: { [string]: any }): ()
 			local bits = 0
