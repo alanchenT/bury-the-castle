@@ -37,10 +37,12 @@ Simulation.Init()
 require("@Client/Camera")
 
 local Vide = require("@Packages/vide")
+local usePx = require("@Packages/usePx")
 local root = Vide.root
 
 local hud = require("@UI/Hud/Hud")
 root(function()
+	usePx.mount()
 	hud().Parent = playerGui
 end)
 

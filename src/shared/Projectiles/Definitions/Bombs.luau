@@ -42,6 +42,49 @@ local Bombs = {
 		BlastRadius = 15,
 	},
 
+	SquareBomb = {
+		Name = "SquareBomb",
+		DisplayName = "Square Bomb",
+		Module = "Bomb",
+
+		WorldModel = {
+			Name = "SquareBomb",
+			Scale = 2.5,
+		},
+
+		CustomPhysicalProperties = {
+			Density = 1,
+			Elasticity = 0.2,
+			ElasticityWeight = 1,
+			Friction = 2,
+			FrictionWeight = 95,
+		},
+
+		GravityScale = 0.5,
+
+		Fuse = 20,
+
+		KnockbackProperties = {
+			BaseValue = 400,
+
+			DistanceModifiers = {
+				{ Min = 0.75, Max = 1.35, MinDistance = 12, MaxDistance = 5 },
+			},
+		},
+
+		ExplosionDamageProperties = {
+			BaseDamage = 100,
+			DamageType = { BLAST = 1 },
+
+			DistanceModifiers = {
+				{ Origin = "ATTACKER", Min = 0.5, Max = 1.35, MinDistance = 240, MaxDistance = 30 },
+				{ Min = 0.5, Max = 1.35, MinDistance = 12, MaxDistance = 5 },
+			},
+		},
+
+		BlastRadius = 15,
+	},
+
 	MiniBomb = {
 		Name = "MiniBomb",
 		DisplayName = "Mini Bomb",
@@ -274,7 +317,7 @@ local Bombs = {
 				DamageType = { BULLET = 1 },
 
 				DistanceModifiers = {
-					{ Min = 0.5, Max = 1.35, MinDistance = 100, MaxDistance = 20 },
+					{ Min = 0.5, Max = 1.35, MinDistance = 40, MaxDistance = 10 },
 				},
 
 				KillTypes = { "FragBombFrag" },
@@ -284,7 +327,7 @@ local Bombs = {
 				BaseValue = 200,
 
 				DistanceModifiers = {
-					{ Min = 0.75, Max = 1.35, MinDistance = 100, MaxDistance = 20 },
+					{ Min = 0.75, Max = 1.35, MinDistance = 40, MaxDistance = 20 },
 				},
 			},
 
@@ -293,7 +336,7 @@ local Bombs = {
 				DamageType = { BULLET = 1 },
 
 				DistanceModifiers = {
-					{ Min = 0.5, Max = 1.5, MinDistance = 30, MaxDistance = 10 },
+					{ Min = 0.5, Max = 1.5, MinDistance = 40, MaxDistance = 10 },
 				},
 			},
 		},
@@ -432,7 +475,7 @@ local Bombs = {
 		Singularity = {
 			PullStrength = 1500000,
 			PullRadius = 36,
-			Lifetime = 8,
+			Lifetime = 6,
 		},
 	},
 }

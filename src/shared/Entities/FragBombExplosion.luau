@@ -16,6 +16,7 @@ type DamageProperties = DamageEvent.DamageProperties
 type KnockbackProperties = DamageEvent.KnockbackProperties
 type DamageEventParams = DamageEvent.DamageEventParams
 type ObjectCache = ObjectCache.ObjectCache
+type BulletWhizParams = BulletWhiz.BulletWhizParams
 
 type FragStatus = {
 	CFrame: CFrame,
@@ -53,12 +54,12 @@ local protocol = p.build(p.table({
 local fragCache = ObjectCache.new("FragBombExplosionFrags", AssetManager.GetModel("Frag"))
 
 local playbackSpeedGenerator = Random.new()
-local bulletWhizParams = {
+local bulletWhizParams: BulletWhizParams = {
 	Sound = "effects/frag_whiz",
 	MaxDistance = 20,
 	SoundModifier = function(sound: Sound, distance: number)
-		sound.Volume = 0.2
-		sound.PlaybackSpeed = playbackSpeedGenerator:NextNumber(0.25, 1)
+		sound.Volume = 0.25
+		sound.PlaybackSpeed = playbackSpeedGenerator:NextNumber(0.2, 1.8)
 	end,
 }
 

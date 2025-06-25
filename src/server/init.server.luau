@@ -67,7 +67,7 @@ local function playerAdded(player: Player): ()
 		Primary = "LeftArm",
 		Secondary = "RightArm",
 		Bomb1 = "StickyBomb",
-		Bomb2 = "SingularityBomb",
+		Bomb2 = "SquareBomb",
 		Bomb3 = "MagneticBomb",
 		Bomb4 = "FragBomb",
 		Utility1 = "BoosterCharge",
@@ -165,8 +165,8 @@ local function spawnDummy(position: Vector3)
 	Simulation.Insert(character)
 	character:SetWorldModel(rig)
 	character.ValueOverrides = {
-		MaxHealth = 100,
-		Health = 100,
+		MaxHealth = 300,
+		Health = 300,
 	}
 	character:Spawn(position)
 

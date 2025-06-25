@@ -15,6 +15,7 @@ return {
 	FragBomb = { Image = "bomb" },
 	MagneticBomb = { Image = "bomb" },
 	SingularityBomb = { Image = "bomb" },
+	SquareBomb = { Image = "bomb" },
 
-	FragBombFrag = {},
+	FragBombFrag = { Image = "frag_bomb_frags" },
 }

@@ -9,7 +9,9 @@ local Update = require("@UI/Update")
 local KillTypes = require("@Core/KillTypes")
 
 local Vide = require("@Packages/vide")
-local create, source, values, effect, spring = Vide.create, Vide.source, Vide.values, Vide.effect, Vide.spring
+local create, source, values = Vide.create, Vide.source, Vide.values
+
+local usePx = require("@Packages/usePx")
 
 local killFeedEvent = Network.Event("KillFeed")
 
@@ -42,6 +44,9 @@ type KillFeedProperties = {
 }
 
 local MAX_ENTRIES = 6
+
+local RELEVANT_DISPLAY_TIME = 8
+local DISPLAY_TIME = 5
 
 local function killIcon(properties: KillIconProperties): ImageLabel
 	local killType = KillTypes[properties.Type]
@@ -83,8 +88,8 @@ local function killIconContainer(icons: { ImageLabel })
 		BackgroundTransparency = 1,
 
 		create("UIPadding")({
-			PaddingRight = UDim.new(0, 10),
-			PaddingLeft = UDim.new(0, 10),
+			PaddingRight = usePx(UDim.new(0, 10)),
+			PaddingLeft = usePx(UDim.new(0, 10)),
 		}),
 
 		create("UIListLayout")({
@@ -123,7 +128,7 @@ local function killFeedEntry(properties: KillFeedEntryProperties)
 	end
 
 	return create("Frame")({
-		Size = UDim2.fromOffset(0, 24),
+		Size = usePx(UDim2.fromOffset(0, 32)),
 		AutomaticSize = Enum.AutomaticSize.X,
 
 		LayoutOrder = properties.Index,
@@ -132,12 +137,12 @@ local function killFeedEntry(properties: KillFeedEntryProperties)
 		BackgroundColor3 = if params.IsRelevant then Styles.Colors.Pearl else Styles.Colors.LightGray,
 
 		create("UICorner")({
-			CornerRadius = UDim.new(0, 7),
+			CornerRadius = usePx(UDim.new(0, 7)),
 		}),
 
 		create("UIPadding")({
-			PaddingRight = UDim.new(0, 18),
-			PaddingLeft = UDim.new(0, 18),
+			PaddingRight = usePx(UDim.new(0, 18)),
+			PaddingLeft = usePx(UDim.new(0, 18)),
 		}),
 
 		create("UIListLayout")({
@@ -156,7 +161,7 @@ local function killFeedEntry(properties: KillFeedEntryProperties)
 
 			Font = Styles.Fonts.Bold,
 			Text = killerText,
-			TextSize = 18,
+			TextSize = usePx(24),
 			TextColor3 = Styles.Colors.Black, -- TODO
 			--TextXAlignment = Enum.TextXAlignment.Right,
 		}),
@@ -173,7 +178,7 @@ local function killFeedEntry(properties: KillFeedEntryProperties)
 
 			Font = Styles.Fonts.Bold,
 			Text = target:GetName(),
-			TextSize = 18,
+			TextSize = usePx(24),
 			TextColor3 = Styles.Colors.Black, -- TODO
 			--TextXAlignment = Enum.TextXAlignment.Left,
 		}),
@@ -201,7 +206,7 @@ return function(properties: KillFeedProperties)
 		table.insert(entries, params)
 		entriesSource(entries)
 
-		task.delay(if params.IsRelevant then 10 else 5, function()
+		task.delay(if params.IsRelevant then RELEVANT_DISPLAY_TIME else DISPLAY_TIME, function()
 			for i, values in entries do
 				if values == params then
 					table.remove(entries, i)
@@ -214,6 +219,7 @@ return function(properties: KillFeedProperties)
 	killFeedEvent:Connect(insertEntry)
 
 	return create("Frame")({
+		Name = "KillFeed",
 		AnchorPoint = properties.AnchorPoint,
 		Position = properties.Position,
 		Size = properties.Size,
@@ -228,7 +234,7 @@ return function(properties: KillFeedProperties)
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			VerticalAlignment = Enum.VerticalAlignment.Top,
 			FillDirection = Enum.FillDirection.Vertical,
-			Padding = UDim.new(0, 3),
+			Padding = usePx(UDim.new(0, 3)),
 		}),
 
 		values(entriesSource, function(value: KillFeedParams, i: Source<number>)

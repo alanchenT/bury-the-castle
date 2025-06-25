@@ -161,7 +161,7 @@ function AreaOfEffect.Sphere(
 	end
 
 	if debugMode then
-		VisualDebug.Sphere(position, radius)
+		VisualDebug.Sphere(position, radius, 1)
 	end
 
 	return distances

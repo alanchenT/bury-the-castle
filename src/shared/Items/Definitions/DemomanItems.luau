@@ -134,6 +134,30 @@ return {
 		},
 	},
 
+	SquareBomb = {
+		InheritsFrom = "HeldBomb",
+
+		Name = "SquareBomb",
+		DisplayName = "Square Bomb",
+
+		Values = {
+			Cooldown = 6,
+		},
+
+		WorldModel = {
+			Name = "SquareBomb",
+			Attach = "RightHand",
+			C0 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+			C1 = {
+				Position = Vector3.zero,
+				Orientation = Vector3.zero,
+			},
+		},
+	},
+
 	MiniBomb = {
 		InheritsFrom = "HeldBomb",
 
