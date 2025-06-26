@@ -1,6 +1,7 @@
 local RunService = game:GetService("RunService")
 
 local Client = require("@Core/Simulation/Client")
+local Input = require("@Client/Input")
 local Simulation = require("@Core/Simulation/Simulation")
 local Character = require("@Shared/Character/Character")
 local Signal = require("@Utilities/Signal")
@@ -11,10 +12,22 @@ local source = Vide.source
 type Source<T> = Vide.Source<T>
 type Signal<T...> = Signal.Signal<T...>
 type Character = Character.Character
+type InputInfo = Input.InputInfo
+
+export type Layer = "MainMenu" | "Backpack" | "Hud"
 
 local uiUpdateSignal = Signal.new() :: Signal<number>
 
-local characterEntityIdSource = source() :: Source<number>
+local characterEntityIdSource = source(-1) :: Source<number>
+
+local layerInputs: { [Input.Input]: Layer | { Layer } } = {
+	M = "MainMenu",
+	N = { "MainMenu", "Backpack" },
+}
+
+local layerStack = {} :: { Layer }
+local layerMap = {} :: { [Layer]: true }
+local layerStackSource = source(layerStack)
 
 local function getLocalCharacter(): Character?
 	local id = characterEntityIdSource()
@@ -26,6 +39,78 @@ local function getLocalCharacter(): Character?
 
 	return entity :: Character
 end
+
+local function getLayerIndex(name: Layer): number?
+	return table.find(layerStack, name)
+end
+
+local function pushLayerStack(layer: Layer | { Layer }): ()
+	if type(layer) == "string" then
+		if layerMap[layer] then -- Already enabled
+			return
+		end
+
+		table.insert(layerStack, layer)
+		layerMap[layer] = true
+	else
+		for i, layerName in layer do
+			if layerMap[layerName] then -- Already enabled
+				continue
+			end
+
+			table.insert(layerStack, layerName)
+			layerMap[layerName] = true
+		end
+	end
+
+	layerStackSource(layerStack)
+end
+
+local function popLayerStack(index: number): ()
+	while #layerStack >= index do
+		local layerName = table.remove(layerStack, index)
+
+		if layerName then
+			layerMap[layerName] = nil
+		end
+	end
+
+	layerStackSource(layerStack)
+end
+
+local function getCurrentLayer(): Layer?
+	local stack = layerStackSource()
+	return stack[#stack]
+end
+
+local function isLayerActive(layerName: string): boolean
+	return table.find(layerStackSource(), layerName) ~= nil
+end
+
+Input.InputState.OnInput:Connect(function(input: InputInfo)
+	if input.State ~= "BEGIN" then
+		return
+	end
+
+	local layer = layerInputs[input.Name]
+	if not layer then
+		return
+	end
+
+	local layerToCheck: Layer
+	if type(layer) == "table" then
+		layerToCheck = layer[#layer]
+	else
+		layerToCheck = layer
+	end
+
+	if layerMap[layerToCheck] then -- Pop layer
+		local index = getLayerIndex(layerToCheck) :: number
+		popLayerStack(index)
+	else
+		pushLayerStack(layer)
+	end
+end)
 
 RunService.PostSimulation:Connect(function(deltaTime: number)
 	local characterEntity = Client.GetOwnedEntityOfClass("Character")
@@ -41,6 +126,9 @@ end)
 
 return {
 	UpdateSignal = uiUpdateSignal,
+	LayerStack = layerStackSource,
+	GetCurrentLayer = getCurrentLayer,
+	IsLayerActive = isLayerActive,
 	GetLocalCharacter = getLocalCharacter,
 	CharacterEntityId = characterEntityIdSource,
 }

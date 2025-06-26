@@ -6,4 +6,6 @@ return {
 		sticky_bomb = { Id = 74479156309352 },
 		frag_bomb_frags = { Id = 140245971545459 },
 	},
+
+	game_logo = { Id = 138364980324106 },
 }

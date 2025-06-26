@@ -206,9 +206,9 @@ local function serializeFullSnapshot(playerId: number, serverTick: number, entit
 			copyBuffer(sendQueue, cachedBuffer)
 		else
 			local sendData = Entity.GenerateFullSendData(entity)
-			if sendData.Proxy then
-				sendData = sendData.Proxy.Send(sendData, playerId)
-			end
+			-- if sendData.Proxy then
+			-- 	sendData = sendData.Proxy.Send(sendData, playerId)
+			-- end
 
 			local entityBuffer = Entity.SerializeFull(sendData)
 			if not entityBuffer then
@@ -268,9 +268,9 @@ local function serializeDeltaSnapshot(
 		else
 			if not comparisonEntities[entityId] then -- Full snapshot
 				local sendData = Entity.GenerateFullSendData(entity)
-				if sendData.Proxy then
-					sendData = sendData.Proxy.Send(sendData, playerId)
-				end
+				-- if sendData.Proxy then
+				-- 	sendData = sendData.Proxy.Send(sendData, playerId)
+				-- end
 
 				local entityBuffer = Entity.SerializeFull(sendData)
 				if not entityBuffer then
@@ -291,9 +291,9 @@ local function serializeDeltaSnapshot(
 
 			local shouldCache = entity.Proxy == nil
 
-			if entity.Proxy then
-				deltas = entity.Proxy.Send(deltas, playerId)
-			end
+			-- if entity.Proxy then
+			-- 	deltas = entity.Proxy.Send(deltas, playerId)
+			-- end
 
 			local entityBuffer = Entity.SerializeDelta(entity, deltas)
 

@@ -72,6 +72,8 @@ return function(properties: Properties)
 	end)
 
 	return create("Frame")({
+		Name = "Inventory",
+
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = properties.Position,
 		Size = properties.Size,

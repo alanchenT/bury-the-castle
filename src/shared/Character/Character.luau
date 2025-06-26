@@ -13,7 +13,11 @@ local Inventory = require("./Inventory")
 local Input = require("@Client/Input")
 local Signal = require("@Utilities/Signal")
 local TableUtilities = require("@Utilities/TableUtilities")
-local NumberValue = require("@Utilities/NumberValue")
+
+local Charm = require("@Packages/charm")
+
+local atom = Charm.atom
+local subscribe = Charm.subscribe
 
 local p = require("@Network/Protocol")
 local proxy = require("@Network/Proxy")
@@ -27,7 +31,6 @@ type PlayerClass = PlayerClass.PlayerClass
 type Inventory = Inventory.Inventory
 type BaseItem = BaseItem.BaseItem
 type Signal<T...> = Signal.Signal<T...>
-type NumberValue = NumberValue.NumberValue
 
 type PlayerClassDefinition = {
 	Values: { [string]: number },
@@ -70,7 +73,7 @@ end
 
 local proxyTable = proxy.table({
 	Fields = {
-		Values = proxy.numberValueTable(),
+		Values = proxy.atomTable(),
 	},
 })
 --[[
@@ -175,7 +178,7 @@ type Fields = {
 
 	Position: Vector3,
 
-	Values: { [string]: NumberValue },
+	Values: { [string]: Charm.Atom<number> },
 	ValueOverrides: { [string]: number },
 
 	Died: Signal<>,
@@ -228,15 +231,15 @@ function Character.CreateItems(self: Character): ()
 end
 
 function Character.SetValues(self: Character, values: { [string]: number }): ()
-	values = TableUtilities.Reconcile(self.ValueOverrides, values)
+	values = TableUtilities.Reconcile(self.ValueOverrides, values) :: { [string]: number }
 
 	for valueName, initialValue in values do
 		local value = self.Values[valueName]
 
 		if not value then
-			self.Values[valueName] = NumberValue.new(initialValue)
+			self.Values[valueName] = atom(initialValue)
 		else
-			value:SetBaseValue(initialValue)
+			self.Values[valueName](initialValue)
 		end
 	end
 end
@@ -325,7 +328,7 @@ function Character.Respawn(self: Character): ()
 end
 
 function Character.IsDead(self: Character): boolean
-	return self.Values.Health.Value <= 0
+	return self.Values.Health() <= 0
 end
 
 function Character.GetBoundingBox(self: Character): BasePart?
@@ -350,8 +353,8 @@ end
 
 function Character.Init(self: Character): ()
 	self.Values = {
-		Health = NumberValue.new(0),
-		MaxHealth = NumberValue.new(0),
+		Health = atom(0),
+		MaxHealth = atom(0),
 	}
 
 	self.InputState = InputState.new()
@@ -375,8 +378,9 @@ function Character.Init(self: Character): ()
 		self.Inventory:OnInput(inputInfo)
 	end)
 
-	self.Values.Health.ValueChangedSignal:Connect(function(old: number, new: number)
-		if new <= 0 then
+	-- This is dumb
+	subscribe(self.Values.Health :: () -> number, function(state: number, prev: number)
+		if state <= 0 then
 			self.Died:Fire()
 
 			self.Inventory:DestroyItems()

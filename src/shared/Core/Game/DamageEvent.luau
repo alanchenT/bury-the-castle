@@ -1,11 +1,8 @@
 local Types = require("@Types")
-local Network = require("@Network/Network")
 local Simulation = require("@Core/Simulation/Simulation")
 local Base = require("./Base")
 local Character = require("@Shared/Character/Character")
 local Projectile = require("@Shared/Projectiles/Projectile")
-
-local entityIndicatorEvent = Network.Event("EntityIndicator")
 
 type Entity = Types.Entity
 type Base = Base.Base
@@ -88,7 +85,7 @@ end
 local function getHealth(entity: any): number
 	if entity.Classes.Character then
 		local character = entity :: Character
-		return character.Values.Health.Value
+		return character.Values.Health()
 	elseif entity.ClassName == "Base" then
 		local base = entity :: Base
 		return base.Health
@@ -108,7 +105,7 @@ local function dealDamage(entity: any, damage: number): ()
 
 		-- This is dumb
 		local health = character.Values.Health
-		health:SetBaseValue(health.Value - damage)
+		health(health() - damage)
 	elseif entity.ClassName == "Base" then
 		local base = entity :: Base
 		base.Health -= damage

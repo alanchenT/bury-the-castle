@@ -3,7 +3,9 @@ local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
 
 local Vide = require("@Packages/vide")
-local create, source, derive = Vide.create, Vide.source, Vide.derive
+local create, source, derive, effect = Vide.create, Vide.source, Vide.derive, Vide.effect
+
+local useAtom = require("@Packages/useAtom")
 
 type Source<T> = Vide.Source<T>
 type Character = Character.Character
@@ -13,24 +15,11 @@ export type Properties = {
 	Size: UDim2,
 }
 
-local function updateSources(healthSource: Source<number>, maxHealthSource: Source<number>)
-	local character = Update.GetLocalCharacter()
-	if not character then
-		healthSource(-1)
-		return
-	end
-
-	healthSource(character.Values.Health.Value)
-	maxHealthSource(character.Values.MaxHealth.Value)
-end
-
 return function(properties: Properties)
-	local health = source(100)
-	local maxHealth = source(health())
+	local character = Update.GetLocalCharacter() :: Character
 
-	Update.UpdateSignal:Connect(function()
-		updateSources(health, maxHealth)
-	end)
+	local health = useAtom(character.Values.Health)
+	local maxHealth = useAtom(character.Values.MaxHealth)
 
 	local getHealthText = derive(function(): string
 		return tostring(health()) .. " / " .. tostring(maxHealth())
@@ -41,6 +30,7 @@ return function(properties: Properties)
 	end)
 
 	return create("Frame")({
+		Name = "HealthBar",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = properties.Position,
 		Size = properties.Size,

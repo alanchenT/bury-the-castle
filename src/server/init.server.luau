@@ -141,8 +141,8 @@ Simulation.Insert(character)
 character:SetWorldModel(dummy)
 character:Spawn()
 
-character.Values.MaxHealth.Value = 500000
-character.Values.Health.Value = 500000
+character.Values.MaxHealth(500000)
+character.Values.Health(500000)
 
 task.delay(3, function()
 	character.InputState:Press("2")

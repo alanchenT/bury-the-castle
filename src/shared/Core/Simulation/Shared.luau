@@ -15,9 +15,14 @@ local entitiesByClass = {} :: { [string]: { any } }
 -- This is dumb: metatable shenanigans
 local function copyEntityState(entity: Entity): Entity
 	local copy = TableUtilities.DeepCopy(entity)
-	setmetatable(copy, getmetatable(entity :: any))
 
-	return copy
+	if entity.Proxy then
+		copy = entity.Proxy.Send(copy)
+	end
+
+	setmetatable(copy, getmetatable(entity))
+
+	return copy :: any
 end
 
 local Shared = {

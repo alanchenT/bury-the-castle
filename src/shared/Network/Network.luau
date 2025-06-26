@@ -63,6 +63,14 @@ local DEFINITIONS = {
 		})),
 		Reliability = "RELIABLE",
 	},
+
+	UpdateInventory = {
+		Protocol = p.build(p.table({
+			ClassId = p.u8,
+			SlotId = p.u8,
+		})),
+		Reliability = "RELIABLE",
+	},
 }
 
 local localPlayer = Players.LocalPlayer

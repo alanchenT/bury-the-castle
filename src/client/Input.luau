@@ -3,7 +3,8 @@ local UserInputService = game:GetService("UserInputService")
 local Types = require("@Types")
 local InputState = require("@Shared/Input/InputState")
 
-type Input = Types.Input
+export type Input = Types.Input
+export type InputInfo = InputState.InputInfo
 
 local DEFAULT_KEYBINDS: { [EnumItem]: Input } = {
 	[Enum.UserInputType.MouseButton1] = "MOUSE1",
@@ -20,6 +21,9 @@ local DEFAULT_KEYBINDS: { [EnumItem]: Input } = {
 	[Enum.KeyCode.C] = "C",
 
 	[Enum.KeyCode.V] = "V",
+
+	[Enum.KeyCode.M] = "M",
+	[Enum.KeyCode.N] = "N",
 
 	[Enum.KeyCode.W] = "W",
 	[Enum.KeyCode.A] = "A",

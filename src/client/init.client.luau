@@ -24,14 +24,6 @@ local ObjectCache = require("@Utilities/ObjectCache")
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer.PlayerGui
 
--- This is stupid
--- local ReplicatedStorage = game:GetService("ReplicatedStorage")
--- for i, instance in ReplicatedStorage:GetDescendants() do
--- 	if instance:IsA("ModuleScript") then
--- 		local r = require(instance) :: any
--- 	end
--- end
-
 Simulation.Init()
 
 require("@Client/Camera")
@@ -41,8 +33,12 @@ local usePx = require("@Packages/usePx")
 local root = Vide.root
 
 local hud = require("@UI/Hud/Hud")
+local mainMenu = require("@UI/Menu/MainMenu")
+
 root(function()
 	usePx.mount()
+	mainMenu().Parent = playerGui
+
 	hud().Parent = playerGui
 end)
 

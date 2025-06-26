@@ -1,13 +1,7 @@
 {
     "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
     "luau-lsp.fflags.override": {
-        "LuauSolverV2": "true",
-        "LuauCheckRecursionLimit": "10000",
-        "LuauVisitRecursionLimit": "5000",
-        "LuauTypeInferIterationLimit": "10000",
-        "LuauTypeInferTypePackLoopLimit": "20000",
-        "LuauTypeInferRecursionLimit": "5000",
-        "LuauTarjanChildLimit": "10000"
+        "LuauSolverV2": "true"
     },
     "stylua.targetReleaseVersion": "latest",
 }

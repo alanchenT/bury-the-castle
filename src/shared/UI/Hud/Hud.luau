@@ -1,12 +1,20 @@
 local Simulation = require("@Core/Simulation/Simulation")
+local Update = require("@UI/Update")
 
-local HealthBar = require("./HealthBar")
-local BaseHealthBar = require("./BaseHealthBar")
-local Inventory = require("./Inventory")
-local KillFeed = require("./KillFeed")
+-- Very, very dumb
+while Update.GetLocalCharacter() == nil do
+	task.wait()
+end
+
+local healthBar = require("./HealthBar")
+local baseHealthBar = require("./BaseHealthBar")
+local inventory = require("./Inventory")
+local killFeed = require("./KillFeed")
 
 local Vide = require("@Packages/vide")
+
 local create = Vide.create
+local derive = Vide.derive
 
 require("./BombFuseIndicators")
 require("./EntityIndicators")
@@ -14,30 +22,32 @@ require("./EntityIndicators")
 return function()
 	return create("ScreenGui")({
 		Name = "Hud",
-		Enabled = true,
+		Enabled = derive(function()
+			return #Update.LayerStack() == 0
+		end),
 
-		HealthBar({
+		healthBar({
 			Position = UDim2.fromScale(0.15, 0.9),
 			Size = UDim2.fromScale(0.2, 0.1),
 		}),
-		Inventory({
+		inventory({
 			Position = UDim2.fromScale(0.5, 0.9),
 			Size = UDim2.fromScale(0.5, 0.1),
 		}),
 
-		BaseHealthBar({
+		baseHealthBar({
 			Position = UDim2.fromScale(0.75, 0.05),
 			Size = UDim2.fromScale(0.2, 0.05),
 			Team = "BLUE",
 		}),
 
-		BaseHealthBar({
+		baseHealthBar({
 			Position = UDim2.fromScale(0.25, 0.05),
 			Size = UDim2.fromScale(0.2, 0.05),
 			Team = "RED",
 		}),
 
-		KillFeed({
+		killFeed({
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
 			Size = UDim2.fromScale(0.3, 0.4),

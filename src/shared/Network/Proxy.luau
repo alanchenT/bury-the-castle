@@ -1,14 +1,19 @@
 local NumberValue = require("@Utilities/NumberValue")
 local TableUtilities = require("@Utilities/TableUtilities")
 
+local Charm = require("@Packages/charm")
+local atom = Charm.atom
+
+type Atom<T> = Charm.Atom<T>
+
 export type PlayerFilter = (playerId: number) -> boolean
 export type SendProxy = (sendData: any) -> any
-export type ReceiveProxy = (recvData: any, target: any) -> ()
+export type ReceiveProxy = (recvData: any, target: any) -> any
 
 export type Proxy = {
 	Fields: { [string]: Proxy }?,
-	Send: (sendData: any, playerId: number) -> any?,
-	Receive: (recvData: any, target: any, playerId: number) -> (),
+	Send: (sendData: any, playerId: number?) -> any?,
+	Receive: (recvData: any, target: any, playerId: number?) -> any?,
 }
 
 export type ProxyParams = {
@@ -52,20 +57,20 @@ function Proxy.field(params: ProxyParams): Proxy
 	local send, receive = params.Send, params.Receive
 
 	return {
-		Send = function(sendData: any, playerId: number)
-			if not playerFilter(playerId) then
+		Send = function(sendData: any, playerId: number?)
+			if playerId and not playerFilter(playerId) then
 				return nil
 			end
 
 			return send(sendData)
 		end,
 
-		Receive = function(recvData: any, target: any, playerId: number)
-			if not playerFilter(playerId) then
+		Receive = function(recvData: any, target: any, playerId: number?)
+			if playerId and not playerFilter(playerId) then
 				return
 			end
 
-			receive(recvData, target)
+			return receive(recvData, target)
 		end,
 	}
 end
@@ -80,8 +85,8 @@ function Proxy.table(params: ProxyTableParams): Proxy
 	return {
 		Fields = fields,
 
-		Send = function(sendData: any, playerId: number)
-			if not playerFilter(playerId) then
+		Send = function(sendData: any, playerId: number?)
+			if playerId and not playerFilter(playerId) then
 				return nil
 			end
 
@@ -103,8 +108,8 @@ function Proxy.table(params: ProxyTableParams): Proxy
 			return data
 		end,
 
-		Receive = function(recvData: any, target: any, playerId: number)
-			if not playerFilter(playerId) then
+		Receive = function(recvData: any, target: any, playerId: number?)
+			if playerId and not playerFilter(playerId) then
 				return
 			end
 
@@ -118,7 +123,53 @@ function Proxy.table(params: ProxyTableParams): Proxy
 					continue
 				end
 
-				proxy.Receive(recvData[fieldName], target[fieldName], playerId)
+				local ret = proxy.Receive(recvData[fieldName], target[fieldName], playerId)
+				if ret ~= nil then -- For primitives
+					target[fieldName] = ret
+				end
+			end
+		end,
+	}
+end
+
+function Proxy.atom(): Proxy
+	return {
+		Send = function(sendData: Atom<any>)
+			return sendData()
+		end,
+
+		Receive = function(recvData: any, target: Atom<any>?)
+			if not target then -- Need to create an atom
+				return atom(recvData) :: any -- Bruh
+			else
+				target(recvData)
+			end
+
+			return
+		end,
+	}
+end
+
+function Proxy.atomTable(): Proxy
+	return {
+		Send = function(sendData: any)
+			local values = {}
+
+			for key, source in sendData do
+				values[key] = source()
+			end
+
+			return values
+		end,
+
+		Receive = function(recvData: any, target: any)
+			for key, value in recvData do
+				local source = target[key]
+				if not source then
+					target[key] = atom(value)
+				else
+					source(value)
+				end
 			end
 		end,
 	}
