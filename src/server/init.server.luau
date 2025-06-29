@@ -69,7 +69,7 @@ local function playerAdded(player: Player): ()
 		Bomb1 = "StickyBomb",
 		Bomb2 = "SquareBomb",
 		Bomb3 = "MagneticBomb",
-		Bomb4 = "FragBomb",
+		Bomb4 = "ClusterBomb",
 		Utility1 = "BoosterCharge",
 		Utility2 = "PrimerCharge",
 		Utility3 = "Balloon",
@@ -130,7 +130,7 @@ character:SetItems({
 	Bomb1 = "StickyBomb",
 	Bomb2 = "SingularityBomb",
 	Bomb3 = "ClusterBomb",
-	Bomb4 = "FragBomb",
+	Bomb4 = "BouncyBomb",
 	Utility1 = "BoosterCharge",
 	Utility2 = "PrimerCharge",
 	Utility3 = "Balloon",
@@ -145,7 +145,7 @@ character.Values.MaxHealth(500000)
 character.Values.Health(500000)
 
 task.delay(3, function()
-	character.InputState:Press("2")
+	character.InputState:Press("4")
 	character.InputState:Hold("MOUSE1")
 	character.InputState:Hold("MOUSE2")
 
@@ -153,7 +153,7 @@ task.delay(3, function()
 		task.delay(3, function()
 			character:Spawn()
 			task.wait(1)
-			character.InputState:Press("2")
+			character.InputState:Press("4")
 		end)
 	end)
 end)

@@ -159,7 +159,7 @@ local function killFeedEntry(properties: KillFeedEntryProperties)
 
 			BackgroundTransparency = 1,
 
-			Font = Styles.Fonts.Bold,
+			FontFace = Styles.Fonts.Normal,
 			Text = killerText,
 			TextSize = usePx(24),
 			TextColor3 = Styles.Colors.Black, -- TODO
@@ -176,7 +176,7 @@ local function killFeedEntry(properties: KillFeedEntryProperties)
 
 			BackgroundTransparency = 1,
 
-			Font = Styles.Fonts.Bold,
+			FontFace = Styles.Fonts.Normal,
 			Text = target:GetName(),
 			TextSize = usePx(24),
 			TextColor3 = Styles.Colors.Black, -- TODO

@@ -126,6 +126,8 @@ end)
 
 return {
 	UpdateSignal = uiUpdateSignal,
+	PushLayer = pushLayerStack,
+	PopLayer = popLayerStack,
 	LayerStack = layerStackSource,
 	GetCurrentLayer = getCurrentLayer,
 	IsLayerActive = isLayerActive,

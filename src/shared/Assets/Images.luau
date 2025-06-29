@@ -8,4 +8,12 @@ return {
 	},
 
 	game_logo = { Id = 138364980324106 },
+
+	class_icons = {
+		demoman = { Id = 130795022920634 },
+	},
+
+	backpack_item_icons = {
+		unknown = { Id = 87383112043113 },
+	},
 }

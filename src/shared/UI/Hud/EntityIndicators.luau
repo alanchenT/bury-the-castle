@@ -179,7 +179,7 @@ local function damageIndicator(properties: DamageIndicatorProperties): Part
 					Size = UDim2.fromScale(1, 1),
 					BackgroundTransparency = 1,
 
-					Font = Styles.Fonts.NormalBold,
+					FontFace = Styles.Fonts.ArimoBold,
 					TextScaled = false,
 					TextSize = textSize,
 					TextColor3 = Styles.Colors.Red,

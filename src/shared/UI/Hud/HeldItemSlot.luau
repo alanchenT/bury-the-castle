@@ -135,7 +135,7 @@ return function(properties: Properties)
 
 			Text = getItemCount,
 
-			Font = Styles.Fonts.NormalBold,
+			FontFace = Styles.Fonts.NormalBold,
 			TextScaled = true,
 			TextColor3 = Styles.Colors.White,
 
@@ -154,7 +154,7 @@ return function(properties: Properties)
 
 			Text = slotInput,
 
-			Font = Styles.Fonts.NormalBold,
+			FontFace = Styles.Fonts.NormalBold,
 			TextScaled = true,
 			TextColor3 = Styles.Colors.White,
 

@@ -63,7 +63,7 @@ local function fuseIndicator(properties: Properties)
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
 
-				Font = Styles.Fonts.NormalBold,
+				FontFace = Styles.Fonts.ArimoBold,
 				TextScaled = true,
 				TextColor3 = Styles.Colors.White,
 

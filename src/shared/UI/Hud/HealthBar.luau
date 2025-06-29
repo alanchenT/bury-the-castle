@@ -47,7 +47,7 @@ return function(properties: Properties)
 
 			BackgroundTransparency = 1,
 
-			Font = Styles.Fonts.NormalBold :: any,
+			FontFace = Styles.Fonts.NormalBold,
 			TextScaled = true,
 			TextColor3 = Styles.Colors.White,
 
