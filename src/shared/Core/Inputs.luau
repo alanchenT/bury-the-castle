@@ -22,6 +22,9 @@ return {
 
 	M = true,
 	N = true,
+	L = true,
+	COMMA = true,
+	PERIOD = true,
 
 	["1"] = true,
 	["2"] = true,

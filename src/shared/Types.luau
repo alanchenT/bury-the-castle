@@ -50,6 +50,11 @@ export type EntityProtocol<T = any> = {
 	Proxy: Proxy?,
 }
 
+export type ItemEntry = {
+	Item: string,
+	Quality: string,
+}
+
 export type Entity<T = any> = {
 	Id: number,
 	CreationTime: number,

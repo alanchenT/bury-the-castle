@@ -1,0 +1,23 @@
+local AssetManager = require("@Shared/Assets/AssetManager")
+
+return {
+	["Max Damage"] = {
+		Icon = AssetManager.GetImageId("attribute_icons/explosion"),
+	},
+
+	["Fuse"] = {
+		Icon = AssetManager.GetImageId("attribute_icons/timer"),
+	},
+
+	["Blast Radius"] = {
+		Icon = AssetManager.GetImageId("attribute_icons/radius"),
+	},
+
+	["Effect Radius"] = {
+		Icon = AssetManager.GetImageId("attribute_icons/radius"),
+	},
+
+	["Max Knockback"] = {
+		Icon = AssetManager.GetImageId("attribute_icons/knockback"),
+	},
+}

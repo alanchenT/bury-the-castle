@@ -1,0 +1,261 @@
+--!nonstrict
+
+local Types = require("@Types")
+local Styles = require("@UI/Styles")
+local Items = require("@UI/Definitions/Items")
+local ItemQualities = require("@UI/Definitions/ItemQualities")
+local ItemAttributes = require("@UI/Definitions/ItemAttributes")
+local ItemSchema = require("@Shared/Items/ItemSchema")
+
+local Vide = require("@Packages/vide")
+local usePx = require("@Packages/usePx")
+
+local create = Vide.create
+local derive = Vide.derive
+local effect = Vide.effect
+local source = Vide.source
+local values = Vide.values
+
+type Source<T> = Vide.Source<T>
+type ItemEntry = Types.ItemEntry
+
+local function getItemQualityColor(quality: string)
+	return ItemQualities.Colors[quality or "Stock"]
+end
+
+local function itemAttributeRow(properties: {
+	Size: () -> UDim2,
+	Value: any,
+	Name: string,
+	LayoutOrder: number,
+})
+	local imageId: string? = nil
+	local attributeDefinition = ItemAttributes[properties.Name]
+	if attributeDefinition and attributeDefinition.Icon then
+		imageId = attributeDefinition.Icon
+	end
+
+	return create("Frame")({
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = properties.Size,
+		BackgroundColor3 = Styles.Colors.DarkGray2,
+		LayoutOrder = properties.LayoutOrder,
+
+		create("UICorner")({
+			CornerRadius = usePx(UDim.new(0, 15)),
+		}),
+
+		create("UIPadding")({
+			PaddingLeft = usePx(UDim.new(0, 10)),
+			PaddingRight = usePx(UDim.new(0, 10)),
+			PaddingTop = usePx(UDim.new(0, 8)),
+			PaddingBottom = usePx(UDim.new(0, 8)),
+		}),
+
+		create("UIListLayout")({
+			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			VerticalAlignment = Enum.VerticalAlignment.Top,
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = usePx(UDim.new(0, 5)),
+		}),
+
+		-- Attribute icon
+		if imageId
+			then create("ImageLabel")({
+				Size = usePx(UDim2.fromOffset(40, 40)),
+				Position = UDim2.fromScale(0, 0),
+				BackgroundTransparency = 1,
+				Image = imageId,
+				ScaleType = Enum.ScaleType.Fit,
+			})
+			else nil,
+
+		create("Frame")({
+			AutomaticSize = Enum.AutomaticSize.XY,
+			Size = UDim2.fromScale(0, 0),
+			BackgroundTransparency = 1,
+
+			create("UIListLayout")({
+				HorizontalAlignment = Enum.HorizontalAlignment.Left,
+				VerticalAlignment = Enum.VerticalAlignment.Top,
+				FillDirection = Enum.FillDirection.Vertical,
+				Padding = usePx(UDim.new(0, 3)),
+			}),
+
+			-- Attribute name
+			create("TextLabel")({
+				AutomaticSize = Enum.AutomaticSize.XY,
+				Size = UDim2.fromScale(0, 0),
+				BackgroundTransparency = 1,
+
+				FontFace = Styles.Fonts.NormalBold,
+				Text = properties.Name,
+				TextWrapped = true,
+				TextSize = usePx(18),
+				TextColor3 = Styles.Colors.LightGray,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}),
+
+			-- Attribute value
+			create("TextLabel")({
+				AutomaticSize = Enum.AutomaticSize.XY,
+				Size = UDim2.fromScale(0, 0),
+				BackgroundTransparency = 1,
+
+				FontFace = Styles.Fonts.NormalBold,
+				Text = properties.Value,
+				TextWrapped = true,
+				TextSize = usePx(24),
+				TextColor3 = Styles.Colors.White,
+				TextXAlignment = Enum.TextXAlignment.Left,
+
+				create("UIStroke")({
+					Thickness = usePx(4),
+					Color = Styles.Colors.Black,
+				}),
+			}),
+		}),
+	})
+end
+
+return function(properties: {
+	Item: Source<ItemEntry?>,
+	Visible: Source<boolean>,
+	Size: () -> UDim2,
+	Position: UDim2,
+})
+	local itemName = source("")
+	local splashText = source("")
+	local description = source("")
+	local qualityColor = source(Color3.new(1, 1, 1))
+
+	local attributes = source({})
+
+	effect(function()
+		local entry = properties.Item()
+		if not entry then
+			return
+		end
+
+		local name = entry.Item
+		local quality = entry.Quality or "Stock"
+		local baseProperties = Items[name]
+
+		itemName(baseProperties.DisplayName)
+		splashText(baseProperties.SplashText or "")
+		description(baseProperties.Description)
+		qualityColor(getItemQualityColor(quality))
+		attributes(baseProperties.Attributes)
+	end)
+
+	return create("Frame")({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = properties.Size,
+		Position = properties.Position,
+		Visible = properties.Visible,
+		BackgroundColor3 = Styles.Colors.Gray,
+
+		create("UICorner")({
+			CornerRadius = usePx(UDim.new(0, 35)),
+		}),
+
+		create("UIStroke")({
+			Thickness = usePx(10),
+			Color = Styles.Colors.DarkGray,
+		}),
+
+		create("UIPadding")({
+			PaddingLeft = usePx(UDim.new(0, 20)),
+			PaddingRight = usePx(UDim.new(0, 20)),
+		}),
+
+		create("UIListLayout")({
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Top,
+			FillDirection = Enum.FillDirection.Vertical,
+			Padding = usePx(UDim.new(0, 10)),
+		}),
+
+		-- Item name
+		create("TextLabel")({
+			Size = usePx(UDim2.new(1, 0, 0, 72)),
+
+			BackgroundTransparency = 1,
+
+			FontFace = Styles.Fonts.NormalBold,
+			Text = itemName,
+			TextSize = usePx(36),
+			TextColor3 = qualityColor,
+			TextXAlignment = Enum.TextXAlignment.Left,
+
+			create("UIStroke")({
+				Thickness = usePx(4),
+				Color = Styles.Colors.Black,
+			}),
+		}),
+
+		-- Description
+		create("TextLabel")({
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.new(1, 0, 0, 0),
+			BackgroundTransparency = 1,
+
+			FontFace = Styles.Fonts.NormalBold,
+			Text = description,
+			RichText = true,
+			TextSize = usePx(24),
+			TextWrapped = true,
+			TextColor3 = Styles.Colors.White,
+			TextXAlignment = Enum.TextXAlignment.Left,
+
+			create("UIStroke")({
+				Thickness = usePx(1),
+				Color = Styles.Colors.Black,
+			}),
+		}),
+
+		-- Splash text
+		create("TextLabel")({
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.new(1, 0, 0, 0),
+			BackgroundTransparency = 1,
+
+			FontFace = Styles.Fonts.NormalItalic,
+			Text = splashText,
+			RichText = true,
+			TextSize = usePx(24),
+			TextWrapped = true,
+			TextColor3 = Styles.Colors.White,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}),
+
+		-- Attributes
+		create("Frame")({
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.new(1, 0, 0, 0),
+			BackgroundTransparency = 1,
+
+			create("UIPadding")({
+				PaddingTop = usePx(UDim.new(0, 10)),
+			}),
+
+			create("UIListLayout")({
+				HorizontalAlignment = Enum.HorizontalAlignment.Left,
+				VerticalAlignment = Enum.VerticalAlignment.Top,
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalFlex = Enum.UIFlexAlignment.Fill,
+				Wraps = true,
+				Padding = usePx(UDim.new(0, 5)),
+			}),
+
+			values(attributes, function(info: any, index: Source<number>)
+				return itemAttributeRow({
+					Size = usePx(UDim2.new(0.48, 0, 0, 0)),
+					Value = info.Value,
+					Name = info.Name,
+					LayoutOrder = index(),
+				})
+			end),
+		}),
+	})
+end

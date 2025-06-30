@@ -313,11 +313,11 @@ local Bombs = {
 			Spread = math.pi / 2,
 
 			DamageProperties = {
-				BaseDamage = 60,
+				BaseDamage = 80,
 				DamageType = { BULLET = 1 },
 
 				DistanceModifiers = {
-					{ Min = 0.5, Max = 1.35, MinDistance = 40, MaxDistance = 10 },
+					{ Min = 0.5, Max = 1.25, MinDistance = 40, MaxDistance = 10 },
 				},
 
 				KillTypes = { "FragBombFrag" },

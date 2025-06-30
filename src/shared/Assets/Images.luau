@@ -11,9 +11,28 @@ return {
 
 	class_icons = {
 		demoman = { Id = 130795022920634 },
+		alchemist = { Id = 131641321009431 },
 	},
 
 	backpack_item_icons = {
 		unknown = { Id = 87383112043113 },
+		bomb = { Id = 74271132158751 },
+		sticky_bomb = { Id = 108865616542033 },
+		bouncy_bomb = { Id = 98118513631590 },
+		cluster_bomb = { Id = 130104604577678 },
+		floating_bomb = { Id = 75806919960937 },
+		frag_bomb = { Id = 82240860810560 },
+		magnetic_bomb = { Id = 109502050726549 },
+		mini_bomb = { Id = 116166956465785 },
+		singularity_bomb = { Id = 85257906084873 },
+		square_bomb = { Id = 78286249523115 },
+	},
+
+	attribute_icons = {
+		timer = { Id = 92752351004221 },
+		radius = { Id = 76327720899586 },
+		explosion = { Id = 70502610521840 },
+		mass = { Id = 108781399620827 },
+		knockback = { Id = 103073751601875 },
 	},
 }

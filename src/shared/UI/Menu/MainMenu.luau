@@ -11,6 +11,7 @@ local create = Vide.create
 local derive = Vide.derive
 
 local backpack = require("./Backpack")
+local loadouts = require("./Loadouts")
 
 local routes: { [string]: { Icon: string, Title: string } } = {
 	Play = {
@@ -203,5 +204,6 @@ return function()
 		}),
 
 		backpack(),
+		loadouts(),
 	})
 end
