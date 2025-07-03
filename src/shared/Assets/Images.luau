@@ -26,6 +26,14 @@ return {
 		mini_bomb = { Id = 116166956465785 },
 		singularity_bomb = { Id = 85257906084873 },
 		square_bomb = { Id = 78286249523115 },
+
+		booster_charge = { Id = 101427044228739 },
+		primer_charge = { Id = 89386132680399 },
+		balloon = { Id = 84631372620034 },
+		embiggener_charge = { Id = 120126726996672 },
+
+		right_arm = { Id = 77886474610158 },
+		left_arm = { Id = 108331802986349 },
 	},
 
 	attribute_icons = {
@@ -34,5 +42,6 @@ return {
 		explosion = { Id = 70502610521840 },
 		mass = { Id = 108781399620827 },
 		knockback = { Id = 103073751601875 },
+		health = { Id = 83429070231729 },
 	},
 }

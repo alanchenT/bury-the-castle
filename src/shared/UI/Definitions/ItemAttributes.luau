@@ -20,4 +20,8 @@ return {
 	["Max Knockback"] = {
 		Icon = AssetManager.GetImageId("attribute_icons/knockback"),
 	},
+
+	["Health"] = {
+		Icon = AssetManager.GetImageId("attribute_icons/health"),
+	},
 }

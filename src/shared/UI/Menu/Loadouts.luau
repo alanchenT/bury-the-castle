@@ -1,27 +1,231 @@
 --!nonstrict
 
+local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local Update = require("@UI/Update")
 local Styles = require("@UI/Styles")
-local Items = require("@UI/Definitions/Items")
-local ItemQualities = require("@UI/Definitions/ItemQualities")
-local ItemSchema = require("@Shared/Items/ItemSchema")
+local PlayerClass = require("@Shared/Character/Definitions/PlayerClass")
+local PlayerData = require("@Client/PlayerData")
 
 local Vide = require("@Packages/vide")
 local usePx = require("@Packages/usePx")
+
 local classTab = require("./ClassTab")
+local itemSlot = require("./ItemSlot")
+local itemStatistics = require("./ItemStatistics")
 local backButton = require("./BackButton")
 
 local create = Vide.create
 local derive = Vide.derive
 local effect = Vide.effect
 local source = Vide.source
+local switch = Vide.switch
 
 type Source<T> = Vide.Source<T>
+type ItemEntry = Types.ItemEntry
+type Input = Types.Input
 
 local currentClass = source("Demoman")
+local currentLoadout = source(1)
 
-local function characterViewport() end
+local showItemNames = source(true)
+
+local hoveredOverItem = source(nil) :: Source<ItemEntry?>
+
+local loadouts = PlayerData.Data.Loadouts
+local items = PlayerData.Data.Items
+
+local function characterViewport()
+	return create("ViewportFrame")({})
+end
+
+local function itemRow(properties: {
+	SlotSize: Source<UDim2>,
+	Position: Source<UDim2>?,
+	Padding: Source<UDim>?,
+	Sources: { { Source: Source<number>, Input: Input? } },
+})
+	local slots = {}
+
+	for i, sourceInfo in properties.Sources do
+		table.insert(
+			slots,
+			itemSlot({
+				Size = properties.SlotSize,
+				Item = sourceInfo.Source,
+				Input = sourceInfo.Input,
+				ShowItemName = showItemNames,
+				HoverSource = hoveredOverItem,
+			})
+		)
+	end
+
+	return create("Frame")({
+		Size = UDim2.fromOffset(0, 0),
+		Position = properties.Position,
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundTransparency = 1,
+
+		create("UIListLayout")({
+			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = properties.Padding or usePx(UDim.new(0, 30)),
+		}),
+
+		slots,
+	})
+end
+
+local function demomanLoadout()
+	local itemsTable = {}
+	for slotName in PlayerClass.Demoman.Inventory do
+		itemsTable[slotName] = source(nil)
+	end
+
+	effect(function()
+		if currentClass() ~= "Demoman" then
+			return
+		end
+
+		local loadoutId = currentLoadout()
+		local loadoutItems = loadouts.Demoman[loadoutId]
+
+		if not loadoutItems then
+			return
+		end
+
+		for slotName, itemEntrySource in itemsTable do
+			itemEntrySource(items[loadoutItems[slotName]])
+		end
+	end)
+
+	local armSlotSize = usePx(UDim2.fromOffset(250, 160))
+	local bombSlotSize = usePx(UDim2.fromOffset(180, 120))
+	local utilitySlotSize = usePx(UDim2.fromOffset(180, 120))
+
+	return create("Frame")({
+		Size = usePx(UDim2.fromOffset(900, 550)),
+		BackgroundTransparency = 1,
+
+		create("UIListLayout")({
+			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			VerticalAlignment = Enum.VerticalAlignment.Top,
+			FillDirection = Enum.FillDirection.Vertical,
+			Padding = usePx(UDim.new(0, 30)),
+		}),
+
+		itemRow({
+			SlotSize = armSlotSize,
+			Sources = {
+				{ Source = itemsTable.Primary },
+				{ Source = itemsTable.Secondary },
+			},
+		}),
+
+		itemRow({
+			SlotSize = bombSlotSize,
+			Sources = {
+				{ Source = itemsTable.Bomb1, Input = "1" },
+				{ Source = itemsTable.Bomb2, Input = "2" },
+				{ Source = itemsTable.Bomb3, Input = "3" },
+				{ Source = itemsTable.Bomb4, Input = "4" },
+			},
+		}),
+
+		itemRow({
+			SlotSize = utilitySlotSize,
+			Sources = {
+				{ Source = itemsTable.Utility1, Input = "E" },
+				{ Source = itemsTable.Utility2, Input = "R" },
+				{ Source = itemsTable.Utility3, Input = "F" },
+				{ Source = itemsTable.Utility4, Input = "Z" },
+			},
+		}),
+	})
+end
+
+local function loadoutButton(properties: {
+	Id: number,
+	Source: Source<number>,
+})
+	local function isSelected()
+		return properties.Source() == properties.Id
+	end
+
+	local strokeThickness = source(5)
+
+	effect(function()
+		if isSelected() then
+			strokeThickness(8)
+		else
+			strokeThickness(5)
+		end
+	end)
+
+	return create("TextButton")({
+		Size = usePx(UDim2.fromOffset(50, 50)),
+		LayoutOrder = properties.Id,
+
+		FontFace = Styles.Fonts.NormalBold,
+		Text = tostring(properties.Id),
+		TextSize = usePx(24),
+		TextColor3 = Styles.Colors.White,
+
+		BackgroundColor3 = Styles.Colors.DarkGray2,
+
+		create("UICorner")({
+			CornerRadius = usePx(UDim.new(0, 15)),
+		}),
+
+		create("UIStroke")({
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Thickness = usePx(strokeThickness),
+			Color = Styles.Colors.DarkGray,
+		}),
+
+		MouseButton1Click = function()
+			if not isSelected() then
+				properties.Source(properties.Id)
+			end
+		end,
+	})
+end
+
+local function loadoutsTab()
+	local loadoutButtons = {}
+	for i = 1, 6 do
+		table.insert(
+			loadoutButtons,
+			loadoutButton({
+				Id = i,
+				Source = currentLoadout,
+			})
+		)
+	end
+
+	return create("Frame")({
+		Name = "LoadoutTab",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = usePx(UDim2.fromOffset(1000, 0)),
+		Position = UDim2.fromScale(0.5, 0.2),
+		BackgroundTransparency = 1,
+
+		create("UIListLayout")({
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Top,
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = usePx(UDim.new(0, 15)),
+		}),
+
+		create("UIPadding")({
+			PaddingBottom = usePx(UDim.new(0, 15)),
+		}),
+
+		loadoutButtons,
+	})
+end
 
 return function()
 	local isVisible = derive(function()
@@ -45,10 +249,39 @@ return function()
 			Color = Styles.Colors.DarkGray,
 		}),
 
-		classTab({
-			Source = currentClass,
-			Size = usePx(UDim2.fromOffset(800, 150)),
-			Position = UDim2.fromScale(0.5, 0.15),
+		create("UIPadding")({
+			PaddingTop = usePx(UDim.new(0, 15)),
+		}),
+
+		create("Frame")({
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+
+			create("UIListLayout")({
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				VerticalAlignment = Enum.VerticalAlignment.Top,
+				FillDirection = Enum.FillDirection.Vertical,
+				Padding = usePx(UDim.new(0, 15)),
+			}),
+
+			classTab({
+				Source = currentClass,
+				Size = usePx(UDim2.fromOffset(800, 70)),
+			}),
+
+			loadoutsTab(),
+
+			switch(currentClass)({
+				["Demoman"] = function()
+					return demomanLoadout()
+				end,
+			}),
+		}),
+
+		itemStatistics({
+			Item = hoveredOverItem,
+			Size = usePx(UDim2.fromOffset(450, 750)),
+			Position = UDim2.fromScale(1.25, 0.5),
 		}),
 	})
 end

@@ -9,7 +9,6 @@ local usePx = require("@Packages/usePx")
 local backButton = require("./BackButton")
 
 local create = Vide.create
-local derive = Vide.derive
 local effect = Vide.effect
 local source = Vide.source
 
@@ -29,7 +28,7 @@ local function classButton(properties: {
 
 	effect(function()
 		if isSelected() then
-			strokeThickness(10)
+			strokeThickness(8)
 		else
 			strokeThickness(5)
 		end
@@ -37,7 +36,7 @@ local function classButton(properties: {
 
 	return create("ImageButton")({
 		Name = properties.Definition.DisplayName,
-		Size = usePx(UDim2.fromOffset(75, 75)),
+		Size = usePx(UDim2.fromOffset(60, 60)),
 		Image = properties.Definition.ClassIcon,
 		ScaleType = Enum.ScaleType.Fit,
 		LayoutOrder = properties.Definition.Order,
@@ -64,7 +63,7 @@ return function(properties: {
 	Source: Source<string>,
 	Direction: "Horizontal" | "Vertical",
 	Size: () -> UDim2,
-	Position: UDim2,
+	Position: UDim2?,
 })
 	local classButtons = {}
 	for className, classDefinition in Classes do

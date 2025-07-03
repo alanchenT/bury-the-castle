@@ -71,6 +71,16 @@ local Input = {
 	MouseDelta = lastMousePosition,
 }
 
+function Input.GetKeyCodeForInput(input: Input): Enum.KeyCode?
+	for keyCode, mappedInput in clientKeybinds do
+		if mappedInput == input then
+			return keyCode
+		end
+	end
+
+	return nil
+end
+
 UserInputService.InputBegan:Connect(function(inputObject: InputObject, gameProcessedEvent: boolean)
 	if gameProcessedEvent then
 		return

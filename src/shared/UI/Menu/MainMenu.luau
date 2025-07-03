@@ -28,6 +28,11 @@ local routes: { [string]: { Icon: string, Title: string } } = {
 		Title = "Shop",
 		Icon = AssetManager.GetImageId("kill_icons/bomb"),
 	},
+
+	Settings = {
+		Title = "Settings",
+		Icon = AssetManager.GetImageId("kill_icons/bomb"),
+	},
 }
 
 type MenuButtonProperties = {
@@ -183,6 +188,10 @@ local function menuPanel(properties: MenuPanelProperties)
 
 			menuButton({
 				Route = "Shop",
+			}),
+
+			menuButton({
+				Route = "Settings",
 			}),
 		}),
 	})

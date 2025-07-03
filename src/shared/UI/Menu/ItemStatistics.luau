@@ -19,10 +19,6 @@ local values = Vide.values
 type Source<T> = Vide.Source<T>
 type ItemEntry = Types.ItemEntry
 
-local function getItemQualityColor(quality: string)
-	return ItemQualities.Colors[quality or "Stock"]
-end
-
 local function itemAttributeRow(properties: {
 	Size: () -> UDim2,
 	Value: any,
@@ -120,7 +116,6 @@ end
 
 return function(properties: {
 	Item: Source<ItemEntry?>,
-	Visible: Source<boolean>,
 	Size: () -> UDim2,
 	Position: UDim2,
 })
@@ -130,6 +125,10 @@ return function(properties: {
 	local qualityColor = source(Color3.new(1, 1, 1))
 
 	local attributes = source({})
+
+	local isVisible = derive(function()
+		return properties.Item() ~= nil
+	end)
 
 	effect(function()
 		local entry = properties.Item()
@@ -144,7 +143,7 @@ return function(properties: {
 		itemName(baseProperties.DisplayName)
 		splashText(baseProperties.SplashText or "")
 		description(baseProperties.Description)
-		qualityColor(getItemQualityColor(quality))
+		qualityColor(ItemQualities.GetQualityColor(quality))
 		attributes(baseProperties.Attributes)
 	end)
 
@@ -152,7 +151,7 @@ return function(properties: {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = properties.Size,
 		Position = properties.Position,
-		Visible = properties.Visible,
+		Visible = isVisible,
 		BackgroundColor3 = Styles.Colors.Gray,
 
 		create("UICorner")({

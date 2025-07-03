@@ -157,4 +157,73 @@ return {
 			{ Name = "Effect Radius", Value = 36 },
 		},
 	},
+
+	BoosterCharge = {
+		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/booster_charge"),
+		DisplayName = "Booster Charge",
+
+		SplashText = [["Yo mama so fat that nothing escapes her!" - Kid stuck in 2015 (because they're near a black hole)]],
+		Description = [[Deals zero damage but inflicts high knockback. Explodes on impact.]],
+
+		Attributes = {
+			{ Name = "Max Knockback", Value = 2160 },
+			{ Name = "Blast Radius", Value = 20 },
+		},
+	},
+
+	PrimerCharge = {
+		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/primer_charge"),
+		DisplayName = "Primer Charge",
+
+		SplashText = [["Yo mama so fat that nothing escapes her!" - Kid stuck in 2015 (because they're near a black hole)]],
+		Description = [[Explodes on impact, priming the fuses of all bombs caught in the explosion. Hit the equip key to switch between 5, 2, and 0.25 second fuses.]],
+
+		Attributes = {
+			{ Name = "Blast Radius", Value = 20 },
+		},
+	},
+
+	Balloon = {
+		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/balloon"),
+		DisplayName = "Balloon",
+
+		SplashText = [["Yo mama so fat that nothing escapes her!" - Kid stuck in 2015 (because they're near a black hole)]],
+		Description = [[Attaches and tries to lift the first projectile it comes close to.]],
+
+		Attributes = {
+			{ Name = "Health", Value = 200 },
+		},
+	},
+
+	EmbiggenerCharge = {
+		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/embiggener_charge"),
+		DisplayName = "Embiggener Charge",
+
+		SplashText = [["Yo mama so fat that nothing escapes her!" - Kid stuck in 2015 (because they're near a black hole)]],
+		Description = [[Increases the size, damage, blast radius, etc. of the first projectile it contacts. Explodes in 5 seconds.]],
+
+		Attributes = {
+			{ Name = "Blast Radius", Value = 10 },
+		},
+	},
+
+	LeftArm = {
+		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/left_arm"),
+		DisplayName = "Left Arm",
+
+		SplashText = [[Now THIS is a sleeper build.]],
+		Description = [[Parries projectiles.]],
+
+		Attributes = {},
+	},
+
+	RightArm = {
+		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/right_arm"),
+		DisplayName = "Right Arm",
+
+		SplashText = [[Yes, he's right handed. No, that's not why it's so strong.]],
+		Description = [[Throws projectiles]],
+
+		Attributes = {},
+	},
 }
