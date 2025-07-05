@@ -4,6 +4,7 @@ local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local Update = require("@UI/Update")
 local Styles = require("@UI/Styles")
+local ItemQualities = require("@UI/Definitions/ItemQualities")
 local PlayerData = require("@Client/PlayerData")
 
 local Vide = require("@Packages/vide")
@@ -17,35 +18,286 @@ local create = Vide.create
 local derive = Vide.derive
 local effect = Vide.effect
 local source = Vide.source
-local values = Vide.values
+local indexes = Vide.indexes
+local untrack = Vide.untrack
 
 type Source<T> = Vide.Source<T>
+type Derivable<T> = Vide.Derivable<T>
 type ItemEntry = Types.ItemEntry
+type SortOption = "Alphabetic" | "ReverseAlphabetic" | "Quality" | "BackpackId"
 
-local itemsTable = PlayerData.Data.Items
-local ownedItems = source(itemsTable)
+local MAXIMUM_DISPLAYED_ITEMS = 50
+local NO_ITEM_PLACEHOLDER = {}
+local NO_ITEM_SOURCE = source(nil)
+
+local itemsTable = PlayerData.Data.Items :: { [number]: ItemEntry }
+local items = table.clone(itemsTable) -- TODO: Update this when we get new items
+
+local displayedItems = source(table.create(MAXIMUM_DISPLAYED_ITEMS)) :: Source<{ ItemEntry }> -- Size 50
+local page = source(1)
 
 local hoveredOverItem = source(nil) :: Source<ItemEntry?>
 local selectedItem = source(nil) :: Source<ItemEntry?>
-local itemFilter = source({})
+local sortOption = source("BackpackId") :: Source<SortOption>
+
+local function filter(entry: ItemEntry)
+	return true
+end
+
+local function updateDisplayedItems()
+	local displayedItemsTable = untrack(displayedItems)
+	table.clear(displayedItemsTable)
+
+	local currentIndex = (page() - 1) * MAXIMUM_DISPLAYED_ITEMS + 1
+
+	while #displayedItemsTable < MAXIMUM_DISPLAYED_ITEMS and items[currentIndex] do
+		if not filter(items[currentIndex]) then
+			currentIndex += 1
+			continue
+		end
+
+		table.insert(displayedItemsTable, items[currentIndex])
+		currentIndex += 1
+	end
+
+	-- Fill the rest with placeholders
+	for i = #displayedItemsTable + 1, MAXIMUM_DISPLAYED_ITEMS do
+		table.insert(displayedItemsTable, NO_ITEM_PLACEHOLDER)
+	end
+
+	displayedItems(displayedItemsTable)
+end
+
+-- Default tiebreaker
+local function compareBackpackId(a: ItemEntry, b: ItemEntry): boolean
+	return a.Id < b.Id
+end
+
+local function compareName(a: ItemEntry, b: ItemEntry): boolean
+	local nameA = a.Name or a.Item
+	local nameB = b.Name or b.Item
+
+	if nameA == nameB then
+		return compareBackpackId(a, b)
+	end
+
+	return nameA < nameB
+end
+
+local function compareNameReverse(a: ItemEntry, b: ItemEntry): boolean
+	local nameA = a.Name or a.Item
+	local nameB = b.Name or b.Item
+
+	if nameA == nameB then
+		return compareBackpackId(a, b)
+	end
+
+	return nameA > nameB
+end
+
+local function compareQuality(a: ItemEntry, b: ItemEntry): boolean
+	local qualityA = ItemQualities.Order[a.Quality]
+	local qualityB = ItemQualities.Order[b.Quality]
+
+	if qualityA == qualityB then
+		return compareBackpackId(a, b)
+	end
+
+	return qualityA > qualityB
+end
+
+local function sort()
+	local option = sortOption()
+
+	-- This might take a while
+	if option == "Quality" then
+		table.sort(items, compareQuality)
+	elseif option == "Alphabetic" then
+		table.sort(items, compareName)
+	elseif option == "ReverseAlphabetic" then
+		table.sort(items, compareNameReverse)
+	elseif option == "BackpackId" then
+		table.sort(items, compareBackpackId)
+	end
+
+	hoveredOverItem(nil)
+	selectedItem(nil)
+
+	updateDisplayedItems()
+end
+
+local function sortOptionDropdown(properties: {
+	Position: Derivable<UDim2>,
+	Visible: Source<boolean>,
+})
+	local optionText = {
+		Alphabetic = "Alphabetic (A-Z)",
+		ReverseAlphabetic = "Alphabetic (Z-A)",
+		Quality = "Quality",
+		BackpackId = "Default",
+	}
+
+	local availableOptions = source({})
+
+	for optionName in optionText do
+		if optionName == sortOption() then
+			continue
+		end
+
+		table.insert(availableOptions(), optionName)
+	end
+
+	local currentOptionText = derive(function()
+		return optionText[sortOption()]
+	end)
+
+	local isDropdownActive = source(false)
+
+	effect(function()
+		if not properties.Visible() then
+			isDropdownActive(false)
+		end
+	end)
+
+	local function optionButton(properties: {
+		Option: Source<string>,
+		LayoutOrder: number,
+	})
+		local buttonBackgroundColor = source(Styles.Colors.CoolGray)
+		local buttonTextColor = source(Styles.Colors.DarkGray2)
+
+		local text = derive(function()
+			return optionText[properties.Option()]
+		end)
+
+		return create("TextButton")({
+			LayoutOrder = properties.LayoutOrder,
+
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = usePx(UDim2.new(1, 0, 0, 20)),
+			BackgroundColor3 = buttonBackgroundColor,
+
+			FontFace = Styles.Fonts.NormalBold,
+			Text = text,
+			TextWrapped = true,
+			TextSize = usePx(14),
+			TextColor3 = buttonTextColor,
+			TextXAlignment = Enum.TextXAlignment.Center,
+
+			create("UICorner")({
+				CornerRadius = usePx(UDim.new(0, 8)),
+			}),
+
+			MouseEnter = function()
+				buttonBackgroundColor(Styles.Colors.DarkGray2)
+				buttonTextColor(Styles.Colors.White)
+			end,
+
+			MouseLeave = function()
+				buttonBackgroundColor(Styles.Colors.CoolGray)
+				buttonTextColor(Styles.Colors.DarkGray2)
+			end,
+
+			Activated = function()
+				local pastOption = sortOption()
+				local nextOption = properties.Option()
+
+				sortOption(nextOption)
+
+				local optionsTable = availableOptions()
+				local index = table.find(optionsTable, nextOption)
+
+				if index then
+					table.remove(optionsTable, index)
+				end
+
+				table.insert(optionsTable, pastOption)
+
+				availableOptions(optionsTable)
+			end,
+		})
+	end
+
+	local frameBackgroundColor = source(Styles.Colors.DarkGray2)
+	local frameTextColor = source(Styles.Colors.White)
+
+	return create("TextButton")({
+		Name = "SortOptions",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = usePx(UDim2.fromOffset(150, 24)),
+		Position = properties.Position,
+		BackgroundColor3 = frameBackgroundColor,
+		FontFace = Styles.Fonts.NormalBold,
+		Text = currentOptionText,
+		TextSize = usePx(18),
+		TextColor3 = frameTextColor,
+
+		MouseEnter = function()
+			frameBackgroundColor(Styles.Colors.CoolGray)
+			frameTextColor(Styles.Colors.DarkGray2)
+		end,
+
+		MouseLeave = function()
+			frameBackgroundColor(Styles.Colors.DarkGray2)
+			frameTextColor(Styles.Colors.White)
+		end,
+
+		Activated = function()
+			isDropdownActive(not isDropdownActive())
+		end,
+
+		create("UICorner")({
+			CornerRadius = usePx(UDim.new(0, 8)),
+		}),
+
+		create("UIStroke")({
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Thickness = usePx(4),
+			Color = Styles.Colors.DarkGray,
+		}),
+
+		-- Label on top of the dropdown
+		create("TextLabel")({
+			Size = usePx(UDim2.fromOffset(150, 24)),
+			Position = usePx(UDim2.fromOffset(0, -28)),
+			BackgroundTransparency = 1,
+
+			FontFace = Styles.Fonts.NormalBold,
+			Text = "Sort Backpack",
+			TextSize = usePx(16),
+			TextColor3 = Styles.Colors.DarkGray,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}),
+
+		-- Dropdown menu
+		create("Frame")({
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.fromScale(1, 0),
+			Position = UDim2.fromScale(0, 1.2),
+			BackgroundTransparency = 1,
+			ZIndex = 1000,
+			Visible = isDropdownActive,
+
+			create("UIListLayout")({
+				HorizontalAlignment = Enum.HorizontalAlignment.Left,
+				VerticalAlignment = Enum.VerticalAlignment.Top,
+				FillDirection = Enum.FillDirection.Vertical,
+				Padding = usePx(UDim.new(0, 2)),
+			}),
+
+			indexes(availableOptions, function(value: () -> SortOption, index: number)
+				return optionButton({
+					Option = value,
+					LayoutOrder = index,
+				})
+			end),
+		}),
+	})
+end
 
 local function itemGrid(properties: {
 	Visible: Source<boolean>,
 })
-	local things = {}
-	for i = 1, 50 do
-		table.insert(
-			things,
-			itemSlot({
-				Visible = properties.Visible,
-				Item = source(itemsTable[i]),
-				HoverSource = hoveredOverItem,
-				SelectedSource = selectedItem,
-				ShowItemName = false,
-			})
-		)
-	end
-
 	return create("Frame")({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = UDim2.fromScale(0.95, 0.9),
@@ -58,11 +310,25 @@ local function itemGrid(properties: {
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			FillDirectionMaxCells = 10,
-			CellPadding = usePx(UDim2.fromOffset(15, 15)),
-			CellSize = usePx(UDim2.fromOffset(75, 75)),
+			CellPadding = usePx(UDim2.fromOffset(12, 12)),
+			CellSize = usePx(UDim2.fromOffset(65, 65)),
+			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 
-		things,
+		indexes(displayedItems, function(value: () -> ItemEntry?, index: number)
+			local itemSource = value
+			if value() == NO_ITEM_PLACEHOLDER then
+				itemSource = NO_ITEM_SOURCE
+			end
+
+			return itemSlot({
+				Visible = properties.Visible,
+				Item = itemSource,
+				HoverSource = hoveredOverItem,
+				SelectedSource = selectedItem,
+				ShowItemName = false,
+			})
+		end),
 	})
 end
 
@@ -86,10 +352,14 @@ return function()
 		return nil
 	end)
 
+	effect(function()
+		sort()
+	end)
+
 	return create("Frame")({
 		Name = "Backpack",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = usePx(UDim2.fromOffset(1000, 750)),
+		Size = usePx(UDim2.fromOffset(900, 600)),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Visible = isVisible,
 		BackgroundColor3 = Styles.Colors.Gray,
@@ -109,8 +379,13 @@ return function()
 
 		itemStatistics({
 			Item = itemToShow,
-			Size = usePx(UDim2.fromOffset(450, 750)),
-			Position = UDim2.fromScale(1.25, 0.5),
+			Size = usePx(UDim2.fromOffset(450, 600)),
+			Position = UDim2.fromScale(1.3, 0.5),
+		}),
+
+		sortOptionDropdown({
+			Position = UDim2.fromScale(0.15, 0.8),
+			Visible = isVisible,
 		}),
 	})
 end

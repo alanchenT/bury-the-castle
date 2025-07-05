@@ -23,3 +23,4 @@ rojo = { name = "pesde/rojo", version = "^7.4.4", target = "lune" }
 [dependencies]
 vide = { wally = "alicesaidhi/vide", version = "^0.3.1-lite.672" }
 charm = { wally = "littensy/charm", version = "^0.10.0" }
+lyra = { wally = "paradoxum-games/lyra", version = "^0.6.0" }

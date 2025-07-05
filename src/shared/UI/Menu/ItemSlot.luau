@@ -124,13 +124,13 @@ return function(properties: {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.85),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			Size = UDim2.fromScale(1, 0.25),
+			Size = UDim2.fromScale(0.95, 0.25),
 			BackgroundTransparency = 1,
 			Visible = properties.ShowItemName or false,
 
 			FontFace = Styles.Fonts.NormalBold,
 			Text = itemName,
-			TextSize = usePx(18),
+			TextSize = usePx(16),
 			TextWrapped = true,
 			TextColor3 = Styles.Colors.White,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -139,6 +139,7 @@ return function(properties: {
 		if properties.Input
 			then inputLabel({
 				Input = properties.Input,
+				BackgroundColor = Styles.Colors.Gray,
 				Position = usePx(UDim2.fromOffset(12, 12)),
 				Size = usePx(UDim2.fromOffset(36, 36)),
 			})

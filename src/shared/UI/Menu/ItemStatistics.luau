@@ -87,7 +87,7 @@ local function itemAttributeRow(properties: {
 				FontFace = Styles.Fonts.NormalBold,
 				Text = properties.Name,
 				TextWrapped = true,
-				TextSize = usePx(18),
+				TextSize = usePx(16),
 				TextColor3 = Styles.Colors.LightGray,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			}),
@@ -101,7 +101,7 @@ local function itemAttributeRow(properties: {
 				FontFace = Styles.Fonts.NormalBold,
 				Text = properties.Value,
 				TextWrapped = true,
-				TextSize = usePx(24),
+				TextSize = usePx(20),
 				TextColor3 = Styles.Colors.White,
 				TextXAlignment = Enum.TextXAlignment.Left,
 
@@ -125,6 +125,7 @@ return function(properties: {
 	local qualityColor = source(Color3.new(1, 1, 1))
 
 	local attributes = source({})
+	local padding = usePx(UDim.new(0, 20))
 
 	local isVisible = derive(function()
 		return properties.Item() ~= nil
@@ -164,8 +165,9 @@ return function(properties: {
 		}),
 
 		create("UIPadding")({
-			PaddingLeft = usePx(UDim.new(0, 20)),
-			PaddingRight = usePx(UDim.new(0, 20)),
+			PaddingTop = padding,
+			PaddingLeft = padding,
+			PaddingRight = padding,
 		}),
 
 		create("UIListLayout")({
@@ -177,13 +179,14 @@ return function(properties: {
 
 		-- Item name
 		create("TextLabel")({
-			Size = usePx(UDim2.new(1, 0, 0, 72)),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.new(1, 0, 0, 0),
 
 			BackgroundTransparency = 1,
 
 			FontFace = Styles.Fonts.NormalBold,
 			Text = itemName,
-			TextSize = usePx(36),
+			TextSize = usePx(32),
 			TextColor3 = qualityColor,
 			TextXAlignment = Enum.TextXAlignment.Left,
 
@@ -202,7 +205,7 @@ return function(properties: {
 			FontFace = Styles.Fonts.NormalBold,
 			Text = description,
 			RichText = true,
-			TextSize = usePx(24),
+			TextSize = usePx(18),
 			TextWrapped = true,
 			TextColor3 = Styles.Colors.White,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -222,7 +225,7 @@ return function(properties: {
 			FontFace = Styles.Fonts.NormalItalic,
 			Text = splashText,
 			RichText = true,
-			TextSize = usePx(24),
+			TextSize = usePx(18),
 			TextWrapped = true,
 			TextColor3 = Styles.Colors.White,
 			TextXAlignment = Enum.TextXAlignment.Left,

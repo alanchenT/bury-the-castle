@@ -4,9 +4,10 @@ local Simulation = require("@Core/Simulation/Simulation")
 local Character = require("@Shared/Character/Character")
 local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
-local HeldItemSlot = require("./HeldItemSlot")
 
 local Vide = require("@Packages/vide")
+local usePx = require("@Packages/usePx")
+local heldItemSlot = require("./HeldItemSlot")
 local create, source, derive, indexes = Vide.create, Vide.source, Vide.derive, Vide.indexes
 
 type Source<T> = Vide.Source<T>
@@ -84,11 +85,11 @@ return function(properties: Properties)
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0.02, 4),
+			Padding = usePx(UDim.new(0, 30)),
 		}),
 
 		indexes(currentItems, function(itemName: Source<string>, slotName: string)
-			return HeldItemSlot({
+			return heldItemSlot({
 				ItemName = itemName,
 				LayoutOrder = getSlotOrderFromName(slotName),
 				SlotName = slotName,

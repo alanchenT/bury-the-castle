@@ -44,6 +44,8 @@ local function itemRow(properties: {
 	Position: Source<UDim2>?,
 	Padding: Source<UDim>?,
 	Sources: { { Source: Source<number>, Input: Input? } },
+	HorizontalAlignment: Enum.HorizontalAlignment?,
+	VerticalAlignment: Enum.VerticalAlignment?,
 })
 	local slots = {}
 
@@ -67,8 +69,8 @@ local function itemRow(properties: {
 		BackgroundTransparency = 1,
 
 		create("UIListLayout")({
-			HorizontalAlignment = Enum.HorizontalAlignment.Left,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
+			HorizontalAlignment = properties.HorizontalAlignment or Enum.HorizontalAlignment.Center,
+			VerticalAlignment = properties.VerticalAlignment or Enum.VerticalAlignment.Center,
 			FillDirection = Enum.FillDirection.Horizontal,
 			Padding = properties.Padding or usePx(UDim.new(0, 30)),
 		}),
@@ -100,19 +102,25 @@ local function demomanLoadout()
 		end
 	end)
 
-	local armSlotSize = usePx(UDim2.fromOffset(250, 160))
-	local bombSlotSize = usePx(UDim2.fromOffset(180, 120))
-	local utilitySlotSize = usePx(UDim2.fromOffset(180, 120))
+	local armSlotSize = usePx(UDim2.fromOffset(200, 140))
+	local bombSlotSize = usePx(UDim2.fromOffset(140, 100))
+	local utilitySlotSize = usePx(UDim2.fromOffset(140, 100))
 
 	return create("Frame")({
 		Size = usePx(UDim2.fromOffset(900, 550)),
 		BackgroundTransparency = 1,
 
 		create("UIListLayout")({
-			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Top,
 			FillDirection = Enum.FillDirection.Vertical,
-			Padding = usePx(UDim.new(0, 30)),
+			Padding = usePx(UDim.new(0, 25)),
+		}),
+
+		create("UIPadding")({
+			PaddingLeft = usePx(UDim.new(0, 10)),
+			PaddingRight = usePx(UDim.new(0, 10)),
+			PaddingBottom = usePx(UDim.new(0, 25)),
 		}),
 
 		itemRow({
@@ -164,7 +172,7 @@ local function loadoutButton(properties: {
 	end)
 
 	return create("TextButton")({
-		Size = usePx(UDim2.fromOffset(50, 50)),
+		Size = usePx(UDim2.fromOffset(36, 36)),
 		LayoutOrder = properties.Id,
 
 		FontFace = Styles.Fonts.NormalBold,
@@ -208,7 +216,7 @@ local function loadoutsTab()
 		Name = "LoadoutTab",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = usePx(UDim2.fromOffset(1000, 0)),
+		Size = usePx(UDim2.fromOffset(900, 0)),
 		Position = UDim2.fromScale(0.5, 0.2),
 		BackgroundTransparency = 1,
 
@@ -235,7 +243,7 @@ return function()
 	return create("Frame")({
 		Name = "Loadouts",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = usePx(UDim2.fromOffset(1000, 750)),
+		Size = usePx(UDim2.fromOffset(900, 600)),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Visible = isVisible,
 		BackgroundColor3 = Styles.Colors.Gray,
@@ -280,8 +288,8 @@ return function()
 
 		itemStatistics({
 			Item = hoveredOverItem,
-			Size = usePx(UDim2.fromOffset(450, 750)),
-			Position = UDim2.fromScale(1.25, 0.5),
+			Size = usePx(UDim2.fromOffset(450, 600)),
+			Position = UDim2.fromScale(1.3, 0.5),
 		}),
 	})
 end

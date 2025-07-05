@@ -14,6 +14,10 @@ return {
 		alchemist = { Id = 131641321009431 },
 	},
 
+	menu_icons = {
+		backpack = { Id = 108692793746815 },
+	},
+
 	backpack_item_icons = {
 		unknown = { Id = 87383112043113 },
 		bomb = { Id = 74271132158751 },

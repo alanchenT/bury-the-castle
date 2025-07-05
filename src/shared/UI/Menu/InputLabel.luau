@@ -12,15 +12,15 @@ local derive = Vide.derive
 local effect = Vide.effect
 local source = Vide.source
 
-type Source<T> = Vide.Source<T>
+type Derivable<T> = Vide.Derivable<T>
 type Input = Input.Input
 
 return function(properties: {
 	Input: Input,
-	Size: () -> UDim2,
-	Position: (() -> UDim2)?,
-	BackgroundColor: Color3?,
-	Visible: (() -> boolean)?,
+	Size: Derivable<UDim2>,
+	Position: Derivable<UDim2>?,
+	BackgroundColor: Derivable<Color3>?,
+	Visible: Derivable<UDim2>?,
 })
 	-- TOOD: Support client changing corresponding key codes (will have to be done in Input)
 	local text = derive(function()

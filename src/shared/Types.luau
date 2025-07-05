@@ -53,6 +53,8 @@ export type EntityProtocol<T = any> = {
 export type ItemEntry = {
 	Item: string,
 	Quality: string,
+	Name: string?, -- Custom name or name different from the item's display name
+	Id: number, -- Backpack ID, which increments after the player obtains an item
 }
 
 export type Entity<T = any> = {

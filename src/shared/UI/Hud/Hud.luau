@@ -12,6 +12,7 @@ local inventory = require("./Inventory")
 local killFeed = require("./KillFeed")
 
 local Vide = require("@Packages/vide")
+local usePx = require("@Packages/usePx")
 
 local create = Vide.create
 local derive = Vide.derive
@@ -30,9 +31,10 @@ return function()
 			Position = UDim2.fromScale(0.15, 0.9),
 			Size = UDim2.fromScale(0.2, 0.1),
 		}),
+
 		inventory({
 			Position = UDim2.fromScale(0.5, 0.9),
-			Size = UDim2.fromScale(0.5, 0.1),
+			Size = usePx(UDim2.fromOffset(500, 80)),
 		}),
 
 		baseHealthBar({

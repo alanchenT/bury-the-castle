@@ -9,6 +9,7 @@ local ModelViewport = require("./ModelViewport")
 local ProgressBar = require("./ProgressBar")
 
 local Vide = require("@Packages/vide")
+local usePx = require("@Packages/usePx")
 local create, source, effect, derive = Vide.create, Vide.source, Vide.effect, Vide.derive
 
 local Assets = ReplicatedStorage:WaitForChild("Assets") :: Folder
@@ -102,17 +103,13 @@ return function(properties: Properties)
 
 	return create("Frame")({
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = properties.Size or UDim2.fromScale(1, 1),
+		Size = properties.Size or usePx(UDim2.fromOffset(75, 75)),
 		LayoutOrder = properties.LayoutOrder,
 		BackgroundTransparency = 1,
 		Visible = isVisible,
 
-		create("UIAspectRatioConstraint")({
-			AspectRatio = 1,
-		}),
-
 		create("UIStroke")({
-			Thickness = 5,
+			Thickness = usePx(8),
 			Color = Styles.Colors.DarkGray,
 		}),
 
@@ -140,7 +137,7 @@ return function(properties: Properties)
 			TextColor3 = Styles.Colors.White,
 
 			create("UIStroke")({
-				Thickness = 4,
+				Thickness = usePx(4),
 			}),
 		}),
 
@@ -159,7 +156,7 @@ return function(properties: Properties)
 			TextColor3 = Styles.Colors.White,
 
 			create("UIStroke")({
-				Thickness = 4,
+				Thickness = usePx(4),
 			}),
 
 			create("UICorner")({

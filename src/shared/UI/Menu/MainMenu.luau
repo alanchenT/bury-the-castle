@@ -21,7 +21,7 @@ local routes: { [string]: { Icon: string, Title: string } } = {
 
 	Backpack = {
 		Title = "Backpack",
-		Icon = AssetManager.GetImageId("kill_icons/sticky_bomb"),
+		Icon = AssetManager.GetImageId("menu_icons/backpack"),
 	},
 
 	Shop = {
