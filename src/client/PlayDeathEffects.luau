@@ -1,0 +1,67 @@
+local Network = require("@Network/Network")
+local Client = require("@Core/Simulation/Client")
+local Ragdoll = require("@Shared/Effects/Ragdoll")
+
+local deathEffectEvent = Network.Event("DeathEffect")
+
+type DeathEffectParams = {
+	Type: string,
+	EntityId: number,
+	Params: {
+		Velocity: Vector3,
+	},
+}
+
+--[[
+    DecapitatedRagdollStiff = function(ragdoll, args)
+		ragdoll:DetachLimb("Head")
+	end,
+	
+	DecapitatedRagdoll = function(ragdoll, args)
+		ragdoll:ApplyImpulse(args.Args.Velocity)
+		ragdoll:DetachLimb("Head")
+		ragdoll:ApplyImpulseToLimb("Head", args.Args.Velocity)
+	end,
+	
+	DecapitatedRagdollStiffBody = function(ragdoll, args)
+		ragdoll:DetachLimb("Head")
+		ragdoll:ApplyImpulseToLimb("Head", args.Args.Velocity)
+	end,
+]]
+
+deathEffectEvent:Connect(function(params: DeathEffectParams)
+	local entity = Client.NetworkedEntities[params.EntityId]
+
+	local worldModel = entity.WorldModel
+	if not worldModel then
+		return
+	end
+
+	local cFrame = worldModel:GetPivot()
+	local ragdoll = Ragdoll.new(worldModel)
+
+	local deathEffect = params.Type
+
+	ragdoll:PivotTo(cFrame)
+
+	if deathEffect == "RagdollStiff" then -- Flop over
+		return
+	elseif deathEffect == "DecapitatedRagdollStiff" then
+		ragdoll:DetachLimb("Head")
+	elseif deathEffect == "DecapitatedRagdoll" then
+		ragdoll:DetachLimb("Head")
+		ragdoll:ApplyImpulseToLimb("Head", params.Params.Velocity)
+		ragdoll:ApplyImpulse(params.Params.Velocity)
+	elseif deathEffect == "DecapitatedRagdollStiffBody" then
+		ragdoll:DetachLimb("Head")
+		ragdoll:ApplyImpulseToLimb("Head", params.Params.Velocity)
+	elseif deathEffect == "BreakJoints" then
+		ragdoll:Gib()
+	elseif deathEffect == "Gib" then
+		ragdoll:Gib(params.Params.Velocity)
+	else -- Default to normal ragdoll
+		ragdoll:ApplyImpulse(params.Params.Velocity)
+	end
+end)
+
+return nil

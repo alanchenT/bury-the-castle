@@ -179,6 +179,44 @@ end
 spawnDummy(Vector3.new(50, 10, -50))
 spawnDummy(Vector3.new(60, 10, -50))
 
+local function spawnKillerDummy(position: Vector3)
+	local rig = workspace:WaitForChild("Rig"):Clone() :: Model
+	local character = Character.new()
+
+	Simulation.Insert(character)
+	character:SetWorldModel(rig)
+	character.ValueOverrides = {
+		MaxHealth = 200,
+		Health = 200,
+	}
+	character:SetPlayerClass("Demoman")
+	character:SetItems({
+		Primary = "LeftArm",
+		Secondary = "RightArm",
+		Bomb1 = "StickyBomb",
+		Bomb2 = "FloatingBomb",
+		Bomb3 = "MiniBomb",
+		Bomb4 = "BouncyBomb",
+		Utility1 = "BoosterCharge",
+		Utility2 = "PrimerCharge",
+		Utility3 = "Balloon",
+		Utility4 = "EmbiggenerCharge",
+	})
+	character:Spawn(position)
+
+	character.InputState:Press("3", 1)
+	character.InputState:Hold("MOUSE1")
+	character.InputState:Hold("MOUSE2")
+
+	character.Died:Connect(function()
+		task.delay(1, function()
+			character:Spawn(position)
+			character.InputState:Press("3", 1)
+		end)
+	end)
+end
+spawnKillerDummy(Vector3.new(70, 10, -50))
+
 --[[
 local bomb = Bomb.new({ Name = "BouncyBomb" })
 

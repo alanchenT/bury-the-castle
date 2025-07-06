@@ -20,11 +20,10 @@ type EventSummary = {
 	Summary: any,
 }
 
-local UPDATE_RATE = 1 / 20
+local UPDATE_RATE = 1 / 30
 local EXPIRED_TICKS = 60 * 5
 
 local nextUpdateTime = 0
-
 local eventQueue: {
 	[number]: {
 		[EventType]: { EventSummary },
@@ -105,6 +104,7 @@ local function clearEventQueue(): ()
 	end
 end
 
+-- TOOD: All this is doing is delaying damage indicators...
 local function pushReplicationQueue(player: Player, entityId: number, netEvent: string, payload: any): ()
 	local playerQueue = replicationQueue[player]
 	if not playerQueue then
@@ -130,6 +130,10 @@ local function pushReplicationQueueAll(entityId: number, netEvent: string, paylo
 	for i, player in Players:GetPlayers() do
 		pushReplicationQueue(player, entityId, netEvent, payload)
 	end
+end
+
+local function replicateImmediateAll(netEvent: string, payload: any): ()
+	Network.Event(netEvent :: any):FireAll(payload)
 end
 
 local GameEventTracker = {}
@@ -182,14 +186,21 @@ function GameEventTracker.Damage(event: DamageEventParams | DamageEvent): Damage
 	if results.Killed then
 		if damageEvent.Target.Classes.Character then
 			-- Send kill feed if we killed another player
-			local payload = {
+			replicateImmediateAll("KillFeed", {
 				TargetId = targetId,
 				KillerId = if damageEvent.Attacker then damageEvent.Attacker.Id else nil,
 				AssistId = nil,
 				KillTypes = damageEvent.KillTypes,
-			}
+			})
 
-			pushReplicationQueueAll(targetId, "KillFeed", payload)
+			-- Tell clients to spawn ragdoll as well
+			replicateImmediateAll("DeathEffect", {
+				Type = damageEvent.DeathEffectName or "Ragdoll",
+				EntityId = targetId,
+				Params = {
+					Velocity = results.KnockbackVector,
+				},
+			})
 		end
 	end
 

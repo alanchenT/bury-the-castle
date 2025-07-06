@@ -31,6 +31,7 @@ local currentLoadout = source(1)
 local showItemNames = source(true)
 
 local hoveredOverItem = source(nil) :: Source<ItemEntry?>
+local selectedItem = source(nil) :: Source<ItemEntry?>
 
 local loadouts = PlayerData.Data.Loadouts
 local items = PlayerData.Data.Items
@@ -58,6 +59,7 @@ local function itemRow(properties: {
 				Input = sourceInfo.Input,
 				ShowItemName = showItemNames,
 				HoverSource = hoveredOverItem,
+				SelectedSource = selectedSource,
 			})
 		)
 	end
@@ -238,6 +240,13 @@ end
 return function()
 	local isVisible = derive(function()
 		return Update.GetCurrentLayer() == "Loadouts"
+	end)
+
+	effect(function()
+		local selected = selectedItem()
+		if not selected then
+			return
+		end
 	end)
 
 	return create("Frame")({

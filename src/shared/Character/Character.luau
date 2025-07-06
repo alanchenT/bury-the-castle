@@ -289,6 +289,10 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 			createBoundingBox(model)
 		end
 
+		if RunContext.IsClient then
+			model.Archivable = true
+		end
+
 		self.PlayerRecord.CharacterModel = model
 		model.Parent = Entity.ReplicatedEntityModelsFolder
 	end

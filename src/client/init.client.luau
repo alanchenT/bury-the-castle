@@ -21,6 +21,8 @@ local AssetManager = require("@Shared/Assets/AssetManager")
 local AnimationEventPlayer = require("@Shared/Effects/Animations/AnimationEventPlayer")
 local ObjectCache = require("@Utilities/ObjectCache")
 
+local PlayDeathEffects = require("@Client/PlayDeathEffects")
+
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer.PlayerGui
 

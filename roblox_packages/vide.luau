@@ -1,5 +1,5 @@
 local module = require(script.Parent[".pesde"]["alicesaidhi_vide@0.3.1-lite.672"]["vide"])
-export type Derivable<T> = T | () -> T
+export type Readable<T> = T | () -> T
 
 export type source<T> = module.source<T>
 export type Source<T> = module.Source<T>

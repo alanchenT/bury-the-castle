@@ -10,12 +10,12 @@ local indexes = Vide.indexes
 local read = Vide.read
 
 type Source<T> = Vide.Source<T>
-type Derivable<T> = Vide.Derivable<T>
+type Readable<T> = Vide.Readable<T>
 
 return function(
 	properties: {
-		Size: Derivable<UDim2>,
-		Position: Derivable<UDim2>,
+		Size: Readable<UDim2>,
+		Position: Readable<UDim2>,
 		Options: { [string]: { [any]: any } }, -- Option name to button style
 		SetOption: Source<string>,
 		DefaultOption: string?,

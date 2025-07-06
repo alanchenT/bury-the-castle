@@ -48,6 +48,7 @@ export type DamageEventParams = {
 	KnockbackProperties: KnockbackProperties?,
 
 	KillTypes: { string },
+	DeathEffectName: string?,
 }
 
 export type DamageEventResults = {
@@ -289,6 +290,8 @@ type Fields = {
 
 	Results: DamageEventResults?,
 	KillTypes: { string },
+
+	DeathEffectName: string?,
 }
 
 export type DamageEvent = setmetatable<Fields, { __index: typeof(DamageEvent) }>
@@ -406,6 +409,7 @@ local function new(params: DamageEventParams): DamageEvent
 		DamageOrigin = params.DamageOrigin,
 		DamageProperties = params.DamageProperties,
 		KnockbackProperties = params.KnockbackProperties,
+		DeathEffectName = params.DeathEffectName,
 		KillTypes = {},
 	} :: Fields
 	setmetatable(self, DamageEvent)

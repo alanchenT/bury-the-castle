@@ -22,7 +22,7 @@ local indexes = Vide.indexes
 local untrack = Vide.untrack
 
 type Source<T> = Vide.Source<T>
-type Derivable<T> = Vide.Derivable<T>
+type Readable<T> = Vide.Readable<T>
 type ItemEntry = Types.ItemEntry
 type SortOption = "Alphabetic" | "ReverseAlphabetic" | "Quality" | "BackpackId"
 
@@ -127,7 +127,7 @@ local function sort()
 end
 
 local function sortOptionDropdown(properties: {
-	Position: Derivable<UDim2>,
+	Position: Readable<UDim2>,
 	Visible: Source<boolean>,
 })
 	local optionText = {

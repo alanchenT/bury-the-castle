@@ -109,6 +109,14 @@ local function explode(self: Projectile): ()
 
 		local entity = Simulation.FromId(entityId)
 
+		-- Don't deal damage to projectiles that are going to be destroyed imminently (for performance)
+		if entity.Classes.Bomb then
+			local projectile = entity :: Projectile
+			if projectile.Values.Fuse and projectile.Values.Fuse <= 0.05 then
+				continue
+			end
+		end
+
 		local damageParams = {
 			Target = entity,
 			Inflictor = self,
@@ -125,6 +133,14 @@ local function explode(self: Projectile): ()
 
 		local damageEvent = DamageEvent.new(damageParams)
 		local damageResults = damageEvent:DealDamage()
+
+		if damageResults then -- Explosions gib when dealing over X damage
+			local overkill = damageResults.FinalDamage - damageResults.DamageDealt
+			if overkill > 10 then
+				damageEvent.DeathEffectName = "Gib"
+			end
+		end
+
 		GameEventTracker.Damage(damageEvent)
 
 		print(distance, entity.ClassName, damageResults)

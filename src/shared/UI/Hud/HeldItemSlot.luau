@@ -5,8 +5,8 @@ local Character = require("@Shared/Character/Character")
 local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
 local ItemSchema = require("@Shared/Items/ItemSchema")
-local ModelViewport = require("./ModelViewport")
-local ProgressBar = require("./ProgressBar")
+local modelViewport = require("./ModelViewport")
+local progressBar = require("./ProgressBar")
 
 local Vide = require("@Packages/vide")
 local usePx = require("@Packages/usePx")
@@ -117,7 +117,7 @@ return function(properties: Properties)
 			CornerRadius = UDim.new(0.1, 0),
 		}),
 
-		ProgressBar({
+		progressBar({
 			Progress = percentageRestored,
 			BackgroundTransparency = 0.5,
 			Type = "VERTICAL",
@@ -171,7 +171,7 @@ return function(properties: Properties)
 			}),
 		}),
 
-		ModelViewport({
+		modelViewport({
 			Model = itemModelSource,
 			ViewOffset = Vector3.new(0, 0, 1.5),
 			BackgroundTransparency = 0.6,
