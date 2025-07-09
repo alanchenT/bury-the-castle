@@ -4,6 +4,16 @@
 
 local AssetManager = require("@Shared/Assets/AssetManager")
 
+export type ItemDefinition = {
+	BackpackIcon: string,
+	DisplayName: string,
+
+	SplashText: string?,
+	Description: string,
+
+	Attributes: { { Name: string, Value: any } },
+}
+
 return {
 	Bomb = {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/bomb"),
@@ -226,4 +236,4 @@ return {
 
 		Attributes = {},
 	},
-}
+} :: { [string]: ItemDefinition }

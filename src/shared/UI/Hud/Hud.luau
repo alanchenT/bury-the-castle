@@ -11,11 +11,11 @@ local baseHealthBar = require("./BaseHealthBar")
 local inventory = require("./Inventory")
 local killFeed = require("./KillFeed")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
 
-local create = Vide.create
-local derive = Vide.derive
+local create = Fluid.create
+local derive = Fluid.derive
 
 require("./BombFuseIndicators")
 require("./EntityIndicators")

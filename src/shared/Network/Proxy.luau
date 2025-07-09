@@ -1,7 +1,7 @@
 local NumberValue = require("@Utilities/NumberValue")
 local TableUtilities = require("@Utilities/TableUtilities")
 
-local Charm = require("@Packages/charm")
+local Charm = require("@Packages/Charm")
 local atom = Charm.atom
 
 type Atom<T> = Charm.Atom<T>

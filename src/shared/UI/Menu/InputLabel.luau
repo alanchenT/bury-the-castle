@@ -4,23 +4,23 @@ local UserInputService = game:GetService("UserInputService")
 local Styles = require("@UI/Styles")
 local Input = require("@Client/Input")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
 
-local create = Vide.create
-local derive = Vide.derive
-local effect = Vide.effect
-local source = Vide.source
+local create = Fluid.create
+local derive = Fluid.derive
+local effect = Fluid.effect
+local source = Fluid.source
 
-type Readable<T> = Vide.Readable<T>
+type UsedAs<T> = Fluid.UsedAs<T>
 type Input = Input.Input
 
 return function(properties: {
 	Input: Input,
-	Size: Readable<UDim2>,
-	Position: Readable<UDim2>?,
-	BackgroundColor: Readable<Color3>?,
-	Visible: Readable<UDim2>?,
+	Size: UsedAs<UDim2>,
+	Position: UsedAs<UDim2>?,
+	BackgroundColor: UsedAs<Color3>?,
+	Visible: UsedAs<UDim2>?,
 })
 	-- TOOD: Support client changing corresponding key codes (will have to be done in Input)
 	local text = derive(function()

@@ -6,10 +6,10 @@ local Simulation = require("@Core/Simulation/Simulation")
 local Character = require("@Shared/Character/Character")
 local Signal = require("@Utilities/Signal")
 
-local Vide = require("@Packages/vide")
-local source = Vide.source
+local Fluid = require("@Packages/Fluid")
+local source = Fluid.source
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 type Signal<T...> = Signal.Signal<T...>
 type Character = Character.Character
 type InputInfo = Input.InputInfo

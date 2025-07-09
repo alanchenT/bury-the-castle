@@ -7,10 +7,10 @@ local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
 local ProgressBar = require("./ProgressBar")
 
-local Vide = require("@Packages/vide")
-local create, source, derive = Vide.create, Vide.source, Vide.derive
+local Fluid = require("@Packages/Fluid")
+local create, source, derive = Fluid.create, Fluid.source, Fluid.derive
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 type Base = Base.Base
 
 export type Properties = {

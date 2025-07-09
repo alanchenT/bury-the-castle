@@ -4,11 +4,11 @@ local AssetManager = require("@Shared/Assets/AssetManager")
 local Update = require("@UI/Update")
 local Styles = require("@UI/Styles")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
 
-local create = Vide.create
-local derive = Vide.derive
+local create = Fluid.create
+local derive = Fluid.derive
 
 local backpack = require("./Backpack")
 local loadouts = require("./Loadouts")
@@ -175,6 +175,7 @@ local function menuPanel(properties: MenuPanelProperties)
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
 				VerticalAlignment = Enum.VerticalAlignment.Top,
 				FillDirection = Enum.FillDirection.Vertical,
+				SortOrder = Enum.SortOrder.LayoutOrder,
 				Padding = buttonListPadding,
 			}),
 

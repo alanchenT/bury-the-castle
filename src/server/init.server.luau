@@ -195,7 +195,7 @@ local function spawnKillerDummy(position: Vector3)
 		Secondary = "RightArm",
 		Bomb1 = "StickyBomb",
 		Bomb2 = "FloatingBomb",
-		Bomb3 = "MiniBomb",
+		Bomb3 = "SquareBomb",
 		Bomb4 = "BouncyBomb",
 		Utility1 = "BoosterCharge",
 		Utility2 = "PrimerCharge",

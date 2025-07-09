@@ -1,6 +1,6 @@
-local Vide = require("@Packages/vide")
-local source = Vide.source
+local Fluid = require("@Packages/Fluid")
+local source = Fluid.source
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 
 return {}

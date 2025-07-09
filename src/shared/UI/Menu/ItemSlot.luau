@@ -7,17 +7,17 @@ local Items = require("@UI/Definitions/Items")
 local ItemQualities = require("@UI/Definitions/ItemQualities")
 local ItemSchema = require("@Shared/Items/ItemSchema")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
 
 local inputLabel = require("./InputLabel")
 
-local create = Vide.create
-local derive = Vide.derive
-local effect = Vide.effect
-local source = Vide.source
+local create = Fluid.create
+local derive = Fluid.derive
+local effect = Fluid.effect
+local source = Fluid.source
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 type ItemEntry = Types.ItemEntry
 type Input = Types.Input
 

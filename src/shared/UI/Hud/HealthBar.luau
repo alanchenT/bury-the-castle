@@ -2,12 +2,12 @@ local Character = require("@Shared/Character/Character")
 local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
 
-local Vide = require("@Packages/vide")
-local create, source, derive, effect = Vide.create, Vide.source, Vide.derive, Vide.effect
+local Fluid = require("@Packages/Fluid")
+local create, source, derive, effect = Fluid.create, Fluid.source, Fluid.derive, Fluid.effect
 
-local useAtom = require("@Packages/useAtom")
+local useAtom = require("@UI/useAtom")
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 type Character = Character.Character
 
 export type Properties = {

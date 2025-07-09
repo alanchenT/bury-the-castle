@@ -14,7 +14,7 @@ local Input = require("@Client/Input")
 local Signal = require("@Utilities/Signal")
 local TableUtilities = require("@Utilities/TableUtilities")
 
-local Charm = require("@Packages/charm")
+local Charm = require("@Packages/Charm")
 
 local atom = Charm.atom
 local subscribe = Charm.subscribe

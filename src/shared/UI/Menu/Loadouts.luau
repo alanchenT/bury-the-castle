@@ -7,21 +7,21 @@ local Styles = require("@UI/Styles")
 local PlayerClass = require("@Shared/Character/Definitions/PlayerClass")
 local PlayerData = require("@Client/PlayerData")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
 
 local classTab = require("./ClassTab")
 local itemSlot = require("./ItemSlot")
 local itemStatistics = require("./ItemStatistics")
 local backButton = require("./BackButton")
 
-local create = Vide.create
-local derive = Vide.derive
-local effect = Vide.effect
-local source = Vide.source
-local switch = Vide.switch
+local create = Fluid.create
+local derive = Fluid.derive
+local effect = Fluid.effect
+local source = Fluid.source
+-- local switch = Fluid.switch
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 type ItemEntry = Types.ItemEntry
 type Input = Types.Input
 
@@ -116,6 +116,7 @@ local function demomanLoadout()
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Top,
 			FillDirection = Enum.FillDirection.Vertical,
+			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = usePx(UDim.new(0, 25)),
 		}),
 
@@ -226,6 +227,7 @@ local function loadoutsTab()
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Top,
 			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = usePx(UDim.new(0, 15)),
 		}),
 
@@ -278,6 +280,7 @@ return function()
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
 				VerticalAlignment = Enum.VerticalAlignment.Top,
 				FillDirection = Enum.FillDirection.Vertical,
+				SortOrder = Enum.SortOrder.LayoutOrder,
 				Padding = usePx(UDim.new(0, 15)),
 			}),
 
@@ -288,11 +291,15 @@ return function()
 
 			loadoutsTab(),
 
+			demomanLoadout(),
+
+			--[[
 			switch(currentClass)({
 				["Demoman"] = function()
 					return demomanLoadout()
 				end,
 			}),
+            ]]
 		}),
 
 		itemStatistics({

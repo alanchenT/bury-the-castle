@@ -4,15 +4,15 @@ local AssetManager = require("@Shared/Assets/AssetManager")
 local Styles = require("@UI/Styles")
 local Classes = require("@UI/Definitions/Classes")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
 local backButton = require("./BackButton")
 
-local create = Vide.create
-local effect = Vide.effect
-local source = Vide.source
+local create = Fluid.create
+local effect = Fluid.effect
+local source = Fluid.source
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 type ClassDefinition = Classes.ClassDefinition
 
 local function classButton(properties: {

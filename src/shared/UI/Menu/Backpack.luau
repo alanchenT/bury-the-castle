@@ -7,22 +7,22 @@ local Styles = require("@UI/Styles")
 local ItemQualities = require("@UI/Definitions/ItemQualities")
 local PlayerData = require("@Client/PlayerData")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
 
 local itemStatistics = require("./ItemStatistics")
 local itemSlot = require("./ItemSlot")
 local backButton = require("./BackButton")
 
-local create = Vide.create
-local derive = Vide.derive
-local effect = Vide.effect
-local source = Vide.source
-local indexes = Vide.indexes
-local untrack = Vide.untrack
+local create = Fluid.create
+local derive = Fluid.derive
+local effect = Fluid.effect
+local source = Fluid.source
+local indexes = Fluid.indexes
+local untrack = Fluid.untrack
 
-type Source<T> = Vide.Source<T>
-type Readable<T> = Vide.Readable<T>
+type Source<T> = Fluid.Source<T>
+type UsedAs<T> = Fluid.UsedAs<T>
 type ItemEntry = Types.ItemEntry
 type SortOption = "Alphabetic" | "ReverseAlphabetic" | "Quality" | "BackpackId"
 
@@ -127,7 +127,7 @@ local function sort()
 end
 
 local function sortOptionDropdown(properties: {
-	Position: Readable<UDim2>,
+	Position: UsedAs<UDim2>,
 	Visible: Source<boolean>,
 })
 	local optionText = {

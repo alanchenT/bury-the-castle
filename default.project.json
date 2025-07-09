@@ -7,7 +7,7 @@
                 "$path": "src/shared"
             },
             "Packages": {
-                "$path": "roblox_packages"
+                "$path": "Packages"
             },
             "Config": {
                 "$path": "src/config"

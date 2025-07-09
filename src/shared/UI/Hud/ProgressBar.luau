@@ -1,7 +1,7 @@
-local Vide = require("@Packages/vide")
-local create, derive = Vide.create, Vide.derive
+local Fluid = require("@Packages/Fluid")
+local create, derive = Fluid.create, Fluid.derive
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 
 type Properties = {
 	Progress: Source<number>,

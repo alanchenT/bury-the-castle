@@ -8,13 +8,13 @@ local ItemSchema = require("@Shared/Items/ItemSchema")
 local modelViewport = require("./ModelViewport")
 local progressBar = require("./ProgressBar")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
-local create, source, effect, derive = Vide.create, Vide.source, Vide.effect, Vide.derive
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
+local create, source, effect, derive = Fluid.create, Fluid.source, Fluid.effect, Fluid.derive
 
 local Assets = ReplicatedStorage:WaitForChild("Assets") :: Folder
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 type Character = Character.Character
 
 export type Properties = {
@@ -102,6 +102,7 @@ return function(properties: Properties)
 	end)
 
 	return create("Frame")({
+		Name = properties.ItemName,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = properties.Size or usePx(UDim2.fromOffset(75, 75)),
 		LayoutOrder = properties.LayoutOrder,

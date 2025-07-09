@@ -12,7 +12,7 @@
         "UI": "src/shared/UI/",
         "Definitions": "src/shared/Definitions/",
         "Types": "src/shared/Types.luau",
-        "Packages": "roblox_packages"
+        "Packages": "Packages"
     },
     "languageMode": "strict"
 }

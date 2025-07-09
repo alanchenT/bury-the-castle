@@ -4,11 +4,11 @@ local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
 local Globals = require("@Shared/Globals")
 
-local Vide = require("@Packages/vide")
-local create, source, derive, root, spring = Vide.create, Vide.source, Vide.derive, Vide.root, Vide.spring
+local Fluid = require("@Packages/Fluid")
+local create, source, derive, root, spring = Fluid.create, Fluid.source, Fluid.derive, Fluid.root, Fluid.spring
 
 type Projectile = Projectile.Projectile
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 
 type Properties = {
 	Id: number,

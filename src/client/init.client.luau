@@ -30,18 +30,20 @@ Simulation.Init()
 
 require("@Client/Camera")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
-local root = Vide.root
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
+local mount = Fluid.mount
 
 local hud = require("@UI/Hud/Hud")
 local mainMenu = require("@UI/Menu/MainMenu")
 
-root(function()
+mount(function()
 	usePx.mount()
-	mainMenu().Parent = playerGui
 
-	hud().Parent = playerGui
-end)
+	return {
+		mainMenu(),
+		hud(),
+	}
+end, playerGui)
 
 print("Hello world, from client!ffg")

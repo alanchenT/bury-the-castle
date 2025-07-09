@@ -1,9 +1,9 @@
 local Update = require("@UI/Update")
 local Styles = require("@UI/Styles")
 
-local Vide = require("@Packages/vide")
+local Fluid = require("@Packages/Fluid")
 
-local create = Vide.create
+local create = Fluid.create
 
 export type Properties = {
 	[any]: any,

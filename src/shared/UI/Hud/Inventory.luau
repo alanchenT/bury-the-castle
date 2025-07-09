@@ -5,12 +5,12 @@ local Character = require("@Shared/Character/Character")
 local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
 local heldItemSlot = require("./HeldItemSlot")
-local create, source, derive, indexes = Vide.create, Vide.source, Vide.derive, Vide.indexes
+local create, source, derive, indexes = Fluid.create, Fluid.source, Fluid.derive, Fluid.indexes
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 type Character = Character.Character
 
 export type Properties = {
@@ -85,6 +85,7 @@ return function(properties: Properties)
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = usePx(UDim.new(0, 30)),
 		}),
 

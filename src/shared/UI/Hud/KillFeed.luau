@@ -8,14 +8,14 @@ local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
 local KillTypes = require("@Core/KillTypes")
 
-local Vide = require("@Packages/vide")
-local create, source, values = Vide.create, Vide.source, Vide.values
+local Fluid = require("@Packages/Fluid")
+local create, source, values = Fluid.create, Fluid.source, Fluid.values
 
-local usePx = require("@Packages/usePx")
+local usePx = require("@UI/usePx")
 
 local killFeedEvent = Network.Event("KillFeed")
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 type Character = Character.Character
 
 type KillFeedParams = {
@@ -96,6 +96,7 @@ local function killIconContainer(icons: { ImageLabel })
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 
 		icons,
@@ -149,6 +150,7 @@ local function killFeedEntry(properties: KillFeedEntryProperties)
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 
 		create("TextLabel")({
@@ -234,6 +236,7 @@ return function(properties: KillFeedProperties)
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			VerticalAlignment = Enum.VerticalAlignment.Top,
 			FillDirection = Enum.FillDirection.Vertical,
+			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = usePx(UDim.new(0, 3)),
 		}),
 

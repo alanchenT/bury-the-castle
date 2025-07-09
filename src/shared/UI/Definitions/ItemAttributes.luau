@@ -1,5 +1,9 @@
 local AssetManager = require("@Shared/Assets/AssetManager")
 
+export type AttributeDefinition = {
+	Icon: string,
+}
+
 return {
 	["Max Damage"] = {
 		Icon = AssetManager.GetImageId("attribute_icons/explosion"),
@@ -24,4 +28,4 @@ return {
 	["Health"] = {
 		Icon = AssetManager.GetImageId("attribute_icons/health"),
 	},
-}
+} :: { [string]: AttributeDefinition }

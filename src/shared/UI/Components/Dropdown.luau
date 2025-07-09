@@ -2,20 +2,20 @@
 
 local Styles = require("@UI/Styles")
 
-local Vide = require("@Packages/vide")
+local Fluid = require("@Packages/Fluid")
 
-local create = Vide.create
-local source = Vide.source
-local indexes = Vide.indexes
-local read = Vide.read
+local create = Fluid.create
+local source = Fluid.source
+local indexes = Fluid.indexes
+local read = Fluid.read
 
-type Source<T> = Vide.Source<T>
-type Readable<T> = Vide.Readable<T>
+type Source<T> = Fluid.Source<T>
+type UsedAs<T> = Fluid.UsedAs<T>
 
 return function(
 	properties: {
-		Size: Readable<UDim2>,
-		Position: Readable<UDim2>,
+		Size: UsedAs<UDim2>,
+		Position: UsedAs<UDim2>,
 		Options: { [string]: { [any]: any } }, -- Option name to button style
 		SetOption: Source<string>,
 		DefaultOption: string?,

@@ -1,5 +1,3 @@
---!nonstrict
-
 local Types = require("@Types")
 local Styles = require("@UI/Styles")
 local Items = require("@UI/Definitions/Items")
@@ -7,20 +5,21 @@ local ItemQualities = require("@UI/Definitions/ItemQualities")
 local ItemAttributes = require("@UI/Definitions/ItemAttributes")
 local ItemSchema = require("@Shared/Items/ItemSchema")
 
-local Vide = require("@Packages/vide")
-local usePx = require("@Packages/usePx")
+local Fluid = require("@Packages/Fluid")
+local usePx = require("@UI/usePx")
 
-local create = Vide.create
-local derive = Vide.derive
-local effect = Vide.effect
-local source = Vide.source
-local values = Vide.values
+local create = Fluid.create
+local derive = Fluid.derive
+local effect = Fluid.effect
+local source = Fluid.source
+local values = Fluid.values
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
+type UsedAs<T> = Fluid.UsedAs<T>
 type ItemEntry = Types.ItemEntry
 
 local function itemAttributeRow(properties: {
-	Size: () -> UDim2,
+	Size: UsedAs<UDim2>,
 	Value: any,
 	Name: string,
 	LayoutOrder: number,
@@ -52,6 +51,7 @@ local function itemAttributeRow(properties: {
 			HorizontalAlignment = Enum.HorizontalAlignment.Left,
 			VerticalAlignment = Enum.VerticalAlignment.Top,
 			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = usePx(UDim.new(0, 5)),
 		}),
 
@@ -75,6 +75,7 @@ local function itemAttributeRow(properties: {
 				HorizontalAlignment = Enum.HorizontalAlignment.Left,
 				VerticalAlignment = Enum.VerticalAlignment.Top,
 				FillDirection = Enum.FillDirection.Vertical,
+				SortOrder = Enum.SortOrder.LayoutOrder,
 				Padding = usePx(UDim.new(0, 3)),
 			}),
 
@@ -174,6 +175,7 @@ return function(properties: {
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Top,
 			FillDirection = Enum.FillDirection.Vertical,
+			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = usePx(UDim.new(0, 10)),
 		}),
 
@@ -246,6 +248,7 @@ return function(properties: {
 				VerticalAlignment = Enum.VerticalAlignment.Top,
 				FillDirection = Enum.FillDirection.Horizontal,
 				VerticalFlex = Enum.UIFlexAlignment.Fill,
+				SortOrder = Enum.SortOrder.LayoutOrder,
 				Wraps = true,
 				Padding = usePx(UDim.new(0, 5)),
 			}),

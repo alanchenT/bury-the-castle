@@ -1,20 +1,20 @@
---!nonstrict
-
 local Client = require("@Core/Simulation/Client")
 local Network = require("@Network/Network")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local Styles = require("@UI/Styles")
 local Update = require("@UI/Update")
 
-local Vide = require("@Packages/vide")
-local create, source, derive, root, effect, cleanup, spring =
-	Vide.create, Vide.source, Vide.derive, Vide.root, Vide.effect, Vide.cleanup, Vide.spring
+local Fluid = require("@Packages/Fluid")
+local create, source, derive, mount, effect, cleanup, spring =
+	Fluid.create, Fluid.source, Fluid.derive, Fluid.mount, Fluid.effect, Fluid.cleanup, Fluid.spring
 
-local Effects = workspace:WaitForChild("Effects") :: Folder
+local lerp = Fluid.lerp
+
+local EffectsFolder = workspace:WaitForChild("Effects") :: Folder
 
 local entityIndicatorEvent = Network.Event("EntityIndicator")
 
-type Source<T> = Vide.Source<T>
+type Source<T> = Fluid.Source<T>
 
 type EntityIndicatorParams = {
 	Type: {
@@ -55,14 +55,14 @@ local indicators: {
 	},
 } = {}
 
-local function createSound(pathToSound: string): ()
+local function createSound(pathToSound: string): Sound
 	local soundId = AssetManager.GetAudioId(pathToSound)
 
 	local sound = Instance.new("Sound")
 	sound.Name = "IndicatorSound"
 	sound.SoundId = soundId
 	sound.Volume = 0.25
-	sound.Parent = Effects
+	sound.Parent = EffectsFolder
 
 	sound.Ended:Connect(function()
 		sound:Destroy()
@@ -90,7 +90,6 @@ local function indicatorPart(properties: IndicatorPartProperties): Part
 
 	return create("Part")({
 		Name = "Indicator",
-		Parent = Effects,
 		Position = properties.Position,
 		Size = Vector3.one,
 		Anchored = true,
@@ -113,29 +112,35 @@ local function damageIndicator(properties: DamageIndicatorProperties): Part
 	local primaryPart = properties.WorldModel.PrimaryPart :: BasePart
 	local position = source(primaryPart.Position)
 
+	local t = source(Vector3.new(0, 4, 0))
+	local test = lerp(t, function()
+		return 3
+	end)
+
 	local defaultTextSize = source(32)
-	local textSize, textSizeSetter = spring(function()
+	local textSize = lerp(function()
 		return 20
-	end, maxLifetime(), 1)
+	end, maxLifetime)
 
 	local defaultStudsOffset = source(Vector3.new(0, 2, 0))
-	local studsOffset, studsOffsetSetter = spring(function()
+
+	local studsOffset = lerp(function()
 		return Vector3.new(0, 4, 0)
-	end, maxLifetime(), 1)
+	end, maxLifetime)
 
 	-- TODO: This goes outside of the component
 	local sound = createSound("ui/damage")
 
 	effect(function()
 		if lifetime() >= maxLifetime() then
-			-- Reset springs and billboard position
-			textSizeSetter({
-				position = defaultTextSize(),
-			})
+			-- -- Reset springs and billboard position
+			-- textSizeSetter({
+			-- 	position = defaultTextSize(),
+			-- })
 
-			studsOffsetSetter({
-				position = defaultStudsOffset(),
-			})
+			-- studsOffsetSetter({
+			-- 	position = defaultStudsOffset(),
+			-- })
 
 			position(primaryPart.Position)
 
@@ -234,7 +239,7 @@ entityIndicatorEvent:Connect(function(params: EntityIndicatorParams)
 			local lifetime = source(maxLifetime())
 
 			local destroy: () -> ()
-			destroy = root(function()
+			destroy = mount(function()
 				local component = damageIndicator({
 					EntityId = entity.Id,
 					WorldModel = worldModel,
@@ -246,7 +251,9 @@ entityIndicatorEvent:Connect(function(params: EntityIndicatorParams)
 				cleanup(function()
 					component:Destroy()
 				end)
-			end)
+
+				return component
+			end, EffectsFolder)
 
 			entityIndicatorsTable.Damage = {
 				Value = value,
@@ -265,6 +272,7 @@ Update.UpdateSignal:Connect(function(deltaTime: number)
 
 			if record.Lifetime() < 0 then
 				record.Destroy()
+				records[indicatorType] = nil
 			end
 		end
 	end
