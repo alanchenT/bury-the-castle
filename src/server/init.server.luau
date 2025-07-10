@@ -117,6 +117,12 @@ end)
 
 Simulation.Init()
 
+local SpawnRegion = require("@Core/Game/SpawnRegion")
+local testSpawn = SpawnRegion.new({
+	WorldModel = workspace:WaitForChild("Spawn"),
+	Team = "UNASSIGNED",
+})
+
 createBases()
 
 task.wait(3)
@@ -168,18 +174,18 @@ local function spawnDummy(position: Vector3)
 		MaxHealth = 300,
 		Health = 300,
 	}
-	character:Spawn(position)
+	character:Spawn(testSpawn:GetRandomSpawnCFrame(rig))
 
 	character.Died:Connect(function()
 		task.delay(1, function()
-			character:Spawn(position)
+			character:Spawn(testSpawn:GetRandomSpawnCFrame(rig))
 		end)
 	end)
 end
 spawnDummy(Vector3.new(50, 10, -50))
 spawnDummy(Vector3.new(60, 10, -50))
 
-local function spawnKillerDummy(position: Vector3)
+local function spawnKillerDummy(position: CFrame)
 	local rig = workspace:WaitForChild("Rig"):Clone() :: Model
 	local character = Character.new()
 
@@ -215,7 +221,7 @@ local function spawnKillerDummy(position: Vector3)
 		end)
 	end)
 end
-spawnKillerDummy(Vector3.new(70, 10, -50))
+spawnKillerDummy(CFrame.new(70, 10, -50))
 
 --[[
 local bomb = Bomb.new({ Name = "BouncyBomb" })

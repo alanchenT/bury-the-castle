@@ -85,7 +85,7 @@ local function explode(self: Projectile): ()
 	overlapParams:AddToFilter(self.WorldModel)
 	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
 
-	local entitiesHit = AreaOfEffect.Sphere(position, definition.BlastRadius, overlapParams, nil, true)
+	local entitiesHit = AreaOfEffect.Sphere(position, definition.BlastRadius, overlapParams, nil)
 
 	local hitBase = false
 

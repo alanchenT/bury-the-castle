@@ -38,8 +38,8 @@ function SpawnRegion.IsRandomPositionValid(
 		return false
 	end
 
-	local cellX = math.floor(candidate.X / self.CellSize)
-	local cellZ = math.floor(candidate.Z / self.CellSize)
+	local cellX = math.ceil(candidate.X / self.CellSize)
+	local cellZ = math.ceil(candidate.Z / self.CellSize)
 
 	local searchStartX = math.max(1, cellX - 2)
 	local searchEndX = math.min(cellX + 2, #grid)
@@ -49,7 +49,8 @@ function SpawnRegion.IsRandomPositionValid(
 	for z = searchStartZ, searchEndZ do
 		for x = searchStartX, searchEndX do
 			local pointIndex = grid[x][z]
-			if pointIndex then
+
+			if pointIndex > 0 then
 				local diff = candidate - points[pointIndex]
 				local magnitude = diff.X * diff.X + diff.Z * diff.Z
 
@@ -63,6 +64,7 @@ function SpawnRegion.IsRandomPositionValid(
 	return true
 end
 
+-- Poisson disc sampling
 function SpawnRegion.SamplePositions(self: SpawnRegion): ()
 	local grid = {}
 	local sizeZ = math.ceil(self.Bounds.Z / self.CellSize)
@@ -93,8 +95,8 @@ function SpawnRegion.SamplePositions(self: SpawnRegion): ()
 				table.insert(points, candidate)
 				table.insert(spawnPoints, candidate)
 
-				local cellX = math.floor(candidate.X / self.CellSize)
-				local cellZ = math.floor(candidate.Z / self.CellSize)
+				local cellX = math.ceil(candidate.X / self.CellSize)
+				local cellZ = math.ceil(candidate.Z / self.CellSize)
 				grid[cellX][cellZ] = #points
 
 				candidateAccepted = true
@@ -115,13 +117,17 @@ function SpawnRegion.SetBounds(self: SpawnRegion, bounds: Vector3): ()
 	self.CellSize = self.MinimumDistanceBetweenSpawns / math.sqrt(2)
 end
 
-function SpawnRegion.GetRandomSpawnPosition(self: SpawnRegion, model: Model): Vector3
-	local position = self.RandomSpawnPositions[#self.RandomSpawnPositions] or self.Bounds / 2
+function SpawnRegion.GetRandomSpawnCFrame(self: SpawnRegion, model: Model): CFrame
+	local position = if #self.RandomSpawnPositions > 0
+		then self.RandomSpawnPositions[math.random(1, #self.RandomSpawnPositions)]
+		else self.Bounds / 2
 
 	local modelBounds = model:GetExtentsSize()
 	local sizeY = modelBounds.Y / 2
 
-	return Vector3.new(position.X, sizeY, position.Z)
+	local worldCFrame = self.WorldModel:GetPivot()
+	local offsetCFrame = worldCFrame * CFrame.new(-self.Bounds.X / 2, 0, -self.Bounds.Z / 2)
+	return offsetCFrame * CFrame.new(position.X, sizeY, position.Z)
 end
 
 local function new(params: SpawnRegionConstructorParams)
@@ -135,6 +141,7 @@ local function new(params: SpawnRegionConstructorParams)
 	setmetatable(self, SpawnRegion)
 
 	self:SetBounds(params.WorldModel:GetExtentsSize())
+	self:SamplePositions()
 
 	return self
 end

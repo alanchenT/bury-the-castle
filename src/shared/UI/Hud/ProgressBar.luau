@@ -2,11 +2,12 @@ local Fluid = require("@Packages/Fluid")
 local create, derive = Fluid.create, Fluid.derive
 
 type Source<T> = Fluid.Source<T>
+type UsedAs<T> = Fluid.UsedAs<T>
 
 type Properties = {
 	Progress: Source<number>,
-	BackgroundTransparency: number,
-	BackgroundColor: Color3?,
+	BackgroundTransparency: UsedAs<number>,
+	BackgroundColor3: UsedAs<Color3>?,
 	Type: "VERTICAL" | "HORIZONTAL",
 }
 
@@ -30,7 +31,8 @@ return function(properties: Properties)
 	return create("Frame")({
 		Size = getSize,
 		Position = getPosition,
-		BackgroundColor = properties.BackgroundColor,
+		BackgroundColor3 = properties.BackgroundColor3,
 		BackgroundTransparency = properties.BackgroundTransparency,
+		BorderSizePixel = 0,
 	})
 end

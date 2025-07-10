@@ -106,6 +106,7 @@ return function(properties: Properties)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = properties.Size or usePx(UDim2.fromOffset(75, 75)),
 		LayoutOrder = properties.LayoutOrder,
+		BackgroundColor3 = Styles.Colors.LightGray,
 		BackgroundTransparency = 1,
 		Visible = isVisible,
 
@@ -120,6 +121,7 @@ return function(properties: Properties)
 
 		progressBar({
 			Progress = percentageRestored,
+			BackgroundColor3 = Styles.Colors.White,
 			BackgroundTransparency = 0.5,
 			Type = "VERTICAL",
 		}),

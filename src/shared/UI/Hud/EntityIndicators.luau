@@ -112,35 +112,26 @@ local function damageIndicator(properties: DamageIndicatorProperties): Part
 	local primaryPart = properties.WorldModel.PrimaryPart :: BasePart
 	local position = source(primaryPart.Position)
 
-	local t = source(Vector3.new(0, 4, 0))
-	local test = lerp(t, function()
-		return 3
-	end)
-
-	local defaultTextSize = source(32)
-	local textSize = lerp(function()
+	local textSizeSpring, textSizeSetter = spring(function()
 		return 20
-	end, maxLifetime)
+	end, 10, 1)
 
-	local defaultStudsOffset = source(Vector3.new(0, 2, 0))
-
-	local studsOffset = lerp(function()
+	local studsOffsetSpring, studsOffsetSetter = spring(function()
 		return Vector3.new(0, 4, 0)
-	end, maxLifetime)
+	end, 10, 1)
 
 	-- TODO: This goes outside of the component
 	local sound = createSound("ui/damage")
 
 	effect(function()
-		if lifetime() >= maxLifetime() then
-			-- -- Reset springs and billboard position
-			-- textSizeSetter({
-			-- 	position = defaultTextSize(),
-			-- })
+		if lifetime() >= maxLifetime() then -- Reset springs and billboard position
+			textSizeSetter({
+				position = 32,
+			})
 
-			-- studsOffsetSetter({
-			-- 	position = defaultStudsOffset(),
-			-- })
+			studsOffsetSetter({
+				position = Vector3.new(0, 2, 0),
+			})
 
 			position(primaryPart.Position)
 
@@ -160,7 +151,7 @@ local function damageIndicator(properties: DamageIndicatorProperties): Part
 
 			LightInfluence = 0,
 			MaxDistance = 500,
-			StudsOffsetWorldSpace = studsOffset,
+			StudsOffsetWorldSpace = studsOffsetSpring,
 			AlwaysOnTop = true,
 			Size = UDim2.fromOffset(30, 30),
 			SizeOffset = Vector2.new(0, 0.5),
@@ -186,7 +177,7 @@ local function damageIndicator(properties: DamageIndicatorProperties): Part
 
 					FontFace = Styles.Fonts.ArimoBold,
 					TextScaled = false,
-					TextSize = textSize,
+					TextSize = textSizeSpring,
 					TextColor3 = Styles.Colors.Red,
 
 					Text = getText,

@@ -302,7 +302,7 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 	end
 end
 
-function Character.Spawn(self: Character, position: Vector3?): ()
+function Character.Spawn(self: Character, cFrame: CFrame?): ()
 	-- Fill in item map
 	for slotName, slot in self.Inventory.Slots do
 		local itemName = slot.ItemName
@@ -320,8 +320,8 @@ function Character.Spawn(self: Character, position: Vector3?): ()
 	if worldModel then
 		self:LockWorldModel(false)
 
-		local spawnPosition = position or Vector3.new(30, 20, -40)
-		worldModel:PivotTo(CFrame.new(spawnPosition)) -- TODO: DETERMINE SPAWN POSITION
+		local spawnPosition = cFrame or CFrame.new(30, 20, -40)
+		worldModel:PivotTo(spawnPosition) -- TODO: DETERMINE SPAWN POSITION
 	end
 
 	self:CreateItems()

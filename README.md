@@ -2,6 +2,6 @@
 Nice song, Paramore.
 
 ## Notes
-- There is nothing of note.
+- Fluid: edits in spring (add spring setter source) and init (export for_values and for_keys as values and indexes)
 
 ## TODO
