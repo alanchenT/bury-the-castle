@@ -320,8 +320,8 @@ function Character.Spawn(self: Character, cFrame: CFrame?): ()
 	if worldModel then
 		self:LockWorldModel(false)
 
-		local spawnPosition = cFrame or CFrame.new(30, 20, -40)
-		worldModel:PivotTo(spawnPosition) -- TODO: DETERMINE SPAWN POSITION
+		local spawnCFrame = cFrame or CFrame.new(30, 20, -40)
+		worldModel:PivotTo(spawnCFrame) -- TODO: DETERMINE SPAWN POSITION
 	end
 
 	self:CreateItems()

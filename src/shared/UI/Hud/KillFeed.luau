@@ -9,7 +9,9 @@ local Update = require("@UI/Update")
 local KillTypes = require("@Core/KillTypes")
 
 local Fluid = require("@Packages/Fluid")
-local create, source, values = Fluid.create, Fluid.source, Fluid.values
+local create = Fluid.create
+local source = Fluid.source
+local values = Fluid.values
 
 local usePx = require("@UI/usePx")
 
@@ -164,8 +166,7 @@ local function killFeedEntry(properties: KillFeedEntryProperties)
 			FontFace = Styles.Fonts.Normal,
 			Text = killerText,
 			TextSize = usePx(24),
-			TextColor3 = Styles.Colors.Black, -- TODO
-			--TextXAlignment = Enum.TextXAlignment.Right,
+			TextColor3 = Styles.Colors.Black, -- TODO: Team colors
 		}),
 
 		killIconContainer(killIcons),
@@ -182,7 +183,6 @@ local function killFeedEntry(properties: KillFeedEntryProperties)
 			Text = target:GetName(),
 			TextSize = usePx(24),
 			TextColor3 = Styles.Colors.Black, -- TODO
-			--TextXAlignment = Enum.TextXAlignment.Left,
 		}),
 	})
 end
@@ -212,9 +212,11 @@ return function(properties: KillFeedProperties)
 			for i, values in entries do
 				if values == params then
 					table.remove(entries, i)
-					entriesSource(entries)
+					break
 				end
 			end
+
+			entriesSource(entries)
 		end)
 	end
 
