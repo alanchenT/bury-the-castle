@@ -3,6 +3,9 @@ local Simulation = require("@Core/Simulation/Simulation")
 local Base = require("./Base")
 local Character = require("@Shared/Character/Character")
 local Projectile = require("@Shared/Projectiles/Projectile")
+local Network = require("@Network/Network")
+
+local playerKnockbackEvent = Network.Event("PlayerKnockback")
 
 type Entity = Types.Entity
 type Base = Base.Base
@@ -245,10 +248,18 @@ local function applyKnockback(entity: any, knockback: Vector3): ()
 		local character = entity :: Character
 
 		local worldModel = character.WorldModel
-		if worldModel then
-			-- TODO: DO THIS
-			-- local primaryPart = worldModel.PrimaryPart :: BasePart
-			-- primaryPart:ApplyImpulse(knockback)
+		if not worldModel then
+			return
+		end
+
+		knockback *= 0.25 -- TODO: Characters take too much knockback
+
+		if character.PlayerRecord.Player then -- Tell the client to knock itself back
+			playerKnockbackEvent:Fire({
+				Velocity = knockback,
+			}, Simulation.GetPlayer(character.PlayerId))
+		else
+			character:ApplyImpulse(knockback)
 		end
 	end
 end
@@ -377,8 +388,8 @@ function DamageEvent.DealDamage(self: DamageEvent): DamageEventResults?
 	end
 
 	-- Knockback
-	local knockbackProperties: KnockbackProperties = self.KnockbackProperties
-		or { BaseValue = self.DamageProperties.BaseDamage }
+	local knockbackProperties = self.KnockbackProperties
+		or { BaseValue = self.DamageProperties.BaseDamage } :: KnockbackProperties
 
 	local knockbackMagnitude, direction = getKnockback(self, knockbackProperties)
 	knockbackMagnitude = applyDistanceModifiers(self, knockbackMagnitude, knockbackProperties.DistanceModifiers)

@@ -132,34 +132,34 @@ function Ragdoll.ApplyImpulseToLimb(self: Ragdoll, limbName: string, velocity: V
 	limb:ApplyImpulse(adjustedForce)
 end
 
-function Ragdoll.Destroy(self: Ragdoll): ()
-	table.remove(activeRagdolls, table.find(activeRagdolls, self))
-	table.clear(self.Sockets)
-	self.Ragdoll:Destroy()
+function Ragdoll.PlayAnimation(self: Ragdoll, animation: Animation, endedCallback: (Ragdoll, AnimationTrack) -> ()?): ()
+	local humanoid = self.Ragdoll:FindFirstChild("Humanoid") :: Humanoid
+	local animator = humanoid:FindFirstChildWhichIsA("Animator")
+	if not animator then
+		return
+	end
+
+	local track = animator:LoadAnimation(animation)
+
+	track.Stopped:Connect(function()
+		if endedCallback then
+			endedCallback(self, track)
+		end
+	end)
+
+	track:Play()
 end
 
-local function new(model: Model)
-	local assemblyMass = (model.PrimaryPart :: BasePart).AssemblyMass
-
-	local ragdoll = model:Clone()
+function Ragdoll.Stage(self: Ragdoll): ()
+	local ragdoll = self.Ragdoll
 
 	local humanoid = ragdoll:FindFirstChild("Humanoid") :: Humanoid
 	humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 	humanoid.EvaluateStateMachine = false
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 
+	local sockets = self.Sockets
 	local primaryPart = ragdoll.PrimaryPart :: BasePart
-	primaryPart.Anchored = false
-	primaryPart.CollisionGroup = RAGDOLL_COLLISION_GROUP
-
-	local boundingBox = ragdoll:FindFirstChild("BoundingBox")
-	if boundingBox then
-		boundingBox:Destroy()
-	end
-
-	ragdoll.Parent = EffectsFolder
-
-	local sockets = {}
 
 	for i, child in ragdoll:GetChildren() do
 		if child:IsA("Accessory") then -- Not sure if this is necessary
@@ -218,12 +218,36 @@ local function new(model: Model)
 			table.insert(sockets, socket)
 		end
 	end
+end
+
+function Ragdoll.Destroy(self: Ragdoll): ()
+	table.remove(activeRagdolls, table.find(activeRagdolls, self))
+	table.clear(self.Sockets)
+	self.Ragdoll:Destroy()
+end
+
+local function new(model: Model)
+	local assemblyMass = (model.PrimaryPart :: BasePart).AssemblyMass
+	local ragdoll = model:Clone()
+
+	local humanoid = ragdoll:FindFirstChild("Humanoid") :: Humanoid
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+
+	local primaryPart = ragdoll.PrimaryPart :: BasePart
+	primaryPart.Anchored = false
+	primaryPart.CollisionGroup = RAGDOLL_COLLISION_GROUP
+
+	local boundingBox = ragdoll:FindFirstChild("BoundingBox")
+	if boundingBox then
+		boundingBox:Destroy()
+	end
+	ragdoll.Parent = EffectsFolder
 
 	CollectionService:AddTag(ragdoll, "Ragdoll")
 
 	local self = {
 		Ragdoll = ragdoll,
-		Sockets = sockets,
+		Sockets = {},
 		AssemblyMass = assemblyMass,
 	}
 	setmetatable(self, Ragdoll)

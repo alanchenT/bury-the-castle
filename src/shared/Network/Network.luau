@@ -40,6 +40,13 @@ local DEFINITIONS = {
 		Reliability = "RELIABLE",
 	},
 
+	PlayerKnockback = {
+		Protocol = p.build(p.table({
+			Velocity = p.vector3,
+		})),
+		Reliability = "RELIABLE",
+	},
+
 	EntityIndicator = {
 		Protocol = p.build(p.table({
 			Type = p.bitfield({

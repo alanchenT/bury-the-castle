@@ -74,7 +74,7 @@ local Input = {
 function Input.GetKeyCodeForInput(input: Input): Enum.KeyCode?
 	for keyCode, mappedInput in clientKeybinds do
 		if mappedInput == input then
-			return keyCode
+			return keyCode :: any
 		end
 	end
 

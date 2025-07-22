@@ -37,6 +37,15 @@ local mount = Fluid.mount
 local hud = require("@UI/Hud/Hud")
 local mainMenu = require("@UI/Menu/MainMenu")
 
+-- Disable default movement controls
+do
+	local playerScripts = localPlayer.PlayerScripts
+	local rbxModule = playerScripts:WaitForChild("PlayerModule") :: ModuleScript
+
+	local controls = (require(rbxModule) :: any):GetControls()
+	controls:Disable()
+end
+
 mount(function()
 	usePx.mount()
 
@@ -45,5 +54,16 @@ mount(function()
 		hud(),
 	}
 end, playerGui)
+
+local Client = require("@Core/Simulation/Client")
+local playerKnockbackEvent = Network.Event("PlayerKnockback")
+playerKnockbackEvent:Connect(function(params: { Velocity: Vector3 })
+	local localCharacter = Client.GetOwnedEntityOfClass("Character") :: Character.Character?
+	if not localCharacter then
+		return
+	end
+
+	localCharacter:ApplyImpulse(params.Velocity)
+end)
 
 print("Hello world, from client!ffg")

@@ -10,6 +10,7 @@ local Simulation = require("@Core/Simulation/Simulation")
 local PlayerClass = require("./Definitions/PlayerClass")
 local BaseItem = require("@Shared/Items/BaseItem")
 local Inventory = require("./Inventory")
+local MovementController = require("./MovementController")
 local Input = require("@Client/Input")
 local Signal = require("@Utilities/Signal")
 local TableUtilities = require("@Utilities/TableUtilities")
@@ -31,6 +32,7 @@ type PlayerClass = PlayerClass.PlayerClass
 type Inventory = Inventory.Inventory
 type BaseItem = BaseItem.BaseItem
 type Signal<T...> = Signal.Signal<T...>
+type MovementController = MovementController.MovementController
 
 type PlayerClassDefinition = {
 	Values: { [string]: number },
@@ -174,6 +176,7 @@ type Fields = {
 	Team: Team,
 
 	Inventory: Inventory,
+	MovementController: MovementController,
 	ItemMap: { [string]: string }, -- Map of items we are actively using. Cleared out when we die
 
 	Position: Vector3,
@@ -300,6 +303,16 @@ function Character.SetWorldModel(self: Character, model: Model?): ()
 	for i, item in self.Inventory:GetItems() do
 		item:SetOwner(self, model)
 	end
+
+	if model == nil then
+		self.MovementController:SetHumanoid()
+	else
+		self.MovementController:SetHumanoid(model:FindFirstChild("Humanoid") :: Humanoid)
+	end
+end
+
+function Character.ApplyImpulse(self: Character, force: Vector3): ()
+	self.MovementController:ApplyImpulse(force)
 end
 
 function Character.Spawn(self: Character, cFrame: CFrame?): ()
@@ -319,6 +332,11 @@ function Character.Spawn(self: Character, cFrame: CFrame?): ()
 	local worldModel = self.WorldModel
 	if worldModel then
 		self:LockWorldModel(false)
+
+		if self.PlayerRecord.Player then
+			local primaryPart = worldModel.PrimaryPart :: BasePart
+			primaryPart:SetNetworkOwner()
+		end
 
 		local spawnCFrame = cFrame or CFrame.new(30, 20, -40)
 		worldModel:PivotTo(spawnCFrame) -- TODO: DETERMINE SPAWN POSITION
@@ -373,6 +391,8 @@ function Character.Init(self: Character): ()
 		self.InputState = Input.InputState
 	end
 
+	self.MovementController = MovementController.new(self.InputState)
+
 	self.InputState.OnInput:Connect(function(inputInfo: InputInfo)
 		local shouldNotProcessInput = self:IsDead() -- This is dumb
 		if shouldNotProcessInput then
@@ -402,6 +422,14 @@ function Character.ClientUpdate(self: Character): ()
 
 		if Players.LocalPlayer.Character ~= nil then
 			self:SetWorldModel(Players.LocalPlayer.Character)
+		end
+
+		self.MovementController:Update()
+
+		if self:IsDead() then
+			if self.WorldModel then
+				self.MovementController:SetHumanoid(self.WorldModel:FindFirstChild("Humanoid") :: Humanoid)
+			end
 		end
 
 		-- Remove items
@@ -449,6 +477,11 @@ function Character.Update(self: Character): ()
 	end
 
 	self.InputState:Update()
+
+	-- Bots only
+	if not self.PlayerRecord.Player then
+		self.MovementController:Update()
+	end
 end
 
 function Character.PostUpdate(self: Character): ()

@@ -23,36 +23,21 @@ export type MovementProperties = {
 	JumpVelocity: number,
 }
 
-export type MovementController = {
-	InputState: InputState,
-	InputDirection: Vector3,
-	Velocity: Vector3,
-	AirControl: number,
-
-	Humanoid: Humanoid?,
-	MovementProperties: MovementProperties,
-
-	IsJumpQueued: boolean,
-	IsGrounded: boolean,
-
-	Update: (self: MovementController) -> (),
-}
-
 local DEFAULT_MOVEMENT_PROPERTIES = {
-	GroundMaxSpeed = 16,
+	GroundMaxSpeed = 17,
 	GroundAcceleration = 7,
-	GroundDeceleration = 7,
+	GroundDeceleration = 12,
 	GroundFriction = 6,
 
-	AirMaxSpeed = 12,
-	AirAcceleration = 16,
-	AirDeceleration = 16,
+	AirMaxSpeed = 18,
+	AirAcceleration = 12,
+	AirDeceleration = 12,
 	AirFriction = 1.5,
 
 	MaxAirControl = 1,
 	AirControlGain = 0.05,
 
-	JumpVelocity = 50,
+	JumpVelocity = 40,
 }
 
 local CONTROLS = {
@@ -90,9 +75,7 @@ local function primaryPartShapecast(self: MovementController, direction: Vector3
 	local queryParams = RaycastParams.new()
 	queryParams.CollisionGroup = "Default"
 	queryParams.FilterType = Enum.RaycastFilterType.Exclude
-
-	-- Dumb cast
-	queryParams.FilterDescendantsInstances = { characterModel :: Instance }
+	queryParams.FilterDescendantsInstances = { characterModel }
 
 	return workspace:Shapecast(primaryPart, direction, queryParams)
 end
@@ -107,6 +90,7 @@ local function resolveCollisions(self: MovementController): ()
 		local direction = COLLISION_SHAPECAST_DIRECTIONS[i]
 
 		local results = primaryPartShapecast(self, direction)
+
 		if results then -- This messes with climbing. Disable it?
 			local clipped = MathUtilities.ClipVector(self.Velocity, results.Normal)
 			self.Velocity = Vector3.new(clipped.X, 0, clipped.Z)
@@ -171,7 +155,7 @@ local function accelerate(
 end
 
 local function applyFriction(currentVelocity: Vector3, friction: number, deceleration: number): Vector3
-	local currentSpeed = currentVelocity.Magnitude
+	local currentSpeed = Vector3.new(currentVelocity.X, 0, currentVelocity.Z).Magnitude
 
 	local drop = deceleration * friction * Globals.DELTA_TIME
 	local newSpeed = currentSpeed - drop
@@ -213,11 +197,15 @@ local function jump(self: MovementController): ()
 
 	self.IsGrounded = false
 
+	self.Humanoid.JumpPower = self.MovementProperties.JumpVelocity
 	self.Humanoid.Jump = true
 end
 
 local function airMove(self: MovementController): ()
-	applyFriction(self.Velocity, self.MovementProperties.AirFriction, self.MovementProperties.AirDeceleration)
+	self.Velocity =
+		applyFriction(self.Velocity, self.MovementProperties.AirFriction, self.MovementProperties.AirDeceleration)
+	self.Impulse =
+		applyFriction(self.Impulse, self.MovementProperties.AirFriction, self.MovementProperties.AirDeceleration)
 
 	local wishDirection = getWishDirection(self)
 	local wishSpeed = wishDirection.Magnitude * self.MovementProperties.AirMaxSpeed
@@ -236,6 +224,12 @@ local function groundMove(self: MovementController): ()
 		)
 	end
 
+	self.Impulse = applyFriction(
+		self.Impulse,
+		self.MovementProperties.GroundFriction,
+		math.max(self.Impulse.Magnitude, self.MovementProperties.GroundDeceleration)
+	)
+
 	local wishDirection = getWishDirection(self)
 
 	-- The speed we desire (the maximum speed possible or 0 if we decide not to move)
@@ -253,11 +247,10 @@ local function queueJump(self: MovementController): ()
 	local inputState = self.InputState
 
 	-- TODO: Bunny hop mode (this is always active)
-	--[[
-	if inputState:IsHeld(CONTROLS.Jump) then
-		self.IsJumpQueued = true
-	end
-    ]]
+
+	-- if inputState:IsHeld(CONTROLS.Jump) then
+	-- 	self.IsJumpQueued = true
+	-- end
 
 	if inputState:JustHeld(CONTROLS.Jump) then
 		self.IsJumpQueued = true
@@ -266,19 +259,6 @@ local function queueJump(self: MovementController): ()
 	if inputState:JustReleased(CONTROLS.Jump) then
 		self.IsJumpQueued = false
 	end
-end
-
--- For external pushes
-local function addVelocity(self: MovementController, velocity: Vector3): () end
-
--- Type warcrime
-local function setMovementProperties(
-	self: MovementController,
-	properties: {
-		[keyof<MovementProperties>]: index<MovementProperties, keyof<MovementProperties>>,
-	}
-): ()
-	self.MovementProperties = TableUtilities.Reconcile(properties, DEFAULT_MOVEMENT_PROPERTIES)
 end
 
 local function updateIsGrounded(self: MovementController): ()
@@ -328,7 +308,57 @@ local function updateAirControl(self: MovementController): ()
 	end
 end
 
-local function update(self: MovementController): ()
+local MovementController = {}
+MovementController.__index = MovementController
+
+type Fields = {
+	InputState: InputState,
+	InputDirection: Vector3,
+	Velocity: Vector3,
+	AirControl: number,
+
+	Humanoid: Humanoid?,
+	MovementProperties: MovementProperties,
+
+	IsJumpQueued: boolean,
+	IsGrounded: boolean,
+
+	Impulse: Vector3,
+}
+
+export type MovementController = setmetatable<Fields, { __index: typeof(MovementController) }>
+
+-- For external pushes
+function MovementController.ApplyImpulse(self: MovementController, velocity: Vector3): ()
+	self.Impulse += Vector3.new(velocity.X, 0, velocity.Z)
+
+	if self.Humanoid then
+		local parent = self.Humanoid:FindFirstAncestorWhichIsA("Model") :: Model?
+		if parent then
+			local primaryPart = parent.PrimaryPart :: BasePart
+			primaryPart.AssemblyLinearVelocity += Vector3.new(0, velocity.Y, 0)
+		end
+	end
+end
+
+function MovementController.SetHumanoid(self: MovementController, humanoid: Humanoid?): ()
+	self.Humanoid = humanoid
+
+	self.Velocity = Vector3.zero
+	self.Impulse = Vector3.zero
+end
+
+-- Type warcrime
+function MovementController.SetMovementProperties(
+	self: MovementController,
+	properties: {
+		[keyof<MovementProperties>]: index<MovementProperties, keyof<MovementProperties>>,
+	}
+): ()
+	self.MovementProperties = TableUtilities.Reconcile(properties, DEFAULT_MOVEMENT_PROPERTIES)
+end
+
+function MovementController.Update(self: MovementController): ()
 	setInputDirection(self)
 
 	if self.Humanoid == nil then
@@ -353,18 +383,18 @@ local function update(self: MovementController): ()
 	end
     ]]
 
+	local totalVelocity = self.Velocity + self.Impulse
+
 	local moveDirection = Vector3.zero
-	if self.Velocity ~= Vector3.zero then
-		moveDirection = self.Velocity.Unit
+	if totalVelocity ~= Vector3.zero then
+		moveDirection = totalVelocity.Unit
 	end
 
-	self.Humanoid.WalkSpeed = self.Velocity.Magnitude
+	self.Humanoid.WalkSpeed = totalVelocity.Magnitude
 	self.Humanoid:Move(moveDirection, false)
 end
 
-local MovementController = {}
-
-function MovementController.new(inputState: InputState): MovementController
+local function new(inputState: InputState): MovementController
 	local self = {
 		InputState = inputState,
 		InputDirection = Vector3.zero,
@@ -377,10 +407,13 @@ function MovementController.new(inputState: InputState): MovementController
 		IsJumpQueued = false,
 		IsGrounded = true,
 
-		Update = update,
+		Impulse = Vector3.zero,
 	}
+	setmetatable(self, MovementController)
 
 	return self
 end
 
-return MovementController
+return {
+	new = new,
+}

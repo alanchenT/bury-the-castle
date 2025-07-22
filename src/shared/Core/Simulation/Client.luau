@@ -226,11 +226,12 @@ local function main(): ()
 	end
 
 	localPlayerRecord:GenerateCommmand(localInputState:GetStates(), Client.CurrentTick, latestSnapshot.Tick)
-	localInputState:Update()
 
 	Shared.Update(localEntityTable)
 	updateReplicatedWorldModels()
 	clientUpdate()
+
+	localInputState:Update() -- Update input after everything else
 
 	networkedEntitySnapshotBuffer:RemoveExpired()
 

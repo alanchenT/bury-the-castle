@@ -8,4 +8,8 @@ return {
 			swing = { Id = 85744653847826 },
 		},
 	},
+
+	ragdoll_deaths = {
+		headshot = { Id = 79221810781453 },
+	},
 }
