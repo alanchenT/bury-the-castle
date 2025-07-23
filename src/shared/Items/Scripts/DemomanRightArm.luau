@@ -2,10 +2,12 @@ local Types = require("@Types")
 local RunContext = require("@Shared/RunContext")
 local Simulation = require("@Core/Simulation/Simulation")
 local BaseItem = require("../BaseItem")
+local Character = require("@Shared/Character/Character")
 local Projectile = require("@Shared/Projectiles/Projectile")
 
 type InputInfo = Types.InputInfo
 type BaseItem = BaseItem.BaseItem
+type Character = Character.Character
 
 local function trySpawnBomb(self: BaseItem): boolean
 	local itemToThrow: BaseItem? = self.Values.ItemToThrow
@@ -68,9 +70,21 @@ local function spawnBomb(self: BaseItem): ()
 		end
 	end
 
+	local velocity = Vector3.zero
+	local owner = Simulation.FromId(self.OwnerId)
+	if owner.ClassName == "Character" then
+		local character = owner :: Character
+		velocity = character:GetVelocity()
+	end
+
+	local inheritedVelocityMagnitude = velocity.Magnitude * 0.1
+
+	local spawnPosition = playerRecord:GetPosition() + lookVector * 4
+	-- TOOD: Fire a ray to check if this spawn position is bogus
+
 	Simulation.Insert(projectile)
-	projectile:SetPosition(playerRecord:GetPosition() + lookVector * 4)
-	projectile:ApplyImpulse(lookVector, 45 * heldItem.Values.ThrowVelocityMultiplier, true)
+	projectile:SetPosition(spawnPosition)
+	projectile:ApplyImpulse(lookVector, 45 * heldItem.Values.ThrowVelocityMultiplier + inheritedVelocityMagnitude, true)
 end
 
 local function new(self: BaseItem): BaseItem

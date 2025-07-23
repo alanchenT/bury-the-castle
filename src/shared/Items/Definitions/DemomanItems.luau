@@ -324,7 +324,7 @@ return {
 			Count = 2,
 			MaxCount = 2,
 
-			Cooldown = 5,
+			Cooldown = 6,
 		},
 
 		WorldModel = {

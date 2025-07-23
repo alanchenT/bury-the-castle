@@ -24,6 +24,7 @@ local p = require("@Network/Protocol")
 local proxy = require("@Network/Proxy")
 local i = require("@Core/Simulation/Interpolator")
 
+type Atom<T> = Charm.Atom<T>
 type Team = Types.Team
 type InputInfo = InputState.InputInfo
 type InputState = InputState.InputState
@@ -76,6 +77,7 @@ end
 local proxyTable = proxy.table({
 	Fields = {
 		Values = proxy.atomTable(),
+		PlayerClass = proxy.atom(),
 	},
 })
 --[[
@@ -170,8 +172,7 @@ type Fields = {
 	InputState: InputState,
 	PlayerId: number,
 	PlayerRecord: PlayerRecord,
-	PlayerClass: PlayerClass,
-	PreviousPlayerClass: PlayerClass,
+	PlayerClass: Atom<PlayerClass>,
 
 	Team: Team,
 
@@ -181,7 +182,7 @@ type Fields = {
 
 	Position: Vector3,
 
-	Values: { [string]: Charm.Atom<number> },
+	Values: { [string]: Atom<number> },
 	ValueOverrides: { [string]: number },
 
 	Died: Signal<>,
@@ -260,19 +261,7 @@ function Character.GetName(self: Character): string
 end
 
 function Character.SetPlayerClass(self: Character, class: PlayerClass): ()
-	-- This is dumb
-	local classInformation = (PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[class]
-
-	self.PreviousPlayerClass = self.PlayerClass
-	self.PlayerClass = class
-
-	if classInformation.Inventory then
-		self.Inventory:ApplySlotsDefinition(classInformation.Inventory)
-	end
-
-	if self.PlayerClass ~= self.PreviousPlayerClass then
-		self:SetValues(classInformation.Values)
-	end
+	self.PlayerClass(class)
 end
 
 function Character.SetTeam(self: Character, team: Team): () end
@@ -327,7 +316,7 @@ function Character.Spawn(self: Character, cFrame: CFrame?): ()
 		self.ItemMap[slotName] = itemName
 	end
 
-	self:SetValues((PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[self.PlayerClass].Values)
+	self:SetValues((PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[self.PlayerClass()].Values)
 
 	local worldModel = self.WorldModel
 	if worldModel then
@@ -353,6 +342,15 @@ function Character.IsDead(self: Character): boolean
 	return self.Values.Health() <= 0
 end
 
+function Character.GetVelocity(self: Character): Vector3
+	if not self.WorldModel then
+		return Vector3.zero
+	end
+
+	local primaryPart = self.WorldModel.PrimaryPart :: BasePart
+	return primaryPart.AssemblyLinearVelocity
+end
+
 function Character.GetBoundingBox(self: Character): BasePart?
 	if not self.WorldModel then
 		return nil
@@ -367,7 +365,7 @@ function Character.AddItem(self: Character, item: BaseItem, slot: string?): ()
 	if slot then
 		self.Inventory:AddItemToSlot(item, slot)
 	else
-		self.Inventory:AddItem(item, self.PlayerClass)
+		self.Inventory:AddItem(item, self.PlayerClass())
 	end
 
 	Simulation.Insert(item)
@@ -378,6 +376,9 @@ function Character.Init(self: Character): ()
 		Health = atom(0),
 		MaxHealth = atom(0),
 	}
+
+	self.ValueOverrides = {}
+	self.PlayerClass = atom("None")
 
 	self.InputState = InputState.new()
 	self.Inventory = Inventory.new()
@@ -413,13 +414,22 @@ function Character.Init(self: Character): ()
 			self:LockWorldModel(true)
 		end
 	end)
+
+	subscribe(self.PlayerClass :: () -> PlayerClass, function(state: PlayerClass, prev: PlayerClass)
+		-- This is dumb
+		local classInformation = (PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[state]
+
+		if classInformation.Inventory then
+			self.Inventory:ApplySlotsDefinition(classInformation.Inventory)
+		end
+
+		self:SetValues(classInformation.Values)
+	end)
 end
 
 function Character.ClientUpdate(self: Character): ()
 	-- We do not update the input state here. Client simulation does that for us.
 	if Simulation.IsOwnedByPlayer(self) then
-		self:SetPlayerClass(self.PlayerClass)
-
 		if Players.LocalPlayer.Character ~= nil then
 			self:SetWorldModel(Players.LocalPlayer.Character)
 		end
@@ -437,7 +447,7 @@ function Character.ClientUpdate(self: Character): ()
 			local itemName = self.ItemMap[slotName]
 
 			if not itemName or (slot.Item and itemName ~= slot.Item.Name) then
-				local item = self.Inventory:RemoveSlot(slotName)
+				local item = self.Inventory:RemoveItemFromSlot(slotName)
 				if item then
 					Simulation.Remove(item)
 				end
@@ -505,8 +515,6 @@ local function new(player: Player?): Character
 		InputState = InputState.new(),
 		PlayerId = if playerRecord then playerRecord.PlayerId else -1,
 		PlayerRecord = playerRecord,
-		PlayerClass = "None",
-		PreviousPlayerClass = "None",
 
 		Team = "UNASSIGNED",
 

@@ -25,17 +25,17 @@ export type MovementProperties = {
 
 local DEFAULT_MOVEMENT_PROPERTIES = {
 	GroundMaxSpeed = 17,
-	GroundAcceleration = 7,
-	GroundDeceleration = 12,
-	GroundFriction = 6,
+	GroundAcceleration = 10,
+	GroundDeceleration = 17,
+	GroundFriction = 7,
 
-	AirMaxSpeed = 18,
-	AirAcceleration = 12,
+	AirMaxSpeed = 17,
+	AirAcceleration = 34,
 	AirDeceleration = 12,
-	AirFriction = 1.5,
+	AirFriction = 2,
 
-	MaxAirControl = 1,
-	AirControlGain = 0.05,
+	MaxAirControl = 1.5,
+	AirControlGain = 0.1,
 
 	JumpVelocity = 40,
 }
@@ -92,8 +92,11 @@ local function resolveCollisions(self: MovementController): ()
 		local results = primaryPartShapecast(self, direction)
 
 		if results then -- This messes with climbing. Disable it?
-			local clipped = MathUtilities.ClipVector(self.Velocity, results.Normal)
-			self.Velocity = Vector3.new(clipped.X, 0, clipped.Z)
+			local clippedVelocity = MathUtilities.ClipVector(self.MoveVelocity, results.Normal)
+			self.MoveVelocity = Vector3.new(clippedVelocity.X, 0, clippedVelocity.Z)
+
+			-- local clippedImpulse = MathUtilities.ClipVector(self.Impulse, results.Normal)
+			self.Impulse = Vector3.zero
 
 			return
 		end
@@ -151,7 +154,7 @@ local function accelerate(
 	local xVelocity = currentVelocity.X + addSpeed * wishDirection.X
 	local zVelocity = currentVelocity.Z + addSpeed * wishDirection.Z
 
-	return Vector3.new(xVelocity, currentVelocity.Y, zVelocity)
+	return Vector3.new(xVelocity, 0, zVelocity)
 end
 
 local function applyFriction(currentVelocity: Vector3, friction: number, deceleration: number): Vector3
@@ -172,7 +175,7 @@ local function applyFriction(currentVelocity: Vector3, friction: number, deceler
 	local xVelocity = currentVelocity.X * speedMultiplier
 	local zVelocity = currentVelocity.Z * speedMultiplier
 
-	return Vector3.new(xVelocity, currentVelocity.Y, zVelocity)
+	return Vector3.new(xVelocity, 0, zVelocity)
 end
 
 local function getWishDirection(self: MovementController): Vector3
@@ -202,25 +205,29 @@ local function jump(self: MovementController): ()
 end
 
 local function airMove(self: MovementController): ()
-	self.Velocity =
-		applyFriction(self.Velocity, self.MovementProperties.AirFriction, self.MovementProperties.AirDeceleration)
+	self.MoveVelocity =
+		applyFriction(self.MoveVelocity, self.MovementProperties.AirFriction, self.MovementProperties.AirDeceleration)
 	self.Impulse =
 		applyFriction(self.Impulse, self.MovementProperties.AirFriction, self.MovementProperties.AirDeceleration)
 
 	local wishDirection = getWishDirection(self)
 	local wishSpeed = wishDirection.Magnitude * self.MovementProperties.AirMaxSpeed
 
-	self.Velocity =
-		accelerate(self.Velocity, wishDirection, wishSpeed, self.MovementProperties.AirAcceleration * self.AirControl)
+	self.MoveVelocity = accelerate(
+		self.MoveVelocity,
+		wishDirection,
+		wishSpeed,
+		self.MovementProperties.AirAcceleration * self.AirControl
+	)
 end
 
 local function groundMove(self: MovementController): ()
 	-- Don't apply friction if we're about to jump (for bhopping)
 	if self.IsJumpQueued == false then
-		self.Velocity = applyFriction(
-			self.Velocity,
+		self.MoveVelocity = applyFriction(
+			self.MoveVelocity,
 			self.MovementProperties.GroundFriction,
-			math.max(self.Velocity.Magnitude, self.MovementProperties.GroundDeceleration)
+			math.max(self.MoveVelocity.Magnitude, self.MovementProperties.GroundDeceleration)
 		)
 	end
 
@@ -235,7 +242,8 @@ local function groundMove(self: MovementController): ()
 	-- The speed we desire (the maximum speed possible or 0 if we decide not to move)
 	local wishSpeed = wishDirection.Magnitude * self.MovementProperties.GroundMaxSpeed
 
-	self.Velocity = accelerate(self.Velocity, wishDirection, wishSpeed, self.MovementProperties.GroundAcceleration)
+	self.MoveVelocity =
+		accelerate(self.MoveVelocity, wishDirection, wishSpeed, self.MovementProperties.GroundAcceleration)
 
 	-- Jumping
 	if self.IsJumpQueued == true then
@@ -269,7 +277,7 @@ local function updateIsGrounded(self: MovementController): ()
 	--self.IsGrounded = self.Humanoid.FloorMaterial ~= Enum.Material.Air
 
 	-- I don't know...
-	if getVerticalVelocity(self) > 75 then
+	if getVerticalVelocity(self) > 40 then
 		self.IsGrounded = false
 		return
 	end
@@ -290,7 +298,7 @@ local function updateIsGrounded(self: MovementController): ()
 		self.IsGrounded = true
 	else
 		self.IsGrounded = false
-		self.Velocity = PhysicsUtilities.ClipVector(self.Velocity, result.Normal)
+		self.MoveVelocity = PhysicsUtilities.ClipVector(self.MoveVelocity, result.Normal)
 	end
     ]]
 end
@@ -303,8 +311,8 @@ local function updateAirControl(self: MovementController): ()
 
 	self.AirControl += self.MovementProperties.AirControlGain
 
-	if self.AirControl > 1 then
-		self.AirControl = 1
+	if self.AirControl > self.MovementProperties.MaxAirControl then
+		self.AirControl = self.MovementProperties.MaxAirControl
 	end
 end
 
@@ -314,7 +322,7 @@ MovementController.__index = MovementController
 type Fields = {
 	InputState: InputState,
 	InputDirection: Vector3,
-	Velocity: Vector3,
+	MoveVelocity: Vector3,
 	AirControl: number,
 
 	Humanoid: Humanoid?,
@@ -324,13 +332,15 @@ type Fields = {
 	IsGrounded: boolean,
 
 	Impulse: Vector3,
+
+	FinalVelocity: Vector3, -- MoveVelocity + Impulse
 }
 
 export type MovementController = setmetatable<Fields, { __index: typeof(MovementController) }>
 
 -- For external pushes
 function MovementController.ApplyImpulse(self: MovementController, velocity: Vector3): ()
-	self.Impulse += Vector3.new(velocity.X, 0, velocity.Z)
+	self.MoveVelocity += Vector3.new(velocity.X, 0, velocity.Z)
 
 	if self.Humanoid then
 		local parent = self.Humanoid:FindFirstAncestorWhichIsA("Model") :: Model?
@@ -344,8 +354,9 @@ end
 function MovementController.SetHumanoid(self: MovementController, humanoid: Humanoid?): ()
 	self.Humanoid = humanoid
 
-	self.Velocity = Vector3.zero
+	self.MoveVelocity = Vector3.zero
 	self.Impulse = Vector3.zero
+	self.FinalVelocity = Vector3.zero
 end
 
 -- Type warcrime
@@ -379,11 +390,11 @@ function MovementController.Update(self: MovementController): ()
 
 	--[[
 	if self.InputState:JustHeld("1") then
-		self.Velocity += 100 * self.Humanoid.MoveDirection
+		self.MoveVelocity += 100 * self.Humanoid.MoveDirection
 	end
     ]]
 
-	local totalVelocity = self.Velocity + self.Impulse
+	local totalVelocity = self.MoveVelocity + self.Impulse
 
 	local moveDirection = Vector3.zero
 	if totalVelocity ~= Vector3.zero then
@@ -398,7 +409,7 @@ local function new(inputState: InputState): MovementController
 	local self = {
 		InputState = inputState,
 		InputDirection = Vector3.zero,
-		Velocity = Vector3.zero,
+		MoveVelocity = Vector3.zero,
 		AirControl = 1,
 
 		Humanoid = nil :: Humanoid?,
@@ -408,6 +419,7 @@ local function new(inputState: InputState): MovementController
 		IsGrounded = true,
 
 		Impulse = Vector3.zero,
+		FinalVelocity = Vector3.zero,
 	}
 	setmetatable(self, MovementController)
 

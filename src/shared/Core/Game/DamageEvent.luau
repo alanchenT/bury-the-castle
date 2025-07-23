@@ -252,7 +252,7 @@ local function applyKnockback(entity: any, knockback: Vector3): ()
 			return
 		end
 
-		knockback *= 0.25 -- TODO: Characters take too much knockback
+		knockback *= 0.1 -- TODO: Characters take too much knockback
 
 		if character.PlayerRecord.Player then -- Tell the client to knock itself back
 			playerKnockbackEvent:Fire({
