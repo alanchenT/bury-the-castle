@@ -4,6 +4,7 @@ local Simulation = require("@Core/Simulation/Simulation")
 local BaseItem = require("../BaseItem")
 local Character = require("@Shared/Character/Character")
 local Projectile = require("@Shared/Projectiles/Projectile")
+local QueryParams = require("@Core/QueryParams")
 
 type InputInfo = Types.InputInfo
 type BaseItem = BaseItem.BaseItem
@@ -70,21 +71,49 @@ local function spawnBomb(self: BaseItem): ()
 		end
 	end
 
-	local velocity = Vector3.zero
+	local velocity = playerRecord.LatestCommand.Velocity
+	local velocityLatency = 0.1
+	local distanceAhead = 3
+
 	local owner = Simulation.FromId(self.OwnerId)
 	if owner.ClassName == "Character" then
 		local character = owner :: Character
-		velocity = character:GetVelocity()
+
+		-- Lag compensation (especially for when we're flying around)
+		local commandDelay = math.min(workspace:GetServerTimeNow() - playerRecord.LatestCommand.CreationTime, 0.1)
+		velocityLatency = commandDelay * 2 + playerRecord.ViewInterpolationDelay
+
+		local boundingBox = character:GetBoundingBox()
+		if boundingBox then
+			distanceAhead = (boundingBox.Size.Z / 2) + 1
+		end
 	end
 
-	local inheritedVelocityMagnitude = velocity.Magnitude * 0.1
+	local spawnPosition = playerRecord:GetPosition() + lookVector * distanceAhead + velocity * velocityLatency
 
-	local spawnPosition = playerRecord:GetPosition() + lookVector * 4
-	-- TOOD: Fire a ray to check if this spawn position is bogus
+	local raycastParams = RaycastParams.new()
+	raycastParams.CollisionGroup = "Projectile"
+	raycastParams:AddToFilter(self.CharacterOwner)
+
+	local check = workspace:Raycast(
+		playerRecord:GetPosition() - lookVector * distanceAhead * 0.5,
+		lookVector * 1.5 * distanceAhead,
+		raycastParams
+	)
 
 	Simulation.Insert(projectile)
-	projectile:SetPosition(spawnPosition)
-	projectile:ApplyImpulse(lookVector, 45 * heldItem.Values.ThrowVelocityMultiplier + inheritedVelocityMagnitude, true)
+
+	if check then
+		projectile:SetPosition(check.Position) -- Don't spawn things inside or through walls
+		projectile:TriggerTouched(check.Instance)
+	else
+		projectile:SetPosition(spawnPosition)
+		projectile:ApplyImpulse(
+			lookVector,
+			45 * heldItem.Values.ThrowVelocityMultiplier + velocity.Magnitude * velocityLatency,
+			true
+		)
+	end
 end
 
 local function new(self: BaseItem): BaseItem

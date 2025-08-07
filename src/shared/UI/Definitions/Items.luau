@@ -172,7 +172,7 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/booster_charge"),
 		DisplayName = "Booster Charge",
 
-		SplashText = [["Yo mama so fat that nothing escapes her!" - Kid stuck in 2015 (because they're near a black hole)]],
+		SplashText = [[What's inside is just a heavily concentrated fart. Keep it simple, stupid: the simplest explanation is usually the right one. Someone dead said that. Dead, but smarter than you (and me (combined)).]],
 		Description = [[Deals zero damage but inflicts high knockback. Explodes on impact.]],
 
 		Attributes = {
@@ -185,7 +185,7 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/primer_charge"),
 		DisplayName = "Primer Charge",
 
-		SplashText = [["Yo mama so fat that nothing escapes her!" - Kid stuck in 2015 (because they're near a black hole)]],
+		SplashText = [[An earlier prototype actually "worked on biologics." Unfortunately, the government killed our researchers and stole their work. So this inferior product was put together by D-lister conmen. Sorry!]],
 		Description = [[Explodes on impact, priming the fuses of all bombs caught in the explosion. Hit the equip key to switch between 5, 2, and 0.25 second fuses.]],
 
 		Attributes = {
@@ -197,7 +197,7 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/balloon"),
 		DisplayName = "Balloon",
 
-		SplashText = [["Yo mama so fat that nothing escapes her!" - Kid stuck in 2015 (because they're near a black hole)]],
+		SplashText = [[Can you imagine riding a hot air balloon? You must be crazy to get on (let alone pay money for) one of those things. Fortunately, you're not going anywhere with whatever this thing is.]],
 		Description = [[Attaches and tries to lift the first projectile it comes close to.]],
 
 		Attributes = {
@@ -209,8 +209,8 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/embiggener_charge"),
 		DisplayName = "Embiggener Charge",
 
-		SplashText = [["Yo mama so fat that nothing escapes her!" - Kid stuck in 2015 (because they're near a black hole)]],
-		Description = [[Increases the size, damage, blast radius, etc. of the first projectile it contacts. Explodes in 5 seconds.]],
+		SplashText = [[Does not work on humans or their constituent appendages and/or glands.]],
+		Description = [[Increases the size, damage, blast radius, and some other properties of the first projectile it contacts. Explodes in 5 seconds.]],
 
 		Attributes = {
 			{ Name = "Blast Radius", Value = 10 },

@@ -4,6 +4,7 @@ local PlayerClass = require("@Shared/Character/Definitions/PlayerClass")
 local p = require("@Network/Protocol")
 local proxy = require("@Network/Proxy")
 local i = require("@Core/Simulation/Interpolator")
+local prediction = require("@Network/PredictionData")
 
 export type PlayerClass = PlayerClass.PlayerClass
 export type Team = "RED" | "BLUE" | "UNASSIGNED" | "NEUTRAL"
@@ -28,6 +29,7 @@ export type InputInfo = InputState.InputInfo
 export type ReliabilityType = "RELIABLE" | "UNRELIABLE"
 export type Protocol<T = any> = p.Protocol<T>
 export type Interpolator = i.Interpolator
+export type PredictionData<T> = prediction.PredictionData<T>
 
 export type Buffer = {
 	Buffer: buffer,
@@ -69,6 +71,7 @@ export type Entity<T = any> = {
 	Protocol: Protocol<T>,
 	Proxy: Proxy?,
 	Interpolator: Interpolator,
+	PredictionData: PredictionData<T>?,
 
 	PlayerId: number?, -- The player who "owns" the entity
 	Player: Player?, -- Player Instance owner
@@ -97,7 +100,8 @@ export type EntityMetatable<T = any> = {
 
 	Protocol: Protocol<T>,
 	Proxy: Proxy?,
-	Interpolator: Interpolator,
+	Interpolator: Interpolator?,
+	PredictionData: PredictionData<T>?,
 
 	InstanceKeys: { [string]: true }?,
 
@@ -132,10 +136,5 @@ export type ProjectileDefinition = {
 
 	MaxTorque: number?,
 }
-
--- TODO
-export type DEntity<T = any> = setmetatable<{
-	Id: number,
-}, EntityMetatable>
 
 return nil

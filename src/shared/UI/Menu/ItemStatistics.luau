@@ -12,7 +12,7 @@ local create = Fluid.create
 local derive = Fluid.derive
 local effect = Fluid.effect
 local source = Fluid.source
-local values = Fluid.values
+local values = Fluid.for_values
 
 type Source<T> = Fluid.Source<T>
 type UsedAs<T> = Fluid.UsedAs<T>

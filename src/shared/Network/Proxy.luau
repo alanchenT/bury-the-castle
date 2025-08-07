@@ -176,6 +176,31 @@ function Proxy.atomTable(): Proxy
 end
 
 -- Game-specific
+function Proxy.timerTable()
+	return {
+		Send = function(sendData: any)
+			local values = {}
+
+			for key, timer in sendData do
+				values[key] = timer:GetProgress()
+			end
+
+			return values
+		end,
+
+		Receive = function(recvData: any, target: any)
+			for key, value in recvData do
+				local timer = target[key]
+				if not timer then
+					target[key] = atom(value)
+				else
+					timer.Progress = value
+				end
+			end
+		end,
+	}
+end
+
 function Proxy.numberValueTable(): Proxy
 	return {
 		Send = function(sendData: any)

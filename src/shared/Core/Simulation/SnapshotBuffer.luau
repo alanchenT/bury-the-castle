@@ -1,9 +1,10 @@
-local Types = require("@Types")
+local PlayerRecord = require("./PlayerRecord")
 
 export type Snapshot = {
 	CreationTime: number,
 	Tick: number,
 	State: { any },
+	Command: PlayerRecord.Command?,
 }
 
 type Fields = {

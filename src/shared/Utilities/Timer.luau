@@ -1,3 +1,4 @@
+local Globals = require("@Shared/Globals")
 local Signal = require("@Utilities/Signal")
 local NumberValue = require("@Utilities/NumberValue")
 
@@ -5,6 +6,8 @@ type Signal<T...> = Signal.Signal<T...>
 type NumberValue = NumberValue.NumberValue
 
 export type TimerStatus = "COMPLETED" | "RESET" | "PAUSED"
+
+local MAX = 255
 
 local Timer = {}
 Timer.__index = Timer
@@ -17,22 +20,40 @@ type Fields = {
 
 	Ended: Signal<TimerStatus, number>,
 	Duration: NumberValue,
+
+	Progress: number,
 }
 
 export type Timer = setmetatable<Fields, { __index: typeof(Timer) }>
 
+function Timer.GetProgressRatio(self: Timer): number
+	return self.Progress / MAX
+end
+
+function Timer.GetProgress(self: Timer): number
+	return math.round(self.Progress)
+end
+
 function Timer.Start(self: Timer): ()
+	self.Progress = 0
+
 	self.IsActive = true
 	self.StartTime = workspace:GetServerTimeNow()
 
 	self.EndTime = self.StartTime + self.Duration.Value
 end
 
--- This is dumb (false :: true)
 function Timer.Update(self: Timer): ()
-	if self.IsActive and workspace:GetServerTimeNow() >= self.EndTime then
-		self.IsActive = false :: true
-		self.Ended:Fire("COMPLETED", self.EndTime - self.StartTime)
+	if self.IsActive then
+		local increment = (MAX / self.Duration.Value) * Globals.DELTA_TIME
+
+		self.Progress = math.clamp(self.Progress + increment, 0, MAX)
+
+		if self.Progress == MAX or workspace:GetServerTimeNow() >= self.EndTime then
+			self.Progress = MAX
+			self.IsActive = false
+			self.Ended:Fire("COMPLETED", self.EndTime - self.StartTime)
+		end
 	end
 end
 
@@ -42,6 +63,7 @@ function Timer.Pause(self: Timer): ()
 end
 
 function Timer.Reset(self: Timer): ()
+	self.Progress = 0
 	self.IsActive = false
 	self.Ended:Fire("RESET", os.clock() - self.StartTime)
 end
@@ -55,6 +77,8 @@ local function new(duration: number): Timer
 
 		Ended = Signal.new(),
 		Duration = NumberValue.new(duration),
+
+		Progress = 0,
 	}
 	setmetatable(self, Timer)
 

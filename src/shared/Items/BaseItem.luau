@@ -10,6 +10,8 @@ local ItemSchema = require("./ItemSchema")
 local Entity = require("@Core/Simulation/Entity")
 
 local p = require("@Network/Protocol")
+local proxy = require("@Network/Proxy")
+local prediction = require("@Network/PredictionData")
 
 local ItemScripts = script.Parent.Scripts
 
@@ -98,11 +100,29 @@ local function inheritParentProperties(currentDefinition: ItemDefinition): ItemD
 	return currentDefinition
 end
 
-local protocol = p.build(p.table({}))
+local protocol = p.build(p.table({
+	Name = p.string,
+	OwnerId = p.u16,
+	Values = p.table({}),
+	Timers = p.map(p.u8, p.u8),
+	IsActive = p.boolean,
+}))
+
+local proxyTable = proxy.table({
+	Values = proxy.atomTable(),
+	Timers = proxy.atomTable(),
+})
+
+local predictionData = prediction.table({
+	Timers = prediction.number(),
+})
 
 local BaseItem = {
 	ClassName = "BaseItem",
 	IsLocal = true,
+
+	Protocol = protocol,
+	Proxy = proxyTable,
 }
 BaseItem.__index = BaseItem
 
@@ -166,6 +186,8 @@ end
 function BaseItem.GetTimer(self: BaseItem, timerName: string): Timer
 	return self.Timers[timerName]
 end
+
+function BaseItem.ClientUpdate(self: BaseItem): () end
 
 function BaseItem.Update(self: BaseItem): ()
 	for timerName, timer in self.Timers do

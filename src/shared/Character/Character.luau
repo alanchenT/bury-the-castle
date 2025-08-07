@@ -118,7 +118,7 @@ end
 
 local function setModelChildrenCollision(model: Model): ()
 	for i, part in model:GetChildren() do
-		if not part:IsA("Part") then
+		if not part:IsA("BasePart") then
 			continue
 		end
 
@@ -163,12 +163,15 @@ local Character = {
 
 	InstanceKeys = {
 		WorldModel = true,
+
+		ServerGhost = true,
 	},
 }
 Character.__index = Character
 
 type Fields = {
 	WorldModel: Model?,
+
 	InputState: InputState,
 	PlayerId: number,
 	PlayerRecord: PlayerRecord,
@@ -477,12 +480,15 @@ function Character.ClientUpdate(self: Character): ()
 end
 
 function Character.Update(self: Character): ()
+	self.InputState.LatestInputTime = workspace:GetServerTimeNow()
+
 	-- Apply commands
 	local playerRecord = self.PlayerRecord
 	if not playerRecord.IsBot then -- TODO: Make bots generate commands so this isn't necessary
 		for i, command in playerRecord.CommandQueue do
 			-- Apply inputs
 			self.InputState:SetStates(command.Inputs)
+			self.InputState.LatestInputTime = command.CreationTime
 		end
 	end
 

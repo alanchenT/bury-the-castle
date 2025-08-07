@@ -21,6 +21,19 @@ type ScalableProperties = {
 	ExplosionDamageProperties: DamageEvent.DamageProperties?,
 }
 
+local function isValidEntity(entity: any): boolean
+	if not entity.Classes.Projectile then
+		return false
+	end
+
+	-- Can't embiggen balloons
+	if entity.Classes.Balloon then
+		return false
+	end
+
+	return true
+end
+
 local function embiggen(self: Projectile, entity: any, scaleFactor: number): ()
 	local projectile = entity :: Projectile
 
@@ -81,9 +94,11 @@ local function explode(self: Projectile): ()
 		BLAST_RADIUS,
 		overlapParams,
 		function(entity: any, distance: number, hitParts: { BasePart })
-			if entity.Classes.Projectile then
-				embiggen(self, entity, INDIRECT_SCALE_FACTOR)
+			if not isValidEntity(entity) then
+				return
 			end
+
+			embiggen(self, entity, INDIRECT_SCALE_FACTOR)
 		end
 	)
 end
@@ -98,12 +113,7 @@ local function touched(self: Projectile, part: BasePart): ()
 
 	local entity = Simulation.FromId(entityId)
 
-	if not entity.Classes.Projectile then
-		return
-	end
-
-	-- Don't do balloons
-	if entity.Classes.Balloon then
+	if not isValidEntity(entity) then
 		return
 	end
 

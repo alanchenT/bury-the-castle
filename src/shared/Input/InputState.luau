@@ -22,6 +22,8 @@ type Fields = {
 	JustReleasedInputs: InputTable,
 	JustHeldInputs: InputTable,
 
+	LatestInputTime: number,
+
 	OnInput: Signal<InputInfo>,
 }
 
@@ -130,6 +132,8 @@ local function new(): InputState
 		HeldInputs = {},
 		JustReleasedInputs = {},
 		JustHeldInputs = {},
+
+		LatestInputTime = 0,
 
 		OnInput = Signal.new(),
 	}

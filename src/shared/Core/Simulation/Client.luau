@@ -24,6 +24,9 @@ local networkedEntityTable = {} :: { Entity }
 local networkedEntitySnapshotBuffer = SnapshotBuffer.new() -- For interpolation
 local persistentNetworkedEntitySnapshotBuffer = SnapshotBuffer.new() -- For keeping track of new/deleted entities
 
+local predictedEntityTable = {} :: { Entity }
+local predictedEntitySnapshotBuffer = SnapshotBuffer.new()
+
 local clientOwnedEntities = {} :: { Entity }
 
 local localEntityTable = {}
@@ -32,25 +35,7 @@ local localEntityIds = Shared.IdAllocator(Globals.MAX_LOCAL_ENTITIES)
 local localPlayerRecord = PlayerRecord.new(Players.LocalPlayer)
 local playerRecords = { [localPlayerRecord.PlayerId] = localPlayerRecord } -- For compatability with shared Simulation
 
--- This is dumb (true false)
-local function clientUpdate(): ()
-	for entityId, entity in networkedEntityTable do
-		if entity.Updated then
-			continue
-		end
-
-		if entity.ClientUpdate then
-			entity:ClientUpdate()
-		end
-
-		entity.Updated = true :: false
-	end
-
-	-- Essentially the post update step
-	for entityId, entity in networkedEntityTable do
-		entity.Updated = false
-	end
-end
+local isResimulating = false
 
 local function updateEntity(old: any, new: any, playerId: number): ()
 	local proxy = old.Proxy
@@ -64,6 +49,121 @@ local function updateEntity(old: any, new: any, playerId: number): ()
 		end
 
 		old[key] = value
+	end
+end
+
+local function checkMisprediction(predicted: Entity, serverEntity: Entity): boolean
+	local predictionData = predicted.PredictionData
+
+	if not predictionData then
+		return false
+	end
+
+	return predictionData.Compare(predicted, serverEntity)
+end
+
+local function resimulate(): ()
+	local clientSnapshots = predictedEntitySnapshotBuffer.Snapshots
+	if #clientSnapshots == 0 then
+		return
+	end
+
+	local latestAppliedCommandId = localPlayerRecord.LatestAppliedCommandId
+	if latestAppliedCommandId <= 0 then
+		return
+	end
+
+	local mispredicted = false
+	local snapshotId = -1
+
+	for i, snapshot in clientSnapshots do
+		if not snapshot.Command then
+			continue
+		end
+
+		local commandId = snapshot.Command.Id
+		if commandId ~= latestAppliedCommandId then
+			continue
+		end
+
+		snapshotId = i
+
+		for id, localEntity in snapshot.State do
+			local serverCopy = networkedEntityTable[id]
+			if not serverCopy then
+				continue
+			end
+
+			if checkMisprediction(localEntity, serverCopy) then
+				mispredicted = true
+				break
+			end
+		end
+
+		break
+	end
+
+	if snapshotId < 0 then
+		return
+	end
+
+	if mispredicted then
+		isResimulating = true
+
+		local latestSnapshot = networkedEntitySnapshotBuffer:Latest()
+		if not latestSnapshot then
+			return
+		end
+
+		local latestServerEntities = latestSnapshot.State
+		for id, clientEntity in predictedEntityTable do
+			local serverEntity = latestServerEntities[id]
+
+			if serverEntity then -- Copy over predicted fields (no smoothing, probably ever)
+				updateEntity(clientEntity, serverEntity, localPlayerRecord.PlayerId)
+			end
+		end
+
+		for i = snapshotId + 1, #clientSnapshots do
+			local snapshot = clientSnapshots[i]
+
+			if snapshot.Command then
+				localPlayerRecord.LatestCommand = snapshot.Command
+			end
+
+			Shared.Update(predictedEntityTable)
+			Shared.PostUpdate(predictedEntityTable)
+
+			clientSnapshots[i].State = Shared.CopyEntityStates(predictedEntityTable)
+		end
+
+		isResimulating = false
+	end
+
+	-- -- Keep at least 10 snapshots around for interpolation
+	-- if #clientSnapshots > 10 then
+	-- 	for i = 1, math.clamp(snapshotId, 1, #clientSnapshots - 10) do
+	-- 		predictedHistoryBuffer.RemoveOldest()
+	-- 	end
+	-- end
+end
+
+local function clientUpdate(): ()
+	for entityId, entity in networkedEntityTable do
+		if entity.Updated then
+			continue
+		end
+
+		if entity.ClientUpdate then
+			entity:ClientUpdate()
+		end
+
+		entity.Updated = true
+	end
+
+	-- Essentially the post update step
+	for entityId, entity in networkedEntityTable do
+		entity.Updated = false
 	end
 end
 
@@ -84,6 +184,7 @@ local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: 
 		if not newEntity or (oldEntity and newEntity ~= oldEntity) then
 			clientSideEntity:Destroy()
 			networkedEntityTable[entityId] = nil
+			predictedEntityTable[entityId] = nil
 		end
 	end
 
@@ -120,7 +221,16 @@ local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: 
 		if entity.PlayerId then
 			if not clientOwnedEntities[entityId] and entity.PlayerId == localPlayerRecord.PlayerId then
 				clientOwnedEntities[entityId] = networkedEntityTable[entityId]
+
+				if clientOwnedEntities[entityId].PredictionData then
+					predictedEntityTable[entityId] = networkedEntityTable[entityId]
+				end
 			elseif clientOwnedEntities[entityId] and entity.PlayerId ~= localPlayerRecord.PlayerId then
+				if predictedEntityTable[entityId] then -- Locally destroy
+					predictedEntityTable[entityId]:Destroy()
+					predictedEntityTable[entityId] = nil
+				end
+
 				clientOwnedEntities[entityId] = nil
 			end
 		end
@@ -200,8 +310,8 @@ local function main(): ()
 
 	Client.PreviousTickTime = Client.NextTickTime
 
-	local ticksAhead = math.floor((currentTime - Client.NextTickTime) / Globals.DELTA_TIME) + 1
-	Client.NextTickTime += ticksAhead * Globals.DELTA_TIME
+	local ticksAhead = math.floor((currentTime - Client.NextTickTime) * Globals.UPDATE_RATE) + 1
+	Client.NextTickTime += ticksAhead * 1 / Globals.UPDATE_RATE
 
 	if not localPlayerRecord then
 		warn("No local player record")
@@ -225,26 +335,34 @@ local function main(): ()
 		Client.CurrentTick += 1 -- We're about even, so keep going
 	end
 
+	resimulate()
+
 	localPlayerRecord:GenerateCommmand(localInputState:GetStates(), Client.CurrentTick, latestSnapshot.Tick)
 
 	Shared.Update(localEntityTable)
 	updateReplicatedWorldModels()
 	clientUpdate()
 
+	Shared.Update(predictedEntityTable)
+	Shared.PostUpdate(predictedEntityTable)
+
 	localInputState:Update() -- Update input after everything else
 
 	networkedEntitySnapshotBuffer:RemoveExpired()
+	persistentNetworkedEntitySnapshotBuffer:RemoveExpired()
 
 	localPlayerRecord:SendCommandsToServer()
 
 	Shared.PostUpdate(localEntityTable)
 end
 
-local function setWorldModel(instance: Instance) end
-
 function Client.Init(): ()
 	SimulationEvent.OnClientEvent:Connect(receiveServerSnapshot)
-	RunService.PostSimulation:Connect(main)
+
+	RunService.PostSimulation:Connect(function(deltaTime: number)
+		Globals.DELTA_TIME = deltaTime
+		main()
+	end)
 end
 
 function Client.Insert(entity: Entity): ()

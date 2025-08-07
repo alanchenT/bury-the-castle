@@ -91,7 +91,7 @@ function Agent.Update<T>(self: Agent<T>): ()
 	self.ActionPlanner:Update(self.Blackboard)
 end
 
-local function new<T>(params: AgentConstructorParams<T>)
+local function new<T>(params: AgentConstructorParams<T>): Agent<T>
 	local self = {
 		Entity = params.Entity,
 		Blackboard = params.Blackboard or {},

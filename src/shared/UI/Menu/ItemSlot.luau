@@ -132,7 +132,7 @@ return function(properties: {
 			Text = itemName,
 			TextSize = usePx(16),
 			TextWrapped = true,
-			TextColor3 = Styles.Colors.White,
+			TextColor3 = strokeColor,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}),
 

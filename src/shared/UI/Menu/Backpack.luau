@@ -18,7 +18,7 @@ local create = Fluid.create
 local derive = Fluid.derive
 local effect = Fluid.effect
 local source = Fluid.source
-local indexes = Fluid.indexes
+local indexes = Fluid.for_keys
 local untrack = Fluid.untrack
 
 type Source<T> = Fluid.Source<T>

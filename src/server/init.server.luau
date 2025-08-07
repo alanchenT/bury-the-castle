@@ -143,26 +143,30 @@ character:SetItems({
 	Utility4 = "EmbiggenerCharge",
 })
 
-Simulation.Insert(character)
-character:SetWorldModel(dummy)
-character:Spawn()
+local SPAWN_NPCS = false
 
-character.Values.MaxHealth(500000)
-character.Values.Health(500000)
+if SPAWN_NPCS then
+	Simulation.Insert(character)
+	character:SetWorldModel(dummy)
+	character:Spawn()
 
-task.delay(3, function()
-	character.InputState:Press("2")
-	character.InputState:Hold("MOUSE1")
-	character.InputState:Hold("MOUSE2")
+	character.Values.MaxHealth(500000)
+	character.Values.Health(500000)
 
-	character.Died:Connect(function()
-		task.delay(3, function()
-			character:Spawn()
-			task.wait(1)
-			character.InputState:Press("2")
+	task.delay(3, function()
+		character.InputState:Press("2")
+		character.InputState:Hold("MOUSE1")
+		character.InputState:Hold("MOUSE2")
+
+		character.Died:Connect(function()
+			task.delay(3, function()
+				character:Spawn()
+				task.wait(1)
+				character.InputState:Press("2")
+			end)
 		end)
 	end)
-end)
+end
 
 local function spawnDummy(position: Vector3)
 	local rig = workspace:WaitForChild("Rig"):Clone() :: Model
@@ -184,6 +188,8 @@ local function spawnDummy(position: Vector3)
 end
 spawnDummy(Vector3.new(50, 10, -50))
 spawnDummy(Vector3.new(60, 10, -50))
+
+local Agent = require("@Core/Goap/Agent")
 
 local function spawnKillerDummy(position: CFrame)
 	local rig = workspace:WaitForChild("Rig"):Clone() :: Model
@@ -220,8 +226,19 @@ local function spawnKillerDummy(position: CFrame)
 			character.InputState:Press("3", 1)
 		end)
 	end)
+
+	local agent = Agent.new({
+		Entity = character,
+	}) :: Agent.Agent<Character.Character>
+
+	agent:DefineBlackboardStates({
+		Target = {},
+	})
 end
-spawnKillerDummy(CFrame.new(70, 10, -50))
+
+if SPAWN_NPCS then
+	spawnKillerDummy(CFrame.new(70, 10, -50))
+end
 
 --[[
 local bomb = Bomb.new({ Name = "BouncyBomb" })

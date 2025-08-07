@@ -11,7 +11,7 @@ local KillTypes = require("@Core/KillTypes")
 local Fluid = require("@Packages/Fluid")
 local create = Fluid.create
 local source = Fluid.source
-local values = Fluid.values
+local values = Fluid.for_values
 
 local usePx = require("@UI/usePx")
 

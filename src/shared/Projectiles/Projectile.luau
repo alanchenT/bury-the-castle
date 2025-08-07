@@ -258,6 +258,10 @@ function Projectile.Anchor(self: Projectile, state: boolean): ()
 	self.PrimaryPart.Anchored = state
 end
 
+function Projectile.TriggerTouched(self: Projectile, part: BasePart): ()
+	self.Touched:Fire(part)
+end
+
 function Projectile.ClientUpdate(self: Projectile): ()
 	if self.Values.ModelScale then
 		self.WorldModel:ScaleTo(self.Values.ModelScale :: number)
@@ -286,7 +290,7 @@ function Projectile.Init(self: Projectile): ()
 	end
 
 	if RunContext.IsServer then
-		self:DisableCollisionWithOwner(0.4)
+		self:DisableCollisionWithOwner(0.15)
 	end
 end
 

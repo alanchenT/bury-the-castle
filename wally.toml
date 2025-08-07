@@ -11,4 +11,4 @@ private = true
 
 Charm = "littensy/charm@0.10.0"
 Lyra = "paradoxum-games/lyra@0.6.0"
-Fluid = "ffrostfall/fluid@0.3.2"
+Fluid = "ffrostfall/fluid@0.5.0"

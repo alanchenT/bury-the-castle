@@ -3,8 +3,10 @@ local Globals = require("@Shared/Globals")
 local InputState = require("@Shared/Input/InputState")
 local TableUtilities = require("@Utilities/TableUtilities")
 local MathUtilities = require("@Utilities/MathUtilities")
+local Signal = require("@Utilities/Signal")
 
 type InputState = InputState.InputState
+type Signal<T...> = Signal.Signal<T...>
 
 export type MovementProperties = {
 	GroundMaxSpeed: number,
@@ -53,15 +55,15 @@ local ADD_LENGTH_EPSILON = 0.025
 
 local COLLISION_SHAPECAST_DIRECTIONS: { Vector3 } = { Vector3.zAxis, -Vector3.zAxis, Vector3.xAxis, -Vector3.xAxis }
 
-local function getVerticalVelocity(self: MovementController): number
+local function getVelocity(self: MovementController): Vector3
 	if self.Humanoid == nil then
-		return 0
+		return Vector3.zero
 	end
 
 	local characterModel = self.Humanoid.Parent :: Model
 	local primaryPart = characterModel.PrimaryPart :: BasePart
 
-	return primaryPart.AssemblyLinearVelocity.Y
+	return primaryPart.AssemblyLinearVelocity
 end
 
 local function primaryPartShapecast(self: MovementController, direction: Vector3): RaycastResult?
@@ -254,7 +256,7 @@ end
 local function queueJump(self: MovementController): ()
 	local inputState = self.InputState
 
-	-- TODO: Bunny hop mode (this is always active)
+	-- TODO: Bunny hop mode (this is always active if enabled)
 
 	-- if inputState:IsHeld(CONTROLS.Jump) then
 	-- 	self.IsJumpQueued = true
@@ -276,11 +278,14 @@ local function updateIsGrounded(self: MovementController): ()
 
 	--self.IsGrounded = self.Humanoid.FloorMaterial ~= Enum.Material.Air
 
-	-- I don't know...
-	if getVerticalVelocity(self) > 40 then
+	-- Allow for rampsliding
+	local currentVelocity = getVelocity(self)
+	if currentVelocity.Y > self.MovementProperties.JumpVelocity / 3 then
 		self.IsGrounded = false
 		return
 	end
+
+	--self.IsGrounded = self.Humanoid.FloorMaterial ~= Enum.Material.Air
 
 	local result = primaryPartShapecast(self, -Vector3.yAxis * (self.Humanoid.HipHeight + ADD_LENGTH_EPSILON))
 	if result == nil then -- Nothing below us? We must be flying!
@@ -288,19 +293,23 @@ local function updateIsGrounded(self: MovementController): ()
 		return
 	end
 
+	--[[
+        if angle < MAX_SLOPE then
+            self.IsGrounded = true
+        else
+            self.IsGrounded = false
+            self.MoveVelocity = PhysicsUtilities.ClipVector(self.MoveVelocity, result.Normal)
+        end
+        ]]
+
 	-- Fire ground collision signal
 	self.AirControl = 0
 
-	self.IsGrounded = true
-
-	--[[
-	if angle < MAX_SLOPE then
+	if not self.IsGrounded then
 		self.IsGrounded = true
-	else
-		self.IsGrounded = false
-		self.MoveVelocity = PhysicsUtilities.ClipVector(self.MoveVelocity, result.Normal)
+
+		self.Grounded:Fire(currentVelocity)
 	end
-    ]]
 end
 
 local function updateAirControl(self: MovementController): ()
@@ -333,7 +342,7 @@ type Fields = {
 
 	Impulse: Vector3,
 
-	FinalVelocity: Vector3, -- MoveVelocity + Impulse
+	Grounded: Signal<Vector3>,
 }
 
 export type MovementController = setmetatable<Fields, { __index: typeof(MovementController) }>
@@ -356,7 +365,6 @@ function MovementController.SetHumanoid(self: MovementController, humanoid: Huma
 
 	self.MoveVelocity = Vector3.zero
 	self.Impulse = Vector3.zero
-	self.FinalVelocity = Vector3.zero
 end
 
 -- Type warcrime
@@ -419,7 +427,8 @@ local function new(inputState: InputState): MovementController
 		IsGrounded = true,
 
 		Impulse = Vector3.zero,
-		FinalVelocity = Vector3.zero,
+
+		Grounded = Signal.new(),
 	}
 	setmetatable(self, MovementController)
 

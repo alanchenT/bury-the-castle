@@ -20,6 +20,7 @@ export type Command = {
 	Id: number,
 
 	Position: Vector3, -- For the client's character
+	Velocity: Vector3, -- Also for server-side compensation
 	Pitch: number,
 	Yaw: number,
 	Inputs: { [keyof<typeof(Inputs)>]: true },
@@ -34,6 +35,7 @@ local DUMMY_COMMAND = {
 	Id = -1,
 
 	Position = Vector3.zero,
+	Velocity = Vector3.zero,
 	Pitch = 0,
 	Yaw = 0,
 
@@ -47,6 +49,8 @@ local commandProtocol = p.build(p.table({
 	Id = p.u32,
 
 	Position = p.vector3,
+	Velocity = p.vector3,
+
 	Pitch = p.f16,
 	Yaw = p.f16,
 
@@ -70,6 +74,10 @@ local function generateCommand(inputs: InputTable, clientTick: number, latestUpd
 		Id = currentCommandId,
 
 		Position = if localCharacter then localCharacter:GetPivot().Position else cameraCFrame.Position,
+		Velocity = if localCharacter
+			then (localCharacter.PrimaryPart :: BasePart).AssemblyLinearVelocity
+			else Vector3.zero,
+
 		Pitch = math.atan(lookVector.Y / math.cos(math.asin(lookVector.Y))),
 		Yaw = math.atan2(lookVector.Z, -lookVector.X) + math.pi / 2,
 		Inputs = inputs,

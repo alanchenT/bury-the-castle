@@ -6,7 +6,7 @@ local Fluid = require("@Packages/Fluid")
 
 local create = Fluid.create
 local source = Fluid.source
-local indexes = Fluid.indexes
+local indexes = Fluid.for_keys
 local read = Fluid.read
 
 type Source<T> = Fluid.Source<T>

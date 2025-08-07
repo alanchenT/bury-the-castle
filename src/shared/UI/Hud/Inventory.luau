@@ -8,7 +8,7 @@ local Update = require("@UI/Update")
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
 local heldItemSlot = require("./HeldItemSlot")
-local create, source, derive, indexes = Fluid.create, Fluid.source, Fluid.derive, Fluid.indexes
+local create, source, derive, indexes = Fluid.create, Fluid.source, Fluid.derive, Fluid.for_keys
 
 type Source<T> = Fluid.Source<T>
 type Character = Character.Character

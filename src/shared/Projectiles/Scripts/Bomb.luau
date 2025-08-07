@@ -72,20 +72,22 @@ local function explode(self: Projectile): ()
 	local position = self.CFrame.Position
 	local definition = self.Definition :: BombDefinition
 
-	effectEvent:FireAll({
-		Name = "Explosion",
-		EffectData = {
-			CFrame = CFrame.new(position, position + self:GetVelocity().Unit),
-			Scale = scaleExplosion(definition.BlastRadius),
-			Variant = definition.ExplosionEffectVariant,
-		},
-	})
+	if RunContext.IsServer then
+		effectEvent:FireAll({
+			Name = "Explosion",
+			EffectData = {
+				CFrame = CFrame.new(position, position + self:GetVelocity().Unit),
+				Scale = scaleExplosion(definition.BlastRadius),
+				Variant = definition.ExplosionEffectVariant,
+			},
+		})
+	end
 
 	local overlapParams = OverlapParams.new()
 	overlapParams:AddToFilter(self.WorldModel)
 	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
 
-	local entitiesHit = AreaOfEffect.Sphere(position, definition.BlastRadius, overlapParams, nil)
+	local entitiesHit = AreaOfEffect.Sphere(position, definition.BlastRadius, overlapParams, nil, true)
 
 	local hitBase = false
 

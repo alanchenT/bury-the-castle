@@ -39,6 +39,7 @@ export type KnockbackProperties = {
 	BaseValue: number,
 	MultiplyByMass: boolean?,
 	DistanceModifiers: { DistanceModifier }?,
+	SelfKnockbackMultiplier: number?,
 }
 
 export type DamageEventParams = {
@@ -222,6 +223,20 @@ local function getKnockback(self: DamageEvent, knockbackProperties: KnockbackPro
 
 	local damageOrigin = getDamageOrigin(self)
 
+	local knockbackMagnitude = knockbackProperties.BaseValue
+
+	if knockbackProperties.MultiplyByMass then
+		knockbackMagnitude *= getMass(self.Target)
+	end
+
+	if self.Target == self.Attacker then
+		if knockbackProperties.SelfKnockbackMultiplier then
+			knockbackMagnitude *= knockbackProperties.SelfKnockbackMultiplier
+		end
+
+		damageOrigin -= Vector3.new(0, 2, 0) -- Lower damage origin Y slightly so it's easier to gain height
+	end
+
 	local knockbackDirection = targetOrigin - damageOrigin
 
 	-- Don't want NaN
@@ -229,12 +244,6 @@ local function getKnockback(self: DamageEvent, knockbackProperties: KnockbackPro
 		knockbackDirection = Vector3.zero
 	else
 		knockbackDirection = knockbackDirection.Unit
-	end
-
-	local knockbackMagnitude = knockbackProperties.BaseValue
-
-	if knockbackProperties.MultiplyByMass then
-		knockbackMagnitude *= getMass(self.Target)
 	end
 
 	return knockbackMagnitude, knockbackDirection
