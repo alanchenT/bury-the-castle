@@ -110,11 +110,13 @@ local protocol = p.build(p.table({
 
 local proxyTable = proxy.table({
 	Values = proxy.atomTable(),
-	Timers = proxy.atomTable(),
+	Timers = proxy.timerTable(),
 })
 
 local predictionData = prediction.table({
-	Timers = prediction.number(),
+	Timers = prediction.any(function(a: Timer, b: Timer)
+		return math.abs(a.Progress - b.Progress) > 20
+	end),
 })
 
 local BaseItem = {
@@ -123,6 +125,7 @@ local BaseItem = {
 
 	Protocol = protocol,
 	Proxy = proxyTable,
+	PredictionData = predictionData,
 }
 BaseItem.__index = BaseItem
 
@@ -143,6 +146,7 @@ type Fields = {
 	OnOtherItemSetActive: Signal<BaseItem, InputInfo, boolean>,
 	OnSetActive: Signal<InputInfo, boolean>,
 	OnInput: Signal<InputInfo>,
+	OnUpdate: Signal<>,
 }
 
 export type BaseItem = setmetatable<Fields, { __index: typeof(BaseItem) }>
@@ -193,6 +197,8 @@ function BaseItem.Update(self: BaseItem): ()
 	for timerName, timer in self.Timers do
 		timer:Update()
 	end
+
+	self.OnUpdate:Fire()
 end
 
 function BaseItem.PostUpdate(self: BaseItem): () end
@@ -243,6 +249,7 @@ local function new(definition: ItemDefinition): BaseItem
 		OnOtherItemSetActive = Signal.new(),
 		OnSetActive = Signal.new(),
 		OnInput = Signal.new(),
+		OnUpdate = Signal.new(),
 	} :: Fields
 	setmetatable(self, BaseItem)
 

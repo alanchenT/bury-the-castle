@@ -5,6 +5,7 @@ local BaseItem = require("../BaseItem")
 local Character = require("@Shared/Character/Character")
 local Projectile = require("@Shared/Projectiles/Projectile")
 local QueryParams = require("@Core/QueryParams")
+local ItemUtilities = require("@Shared/Items/ItemUtilities")
 
 type InputInfo = Types.InputInfo
 type BaseItem = BaseItem.BaseItem
@@ -71,46 +72,18 @@ local function spawnBomb(self: BaseItem): ()
 		end
 	end
 
-	local velocity = playerRecord.LatestCommand.Velocity
-	local velocityLatency = 0.1
-	local distanceAhead = 3
-
-	local owner = Simulation.FromId(self.OwnerId)
-	if owner.ClassName == "Character" then
-		local character = owner :: Character
-
-		-- Lag compensation (especially for when we're flying around)
-		local commandDelay = math.min(workspace:GetServerTimeNow() - playerRecord.LatestCommand.CreationTime, 0.1)
-		velocityLatency = commandDelay * 2 + playerRecord.ViewInterpolationDelay
-
-		local boundingBox = character:GetBoundingBox()
-		if boundingBox then
-			distanceAhead = (boundingBox.Size.Z / 2) + 1
-		end
-	end
-
-	local spawnPosition = playerRecord:GetPosition() + lookVector * distanceAhead + velocity * velocityLatency
-
-	local raycastParams = RaycastParams.new()
-	raycastParams.CollisionGroup = "Projectile"
-	raycastParams:AddToFilter(self.CharacterOwner)
-
-	local check = workspace:Raycast(
-		playerRecord:GetPosition() - lookVector * distanceAhead * 0.5,
-		lookVector * 1.5 * distanceAhead,
-		raycastParams
-	)
+	local spawnPosition, raycastResult = ItemUtilities.DetermineProjectileSpawnPosition(self, playerRecord)
 
 	Simulation.Insert(projectile)
 
-	if check then
-		projectile:SetPosition(check.Position) -- Don't spawn things inside or through walls
-		projectile:TriggerTouched(check.Instance)
+	if raycastResult then
+		projectile:SetPosition(raycastResult.Position) -- Don't spawn things inside or through walls
+		projectile:TriggerTouched(raycastResult.Instance)
 	else
 		projectile:SetPosition(spawnPosition)
 		projectile:ApplyImpulse(
 			lookVector,
-			45 * heldItem.Values.ThrowVelocityMultiplier + velocity.Magnitude * velocityLatency,
+			45 * heldItem.Values.ThrowVelocityMultiplier, -- + velocity.Magnitude * velocityLatency (VELOCITY INHERITANCE???)
 			true
 		)
 	end

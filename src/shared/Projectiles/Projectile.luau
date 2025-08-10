@@ -223,6 +223,10 @@ function Projectile.ApplyImpulse(self: Projectile, direction: Vector3, velocity:
 	self.PrimaryPart:ApplyImpulse(velocityVector)
 end
 
+function Projectile.MergeDefinition(self: Projectile, definition: any): ()
+	self.Definition = TableUtilities.DeepMerge(self.Definition, definition)
+end
+
 function Projectile.GetConstraintCount(self: Projectile): number
 	return TableUtilities.KeyCount(self.Constraints)
 end
@@ -231,6 +235,15 @@ end
 function Projectile.SetPosition(self: Projectile, position: Vector3): ()
 	self.CFrame = CFrame.new(position) * self.WorldModel:GetPivot().Rotation
 	self.WorldModel:PivotTo(self.CFrame)
+end
+
+function Projectile.SetCFrame(self: Projectile, position: Vector3, lookVector: Vector3): ()
+	self.CFrame = CFrame.new(position, position + lookVector)
+	self.WorldModel:PivotTo(self.CFrame)
+end
+
+function Projectile.SetInteractive(self: Projectile, state: boolean): ()
+	ModelUtilities.SetInteractive(self.WorldModel, state)
 end
 
 function Projectile.GetVelocity(self: Projectile): Vector3
@@ -365,5 +378,6 @@ end
 return {
 	new = new,
 	Destroy = Projectile.Destroy,
+	ClientUpdate = Projectile.ClientUpdate,
 	SetVectorForce = setVectorForce,
 }

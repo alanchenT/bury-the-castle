@@ -52,6 +52,7 @@ function VisualDebug.CFrame(cFrame: CFrame, cleanupTime: number?): ()
 	visualizer.Transparency = 0.5
 	visualizer.CastShadow = false
 	visualizer.TopSurface = Enum.SurfaceType.Smooth
+	visualizer.FrontSurface = Enum.SurfaceType.Glue
 	visualizer.Parent = DebugFolder
 
 	task.delay(cleanupTime or DEFAULT_CLEANUP_TIME, function()

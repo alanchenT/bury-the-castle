@@ -60,6 +60,13 @@ local Charges = {
 		},
 
 		GravityScale = 0.85,
+
+		BlastRadius = 20,
+		Settings = {
+			5,
+			2,
+			0.2,
+		},
 	},
 
 	Balloon = {

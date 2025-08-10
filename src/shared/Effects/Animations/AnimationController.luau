@@ -137,6 +137,28 @@ function AnimationController.Play(self: AnimationController, alias: string): ()
 	animationInstance:Play()
 end
 
+function AnimationController.Stop(self: AnimationController, alias: string): ()
+	-- The client is the one stopping the animation. Not the server
+	if RunContext.IsServer and self.Rig and Players:GetPlayerFromCharacter(self.Rig) then
+		return
+	end
+
+	local instance = self.Instances[alias]
+
+	if not instance then
+		return
+	end
+
+	local track = instance.Track
+	if track == nil then
+		return
+	end
+
+	if track.IsPlaying then
+		instance:Stop()
+	end
+end
+
 function AnimationController.StopAll(self: AnimationController): ()
 	for alias, animationInstance in self.Instances do
 		local track = animationInstance.Track
@@ -164,6 +186,17 @@ function AnimationController.GetPlayingTrackAliases(self: AnimationController): 
 	end
 
 	return names
+end
+
+function AnimationController.IsPlaying(self: AnimationController, alias: string): boolean
+	local animationInstance = self.Instances[alias]
+
+	local track = animationInstance.Track
+	if track == nil then
+		return false
+	end
+
+	return track.IsPlaying
 end
 
 function AnimationController.Destroy(self: AnimationController): ()

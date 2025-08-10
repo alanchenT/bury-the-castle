@@ -7,7 +7,7 @@ type NumberValue = NumberValue.NumberValue
 
 export type TimerStatus = "COMPLETED" | "RESET" | "PAUSED"
 
-local MAX = 255
+local MAX = (2 ^ 13) - 1
 
 local Timer = {}
 Timer.__index = Timer
@@ -30,8 +30,17 @@ function Timer.GetProgressRatio(self: Timer): number
 	return self.Progress / MAX
 end
 
+-- For serialization
 function Timer.GetProgress(self: Timer): number
 	return math.round(self.Progress)
+end
+
+function Timer.GetElapsedTime(self: Timer): number
+	if not self.IsActive then
+		return -1
+	end
+
+	return workspace:GetServerTimeNow() - self.StartTime
 end
 
 function Timer.Start(self: Timer): ()
@@ -44,16 +53,18 @@ function Timer.Start(self: Timer): ()
 end
 
 function Timer.Update(self: Timer): ()
-	if self.IsActive then
-		local increment = (MAX / self.Duration.Value) * Globals.DELTA_TIME
+	if not self.IsActive then
+		return
+	end
 
-		self.Progress = math.clamp(self.Progress + increment, 0, MAX)
+	local increment = (MAX / self.Duration.Value) * Globals.DELTA_TIME
 
-		if self.Progress == MAX or workspace:GetServerTimeNow() >= self.EndTime then
-			self.Progress = MAX
-			self.IsActive = false
-			self.Ended:Fire("COMPLETED", self.EndTime - self.StartTime)
-		end
+	self.Progress = math.clamp(self.Progress + increment, 0, MAX)
+
+	if self.Progress == MAX or workspace:GetServerTimeNow() >= self.EndTime then
+		self.Progress = MAX
+		self.IsActive = false
+		self.Ended:Fire("COMPLETED", self.EndTime - self.StartTime)
 	end
 end
 

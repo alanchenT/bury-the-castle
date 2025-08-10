@@ -30,7 +30,7 @@ local AnimationInstance = {}
 AnimationInstance.__index = AnimationInstance
 
 type Fields = {
-    Track: AnimationTrack?,
+	Track: AnimationTrack?,
 	Animation: Animation,
 	Properties: AnimationProperties,
 	KeyframeMarkers: { [string]: number }?,
@@ -42,7 +42,7 @@ type Fields = {
 	TrackLength: NumberValue,
 }
 
-export type AnimationInstance = setmetatable<Fields, {__index: typeof(AnimationInstance)}>
+export type AnimationInstance = setmetatable<Fields, { __index: typeof(AnimationInstance) }>
 
 -- Note: 0,5 speed means 2x as fast, so it's the default length / adjusted length
 function AnimationInstance.GetPlaybackSpeed(self: AnimationInstance): number
@@ -85,9 +85,7 @@ function AnimationInstance.CreateMarkerConnections(self: AnimationInstance): ()
 		self.Track.Stopped:Connect(function()
 			if self.ForceStopped == true then
 				self.MarkerSignal:Fire("STOPPED", "ForceStopped")
-
-				-- Dumb cast
-				self.ForceStopped = false :: true
+				self.ForceStopped = false
 			else
 				self.MarkerSignal:Fire("STOPPED", "")
 			end
@@ -99,7 +97,9 @@ end
 -- Type warcrime
 function AnimationInstance.SetProperties(
 	self: AnimationInstance,
-	properties: { [keyof<AnimationProperties>]: index<AnimationProperties, keyof<AnimationProperties>> }
+	properties: {
+		[keyof<AnimationProperties>]: index<AnimationProperties, keyof<AnimationProperties>>,
+	}
 ): ()
 	for key, value in properties do
 		self.Properties[key] = value
@@ -113,6 +113,22 @@ end
 function AnimationInstance.ResetToDefaults(self: AnimationInstance): ()
 	self:SetProperties(DEFUALT_ANIMATION_PROPERTIES)
 	self:UpdateTrackProperties()
+end
+
+function AnimationInstance.Pause(self: AnimationInstance): ()
+	if not self.Track then
+		return
+	end
+
+	self.Track:AdjustSpeed(0)
+end
+
+function AnimationInstance.Reverse(self: AnimationInstance): ()
+	if not self.Track then
+		return
+	end
+
+	self.Track:AdjustSpeed(-self:GetPlaybackSpeed())
 end
 
 --[[
@@ -130,6 +146,8 @@ function AnimationInstance.SetTrack(self: AnimationInstance, track: AnimationTra
 		self.Track = track
 		self:ClearMarkerConnections()
 		self.TrackLength:SetBaseValue(track.Length)
+
+		self:CreateMarkerConnections()
 	end
 end
 
@@ -215,8 +233,8 @@ local function new(animation: Animation): AnimationInstance
 
 		-- You can add any modifiers you'd like into this
 		TrackLength = NumberValue.new(-1),
-    } :: Fields
-    setmetatable(self, AnimationInstance)
+	} :: Fields
+	setmetatable(self, AnimationInstance)
 
 	self:CreateMarkerConnections()
 
@@ -239,5 +257,5 @@ local function new(animation: Animation): AnimationInstance
 end
 
 return {
-    new = new
+	new = new,
 }

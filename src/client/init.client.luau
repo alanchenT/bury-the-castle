@@ -16,6 +16,11 @@ local PrimerCharge = require("@Shared/Projectiles/Scripts/PrimerCharge")
 local Pickup = require("@Shared/Maps/Pickups/Pickup")
 local Trigger = require("@Shared/Maps/Triggers/Trigger")
 
+--[[
+    Temp bullshit
+]]
+local Arrow = require("@Shared/Projectiles/Scripts/Arrow")
+
 local AssetManager = require("@Shared/Assets/AssetManager")
 
 local AnimationEventPlayer = require("@Shared/Effects/Animations/AnimationEventPlayer")

@@ -1,3 +1,5 @@
+local LOCK_TRANSPARENCY_ATTRIBUTE = "LockTransparency"
+
 local ModelUtilities = {}
 
 function ModelUtilities.CreateNoCollisionConstraints(model: Model, part: BasePart): { NoCollisionConstraint }
@@ -17,9 +19,17 @@ function ModelUtilities.CreateNoCollisionConstraints(model: Model, part: BasePar
 	return constraints
 end
 
-function ModelUtilities.SetTransparency(model: Model, transparency: number, excludeList: { string }?): ()
+function ModelUtilities.SetTransparency(model: Model, transparency: number, excludeList: { [string]: true }): ()
 	for i, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") then
+			if descendant:GetAttribute(LOCK_TRANSPARENCY_ATTRIBUTE) then
+				continue
+			end
+
+			if excludeList and excludeList[descendant.Name] then
+				continue
+			end
+
 			descendant.Transparency = transparency
 		end
 	end
@@ -28,6 +38,14 @@ end
 function ModelUtilities.ToggleParticleEmitters(model: Model, state: boolean): ()
 	for i, descendant in model:GetDescendants() do
 		if descendant:IsA("ParticleEmitter") then
+			descendant.Enabled = state
+		end
+	end
+end
+
+function ModelUtilities.ToggleEffects(model: Model, state: boolean): ()
+	for i, descendant in model:GetDescendants() do
+		if descendant:IsA("ParticleEmitter") or descendant:IsA("Trail") or descendant:IsA("Beam") then
 			descendant.Enabled = state
 		end
 	end

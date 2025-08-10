@@ -1,5 +1,3 @@
---!nonstrict
-
 local Simulation = require("@Core/Simulation/Simulation")
 local Character = require("@Shared/Character/Character")
 local Styles = require("@UI/Styles")
@@ -61,7 +59,7 @@ local function getSlotOrderFromName(slotName: string): number
 
 	if idIndex then
 		local idString = string.sub(slotName, idIndex, endIndex)
-		currentValue += tonumber(idString)
+		currentValue += tonumber(idString) :: number
 	end
 
 	return currentValue

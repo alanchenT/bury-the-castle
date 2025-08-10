@@ -62,7 +62,11 @@ local function playerAdded(player: Player): ()
 	local character = Character.new(player)
 	Simulation.Insert(character)
 
-	character:SetPlayerClass("Demoman")
+	character:SetPlayerClass("Alchemist")
+	character:SetItems({
+		Primary = "AlchemistBow",
+	})
+	--[[
 	character:SetItems({
 		Primary = "LeftArm",
 		Secondary = "RightArm",
@@ -75,6 +79,7 @@ local function playerAdded(player: Player): ()
 		Utility3 = "Balloon",
 		Utility4 = "EmbiggenerCharge",
 	})
+        ]]
 
 	if player.Character then
 		character:SetWorldModel(player.Character)

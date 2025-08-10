@@ -12,7 +12,11 @@ local effectEvent = Network.Event("Effect")
 
 type Projectile = Projectile.Projectile
 
-local BLAST_RADIUS = 20
+export type PrimerChargeDefinition = Projectile.ProjectileDefinition & {
+	BlastRadius: number,
+	Settings: { number },
+}
+
 local FUSE_PRIME_EFFECT_SCALE = 3
 
 local FUSE_SETTINGS = {
@@ -47,8 +51,10 @@ local function primeFuse(self: Projectile, entity: any, distance: number, hitPar
 		return
 	end
 
+	local definition = self.Definition :: PrimerChargeDefinition
+
 	local mode = self.Values.Mode
-	values.Fuse = FUSE_SETTINGS[mode]
+	values.Fuse = definition.Settings[mode]
 
 	effectEvent:FireAll({
 		Name = "EntityWorldModelEffect",
@@ -76,9 +82,11 @@ local function explode(self: Projectile): ()
 	overlapParams:AddToFilter(self.WorldModel)
 	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
 
+	local definition = self.Definition :: PrimerChargeDefinition
+
 	AreaOfEffect.Sphere(
 		position,
-		BLAST_RADIUS,
+		definition.BlastRadius,
 		overlapParams,
 		function(entity: any, distance: number, hitParts: { BasePart })
 			primeFuse(self, entity, distance, hitParts)

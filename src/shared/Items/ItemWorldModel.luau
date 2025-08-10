@@ -28,6 +28,8 @@ export type ItemWorldModelDefinition = {
 	},
 }
 
+local TRANSPARENCY_EXCLUDE_LIST = { Handle = true }
+
 local function createHandle(model: Model): ()
 	local handle = Instance.new("Part")
 	handle.Name = "Handle"
@@ -121,14 +123,23 @@ function ItemWorldModel.Detach(self: ItemWorldModel): ()
 	self.Model.Parent = nil
 end
 
+function ItemWorldModel.GetPart(self: ItemWorldModel, partName: string): BasePart?
+	local part = self.Model:FindFirstChild(partName) :: BasePart?
+	if not part then
+		return nil
+	end
+
+	return part
+end
+
 function ItemWorldModel.SetVisible(self: ItemWorldModel): ()
-	ModelUtilities.SetTransparency(self.Model, 0)
-	ModelUtilities.ToggleParticleEmitters(self.Model, true)
+	ModelUtilities.SetTransparency(self.Model, 0, TRANSPARENCY_EXCLUDE_LIST)
+	ModelUtilities.ToggleEffects(self.Model, true)
 end
 
 function ItemWorldModel.SetInvisible(self: ItemWorldModel): ()
-	ModelUtilities.SetTransparency(self.Model, 1)
-	ModelUtilities.ToggleParticleEmitters(self.Model, false)
+	ModelUtilities.SetTransparency(self.Model, 1, TRANSPARENCY_EXCLUDE_LIST)
+	ModelUtilities.ToggleEffects(self.Model, false)
 end
 
 function ItemWorldModel.Destroy(self: ItemWorldModel): ()

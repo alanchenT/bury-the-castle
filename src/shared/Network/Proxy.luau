@@ -176,13 +176,26 @@ function Proxy.atomTable(): Proxy
 end
 
 -- Game-specific
+local Timer = require("@Utilities/Timer")
+
+--[[ 
+    16 bits per timer, divided as follows:
+    3 bits: timer state (0 = inactive, 1 = active, 2 = just reset, 3 = just paused, 4 = just completed)
+    13 bits: progress between 0 to 2 ^ 13 - 1
+]]
+
 function Proxy.timerTable()
 	return {
 		Send = function(sendData: any)
 			local values = {}
 
 			for key, timer in sendData do
-				values[key] = timer:GetProgress()
+				local state = 0
+				if timer.IsActive then
+					state = 1
+				end
+
+				values[key] = bit32.lshift(state, 13) + timer:GetProgress()
 			end
 
 			return values
@@ -192,34 +205,12 @@ function Proxy.timerTable()
 			for key, value in recvData do
 				local timer = target[key]
 				if not timer then
-					target[key] = atom(value)
+					local newTimer = Timer.new(1)
+					newTimer.Progress = value
+
+					target[key] = newTimer
 				else
 					timer.Progress = value
-				end
-			end
-		end,
-	}
-end
-
-function Proxy.numberValueTable(): Proxy
-	return {
-		Send = function(sendData: any)
-			local values = {}
-
-			for key, numberValue in sendData do
-				values[key] = numberValue.Value
-			end
-
-			return values
-		end,
-
-		Receive = function(recvData: any, target: any)
-			for key, value in recvData do
-				local numberValue = target[key]
-				if not numberValue then
-					target[key] = NumberValue.new(value)
-				else
-					numberValue:SetBaseValue(value)
 				end
 			end
 		end,

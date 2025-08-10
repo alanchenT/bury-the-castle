@@ -49,6 +49,30 @@ export type Entity = Types.Entity
 export type EntityMetatable = Types.EntityMetatable
 type Protocol<T = any> = Types.Protocol<T>
 
+-- Shallow property merge
+-- export type function Merge(input: type, overrideProperties: type)
+-- 	if not input:is("table") then
+-- 		error("Input must be a table")
+-- 	end
+
+-- 	if not overrideProperties:is("table") then
+-- 		error("Override properties must be a table")
+-- 	end
+
+-- 	for key, value in overrideProperties:properties() do
+-- 		local readValue, writeValue = value.read, value.write
+
+-- 		if readValue == writeValue then
+-- 			input:setproperty(key, readValue)
+-- 		else
+-- 			input:setreadproperty(key, readValue)
+-- 			input:setwriteproperty(key, writeValue)
+-- 		end
+-- 	end
+
+-- 	return input
+-- end
+
 local NEW_ENTITY = 2 ^ 14
 local DELETE_ENTITY = 2 ^ 15
 

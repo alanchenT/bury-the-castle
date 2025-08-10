@@ -18,4 +18,6 @@ return {
 	SquareBomb = { Image = "bomb" },
 
 	FragBombFrag = { Image = "frag_bomb_frags" },
+
+	Arrow = { Image = "bomb" },
 }

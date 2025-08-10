@@ -19,7 +19,7 @@ local create = Fluid.create
 local derive = Fluid.derive
 local effect = Fluid.effect
 local source = Fluid.source
--- local switch = Fluid.switch
+local switch = Fluid.switch
 
 type Source<T> = Fluid.Source<T>
 type ItemEntry = Types.ItemEntry
@@ -35,10 +35,6 @@ local selectedItem = source(nil) :: Source<ItemEntry?>
 
 local loadouts = PlayerData.Data.Loadouts
 local items = PlayerData.Data.Items
-
-local function characterViewport()
-	return create("ViewportFrame")({})
-end
 
 local function itemRow(properties: {
 	SlotSize: Source<UDim2>,
@@ -59,7 +55,7 @@ local function itemRow(properties: {
 				Input = sourceInfo.Input,
 				ShowItemName = showItemNames,
 				HoverSource = hoveredOverItem,
-				SelectedSource = selectedSource,
+				SelectedSource = selectedItem,
 			})
 		)
 	end
@@ -291,15 +287,11 @@ return function()
 
 			loadoutsTab(),
 
-			demomanLoadout(),
-
-			--[[
 			switch(currentClass)({
 				["Demoman"] = function()
 					return demomanLoadout()
 				end,
 			}),
-            ]]
 		}),
 
 		itemStatistics({
