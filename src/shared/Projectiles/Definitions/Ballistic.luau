@@ -6,7 +6,7 @@ return {
 
 		WorldModel = {
 			Name = "Arrow",
-			Scale = 1,
+			Scale = 3,
 		},
 
 		CustomPhysicalProperties = {
@@ -18,11 +18,7 @@ return {
 		},
 
 		KnockbackProperties = {
-			BaseValue = 400,
-
-			DistanceModifiers = {
-				{ Min = 0.75, Max = 1.35, MinDistance = 16, MaxDistance = 5 },
-			},
+			BaseValue = 600,
 		},
 
 		DamageProperties = {

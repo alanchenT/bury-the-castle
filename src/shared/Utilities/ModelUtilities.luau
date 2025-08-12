@@ -19,7 +19,7 @@ function ModelUtilities.CreateNoCollisionConstraints(model: Model, part: BasePar
 	return constraints
 end
 
-function ModelUtilities.SetTransparency(model: Model, transparency: number, excludeList: { [string]: true }): ()
+function ModelUtilities.SetTransparency(model: Model, transparency: number, excludeList: { [string]: true }?): ()
 	for i, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			if descendant:GetAttribute(LOCK_TRANSPARENCY_ATTRIBUTE) then

@@ -31,7 +31,7 @@ return {
 		DefaultInventorySlot = "Primary",
 
 		Values = {
-			MaxChargeTime = 0.8,
+			MaxChargeTime = 1,
 			ReloadTime = 1,
 			FireCooldown = 0.25,
 
@@ -41,12 +41,14 @@ return {
 			ReserveAmmo = 1200, -- TODO: 12
 			Clip = 1,
 
-			MinProjectileVelocity = 120,
-			MaxProjectileVelocity = 400,
+			MinProjectileVelocity = 100,
+			MaxProjectileVelocity = 300,
 			CanProjectilesHeadshot = true,
 
 			MinProjectileDamage = 50,
 			MaxProjectileDamage = 120,
+
+			ProjectileSpawnOffset = Vector3.new(2, 0.5, -1.5),
 		},
 
 		Animations = {

@@ -15,20 +15,25 @@ type TimerStatus = Timer.TimerStatus
 type InventorySlot = Inventory.InventorySlot
 type Character = Character.Character
 
+local function getChargeRatio(self: BaseItem, chargeTime: number): number
+	local maxChargeTime = self.Values.MaxChargeTime
+	local minChargeTime = self.Values.MinChargeTime or 0.15
+
+	return math.max(chargeTime - minChargeTime, 0) / (maxChargeTime - minChargeTime)
+end
+
 local function getProjectileVelocity(self: BaseItem, chargeTime: number): number
 	local min = self.Values.MinProjectileVelocity
 	local max = self.Values.MaxProjectileVelocity
-	local maxChargeTime = self.Values.MaxChargeTime
 
-	return min + (max - min) * math.clamp(chargeTime / maxChargeTime, 0, 1)
+	return min + (max - min) * getChargeRatio(self, chargeTime)
 end
 
 local function getProjectileDamage(self: BaseItem, chargeTime: number): number
 	local min = self.Values.MinProjectileDamage
 	local max = self.Values.MaxProjectileDamage
-	local maxChargeTime = self.Values.MaxChargeTime
 
-	return min + (max - min) * math.clamp(chargeTime / maxChargeTime, 0, 1)
+	return min + (max - min) * getChargeRatio(self, chargeTime)
 end
 
 local function getProjectileDefinitionMod(self: BaseItem, chargeTime: number): any
@@ -69,16 +74,19 @@ local function fire(self: BaseItem, drawTime: number): ()
 		})
 		projectile:MergeDefinition(getProjectileDefinitionMod(self, drawTime))
 
-		local spawnPosition, raycastResult = ItemUtilities.DetermineProjectileSpawnPosition(self, playerRecord)
+		local spawnPosition, raycastResult =
+			ItemUtilities.DetermineProjectileSpawnPosition(self, playerRecord, self.Values.ProjectileSpawnOffset)
 
 		Simulation.Insert(projectile)
 
+		local goalPosition = playerRecord:GetPosition() + lookVector * 500
+
 		if raycastResult then
-			projectile:SetCFrame(raycastResult.Position, lookVector) -- Don't spawn things inside or through walls
+			projectile:SetLookAtCFrame(raycastResult.Position, goalPosition)
 			projectile:TriggerTouched(raycastResult.Instance)
 		else
-			projectile:SetCFrame(spawnPosition, lookVector)
-			projectile:ApplyImpulse(lookVector, getProjectileVelocity(self, drawTime), true)
+			projectile:SetLookAtCFrame(spawnPosition, goalPosition)
+			projectile:ApplyImpulse((goalPosition - spawnPosition).Unit, getProjectileVelocity(self, drawTime), true)
 		end
 	end
 
@@ -142,6 +150,7 @@ local function new(self: BaseItem): BaseItem
 		end
 	end)
 
+	-- Automatically fire at the end of the charge
 	chargeTimer.Ended:Connect(function(status: TimerStatus, duration: number)
 		if status == "COMPLETED" then
 			fire(self, duration)
@@ -184,7 +193,8 @@ local function new(self: BaseItem): BaseItem
 
 		if input == "MOUSE2" then
 			if chargeTimer.IsActive then -- Undraw the bow
-				self.AnimationController:Get("Draw"):Reverse()
+				self.AnimationController:Stop("Draw")
+				self.AnimationController:Stop("Setup")
 				chargeTimer:Reset()
 			end
 		end

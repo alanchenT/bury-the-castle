@@ -19,5 +19,6 @@ return {
 
 	FragBombFrag = { Image = "frag_bomb_frags" },
 
-	Arrow = { Image = "bomb" },
+	Arrow = { Image = "arrow", Aspect = 2 },
+	Headshot = { Image = "headshot", Aspect = 1.5 },
 }

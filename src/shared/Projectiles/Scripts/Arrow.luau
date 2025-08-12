@@ -7,6 +7,8 @@ local GameEventTracker = require("@Core/Game/GameEventTracker")
 local AreaOfEffect = require("@Core/AreaOfEffect")
 local Entity = require("@Core/Simulation/Entity")
 local VisualDebug = require("@Utilities/VisualDebug")
+local Globals = require("@Shared/Globals")
+local EffectVariants = require("@Shared/Effects/EffectVariants")
 
 local p = require("@Network/Protocol")
 
@@ -38,36 +40,92 @@ local Arrow = Entity.RegisterChildClass("Projectile", {
 	Protocol = protocol,
 })
 
-local function isHeadshot(self: Projectile, worldModel: Model?): boolean
+local function setTrailEnabled(self: Projectile, state: boolean): ()
+	local worldModel = self.WorldModel
+	local trail = worldModel:FindFirstChild("Trail") :: Trail?
+
+	if not trail then
+		return
+	end
+
+	trail.Enabled = state
+end
+
+local function getHitPart(self: Projectile, worldModel: Model?): RaycastResult?
 	if not worldModel then
-		return false
+		return nil
 	end
 
-	local head = worldModel:FindFirstChild("Head") :: BasePart?
-	if not head then
-		return false
+	local stepForwardLength = self:GetSize().Z / 2
+
+	local raycastParams = RaycastParams.new()
+	raycastParams.FilterType = Enum.RaycastFilterType.Include
+	raycastParams:AddToFilter(worldModel)
+
+	-- 1) Raycast forwards with current velocity
+	local raycastResult = workspace:Raycast(
+		self.CFrame.Position - self.CFrame.LookVector * stepForwardLength,
+		self:GetVelocity(),
+		raycastParams
+	)
+
+	if raycastResult then
+		return raycastResult
 	end
 
-	local position = self.CFrame.Position
-
-	VisualDebug.CFrame(CFrame.new(position))
-
+	-- 2) Check distance to all limbs
+	local testPosition = self.CFrame.Position + self:GetVelocity().Unit * stepForwardLength
 	local closestDistance = math.huge
-	local closest = head
+	local closest = nil
 
 	for i, hitbox in worldModel:GetChildren() do
 		if not hitbox:IsA("BasePart") then
 			continue
 		end
 
-		local currentDistance = (hitbox.Position - position).Magnitude
+		local result = workspace:Raycast(testPosition, hitbox.Position - testPosition, raycastParams)
+		if not result then
+			continue
+		end
+
+		if result.Instance ~= hitbox then
+			continue
+		end
+
+		local currentDistance = result.Distance
 		if currentDistance < closestDistance then
-			closest = hitbox
+			closest = result
 			closestDistance = currentDistance
 		end
 	end
 
-	return closest == head
+	return closest
+end
+
+local function isHeadshot(target: Model?, hitPart: BasePart): boolean
+	if not target then
+		return false
+	end
+
+	local head = target:FindFirstChild("Head") :: BasePart?
+	if not head then
+		return false
+	end
+
+	return hitPart == head
+end
+
+local function playHitEffect(cFrame: CFrame)
+	if RunContext.IsServer then
+		effectEvent:FireAll({
+			Name = "Explosion",
+			EffectData = {
+				CFrame = cFrame,
+				Variant = EffectVariants.Explosion.Hit,
+				Scale = 3,
+			},
+		})
+	end
 end
 
 local function damage(self: Projectile, entity: Entity): ()
@@ -87,14 +145,27 @@ local function damage(self: Projectile, entity: Entity): ()
 		KillTypes = { self.Name },
 	} :: DamageEventParams
 
-	if isHeadshot(self, entity.WorldModel) then
-		damageParams.DamageProperties.BaseDamage *= 3
+	local hitResult = getHitPart(self, entity.WorldModel)
+	if hitResult then
+		if isHeadshot(entity.WorldModel, hitResult.Instance) then
+			-- TODO: Critical damage
+			damageParams.DamageProperties.BaseDamage *= 3
 
+			if damageParams.KnockbackProperties then
+				damageParams.KnockbackProperties.BaseValue *= 3
+			end
+
+			table.insert(damageParams.KillTypes, "Headshot")
+		end
+
+		playHitEffect(CFrame.new(hitResult.Position, hitResult.Position + hitResult.Normal))
+	end
+
+	-- Extra knockback to projectiles
+	if entity.Classes.Projectile then
 		if damageParams.KnockbackProperties then
 			damageParams.KnockbackProperties.BaseValue *= 3
 		end
-
-		warn("HEADHSOT")
 	end
 
 	local damageEvent = DamageEvent.new(damageParams)
@@ -112,9 +183,27 @@ local function isInvalidCharacterTouch(self: Projectile, entity: Entity): boolea
 		and workspace:GetServerTimeNow() - self.CreationTime < 0.25
 end
 
+local function scheduleCleanup(self: Projectile): ()
+	if self.ScheduledForCleanup then
+		return
+	end
+
+	setTrailEnabled(self, false)
+
+	self.ScheduledForCleanup = true
+	self:Anchor(true)
+	self:SetInteractive(false)
+
+	task.delay(3, function()
+		Simulation.Remove(self)
+	end)
+end
+
 local function touched(self: Projectile, part: BasePart): ()
 	local entityId = Simulation.GetEntityIdFromPart(part)
 	if not entityId then
+		playHitEffect(CFrame.new(self.CFrame.Position + self:GetVelocity().Unit * self:GetSize().Z / 2))
+		scheduleCleanup(self)
 		return
 	end
 
@@ -126,35 +215,35 @@ local function touched(self: Projectile, part: BasePart): ()
 		end
 	end
 
+	scheduleCleanup(self)
 	damage(self, entity)
-
-	if not self.Values.ScheduledForCleanup then
-		self.Values.ScheduledForCleanup = true
-		self:Anchor(true)
-		self:SetInteractive(false)
-
-		task.delay(3, function()
-			self:Destroy()
-		end)
-	end
 end
 
 local function new(self: Projectile): Projectile
-	self.Values.ScheduledForCleanup = false
-
 	if RunContext.IsServer then
 		self.Touched:Connect(function(part: BasePart)
 			touched(self, part)
 		end)
+
+		-- Make tha arrow point in the direction it's moving
+		local alignOrientation = Instance.new("AlignOrientation")
+		alignOrientation.Parent = self.WorldModel
+		alignOrientation.Attachment0 = self:GetMainAttachment()
+		alignOrientation.Responsiveness = 200
+		alignOrientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		alignOrientation.Enabled = false
+
+		self.OnUpdate:Connect(function()
+			local velocity = self:GetVelocity()
+			alignOrientation.Enabled = true
+			alignOrientation.CFrame = CFrame.new(self.CFrame.Position, self.CFrame.Position + velocity.Unit)
+		end)
 	end
 
-	self.ClientUpdate = function(self: Projectile)
-		Projectile.ClientUpdate(self)
-
-		if self.Values.ScheduledForCleanup then
-			self:Anchor(true)
-			self:SetInteractive(false)
-		end
+	if RunContext.IsClient then
+		Entity.OnWorldModelActivated(self, function()
+			setTrailEnabled(self, true)
+		end)
 	end
 
 	setmetatable(self, Arrow)

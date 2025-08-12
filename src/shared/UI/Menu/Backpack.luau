@@ -146,6 +146,7 @@ local function sortOptionDropdown(properties: {
 
 		table.insert(availableOptions(), optionName)
 	end
+	table.sort(availableOptions())
 
 	local currentOptionText = derive(function()
 		return optionText[sortOption()]
@@ -212,6 +213,7 @@ local function sortOptionDropdown(properties: {
 				end
 
 				table.insert(optionsTable, pastOption)
+				table.sort(optionsTable)
 
 				availableOptions(optionsTable)
 			end,

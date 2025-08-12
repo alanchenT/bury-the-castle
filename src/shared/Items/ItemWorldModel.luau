@@ -114,6 +114,8 @@ function ItemWorldModel.Attach(self: ItemWorldModel, character: Model): ()
 
 	self.HandleMotor.Part0 = bodyPart
 	self.HandleMotor.Parent = bodyPart
+
+	ModelUtilities.SetInteractive(self.Model, false)
 end
 
 function ItemWorldModel.Detach(self: ItemWorldModel): ()

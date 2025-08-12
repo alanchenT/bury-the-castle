@@ -15,6 +15,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require("@Types")
+local Globals = require("@Shared/Globals")
 local RunContext = require("@Shared/RunContext")
 local TableUtilities = require("@Utilities/TableUtilities")
 local isClose = require("@Utilities/IsClose")
@@ -309,6 +310,25 @@ function Entity.DeserializeEntityId(b: Buffer): (number, boolean, boolean)
 	end
 
 	return entityId, isFullSnapshot, isDeletion
+end
+
+function Entity.OnWorldModelActivated(entity: any, callback: () -> ()): ()
+	local worldModel = entity.WorldModel
+	if not worldModel then
+		return
+	end
+
+	local primaryPart = worldModel.PrimaryPart :: BasePart
+
+	local connection: RBXScriptConnection
+	connection = primaryPart:GetPropertyChangedSignal("CFrame"):Connect(function()
+		if worldModel:GetPivot().Position:FuzzyEq(Globals.MODEL_INIT_CFRAME.Position, 1) then
+			return
+		end
+
+		callback()
+		connection:Disconnect()
+	end)
 end
 
 function Entity.PlayerProxy(player: Player, entity: any): boolean

@@ -12,7 +12,8 @@ local ItemUtilities = {}
 -- Projectile weapons
 function ItemUtilities.DetermineProjectileSpawnPosition(
 	self: BaseItem,
-	playerRecord: PlayerRecord
+	playerRecord: PlayerRecord,
+	offset: Vector3?
 ): (Vector3, RaycastResult?)
 	if self.CharacterOwner == nil then
 		return Vector3.zero, nil
@@ -22,7 +23,8 @@ function ItemUtilities.DetermineProjectileSpawnPosition(
 
 	local velocity = playerRecord.LatestCommand.Velocity
 	local velocityLatency = 0.1
-	local distanceAhead = 3
+
+	local spawnOffset = offset or Vector3.zero
 
 	local owner = Simulation.FromId(self.OwnerId)
 
@@ -34,20 +36,23 @@ function ItemUtilities.DetermineProjectileSpawnPosition(
 		velocityLatency = commandDelay * 2 + playerRecord.ViewInterpolationDelay
 
 		local boundingBox = character:GetBoundingBox()
-		if boundingBox then
-			distanceAhead = (boundingBox.Size.Z / 2) + 1
+		if boundingBox and not offset then
+			spawnOffset = Vector3.new(0, 0, -(boundingBox.Size.Z / 2 + 1))
 		end
 	end
 
-	local spawnPosition = playerRecord:GetPosition() + lookVector * distanceAhead + velocity * velocityLatency
+	local playerPosition = playerRecord:GetPosition()
+	local playerCFrame = CFrame.new(playerPosition, playerPosition + lookVector)
+
+	local spawnPosition = playerCFrame * spawnOffset + velocity * velocityLatency
 
 	local raycastParams = RaycastParams.new()
 	raycastParams.CollisionGroup = "Projectile"
 	raycastParams:AddToFilter(self.CharacterOwner)
 
 	local check = workspace:Raycast(
-		playerRecord:GetPosition() - lookVector * distanceAhead * 0.5,
-		lookVector * 1.5 * distanceAhead,
+		spawnPosition,
+		playerPosition + (lookVector * spawnOffset.Z / 2) - spawnPosition,
 		raycastParams
 	)
 

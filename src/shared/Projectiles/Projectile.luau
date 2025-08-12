@@ -60,6 +60,7 @@ local protocol = p.build(p.table({
 	Name = p.keys(ProjectileSchema.Definitions),
 	CFrame = p.cframe,
 	OwnerId = p.u16,
+	ScheduledForCleanup = p.boolean,
 
 	Values = p.table({
 		ModelScale = p.f16,
@@ -185,6 +186,7 @@ type Fields = {
 	TouchedConnection: RBXScriptConnection,
 
 	Constraints: { [number]: Constraint | WeldConstraint },
+	ScheduledForCleanup: boolean,
 
 	Id: number,
 }
@@ -231,6 +233,10 @@ function Projectile.GetConstraintCount(self: Projectile): number
 	return TableUtilities.KeyCount(self.Constraints)
 end
 
+function Projectile.GetSize(self: Projectile): Vector3
+	return self.WorldModel:GetExtentsSize()
+end
+
 -- Preserves the rotation!
 function Projectile.SetPosition(self: Projectile, position: Vector3): ()
 	self.CFrame = CFrame.new(position) * self.WorldModel:GetPivot().Rotation
@@ -239,6 +245,11 @@ end
 
 function Projectile.SetCFrame(self: Projectile, position: Vector3, lookVector: Vector3): ()
 	self.CFrame = CFrame.new(position, position + lookVector)
+	self.WorldModel:PivotTo(self.CFrame)
+end
+
+function Projectile.SetLookAtCFrame(self: Projectile, position: Vector3, lookAt: Vector3): ()
+	self.CFrame = CFrame.new(position, lookAt)
 	self.WorldModel:PivotTo(self.CFrame)
 end
 
@@ -278,6 +289,12 @@ end
 function Projectile.ClientUpdate(self: Projectile): ()
 	if self.Values.ModelScale then
 		self.WorldModel:ScaleTo(self.Values.ModelScale :: number)
+	end
+
+	if self.ScheduledForCleanup then
+		self:Anchor(true)
+		self:SetInteractive(false)
+		ModelUtilities.SetTransparency(self.WorldModel, 1)
 	end
 end
 
@@ -355,6 +372,8 @@ local function new(params: ProjectileConstructorParams): Projectile
 		Touched = Signal.new(),
 
 		Constraints = {},
+
+		ScheduledForCleanup = false,
 	} :: Fields
 	setmetatable(self, Projectile)
 

@@ -14,7 +14,7 @@ type Signal<T...> = Signal.Signal<T...>
 type Character = Character.Character
 type InputInfo = Input.InputInfo
 
-export type Layer = "MainMenu" | "Backpack" | "Hud" | "Loadouts"
+export type Layer = "MainMenu" | "Backpack" | "Hud" | "Loadouts" | "ClassSelection"
 
 local uiUpdateSignal = Signal.new() :: Signal<number>
 
@@ -24,6 +24,7 @@ local layerInputs = {
 	M = "MainMenu",
 	N = { "MainMenu", "Backpack" },
 	L = { "MainMenu", "Loadouts" },
+	COMMA = { "MainMenu", "ClassSelection" },
 } :: { [Input.Input]: Layer | { Layer } }
 
 local layerStack = {} :: { Layer }

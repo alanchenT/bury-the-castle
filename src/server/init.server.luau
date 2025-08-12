@@ -148,7 +148,7 @@ character:SetItems({
 	Utility4 = "EmbiggenerCharge",
 })
 
-local SPAWN_NPCS = false
+local SPAWN_NPCS = true
 
 if SPAWN_NPCS then
 	Simulation.Insert(character)

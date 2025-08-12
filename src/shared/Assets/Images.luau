@@ -5,6 +5,8 @@ return {
 		bomb = { Id = 139772273612668 },
 		sticky_bomb = { Id = 74479156309352 },
 		frag_bomb_frags = { Id = 140245971545459 },
+		headshot = { Id = 103256216813832 },
+		arrow = { Id = 114072522453707 },
 	},
 
 	game_logo = { Id = 138364980324106 },

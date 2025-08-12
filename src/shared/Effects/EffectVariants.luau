@@ -7,6 +7,7 @@ return {
 		Electro = 2,
 		PrimerExplosion = 3,
 		BalloonPop = 4,
+		Hit = 5,
 	},
 
 	EntityWorldModelEffect = {

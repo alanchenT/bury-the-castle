@@ -41,7 +41,7 @@ type AssetEntry = {
 	Id: string,
 }
 
-local FAR_AWAY_CFRAME = CFrame.new(1e4, Globals.MODEL_INIT_HEIGHT, 1e4)
+local FAR_AWAY_CFRAME = CFrame.new(Globals.MODEL_INIT_HEIGHT, Globals.MODEL_INIT_HEIGHT, Globals.MODEL_INIT_HEIGHT)
 local RBX_ASSET_ID_PREFIX = "rbxassetid://"
 local PATH_SEPARATOR = "/"
 
