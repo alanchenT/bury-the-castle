@@ -6,7 +6,7 @@ return {
 
 		WorldModel = {
 			Name = "Arrow",
-			Scale = 3,
+			Scale = 2.5,
 		},
 
 		CustomPhysicalProperties = {

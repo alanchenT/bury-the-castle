@@ -11,32 +11,48 @@ local backButton = require("./BackButton")
 local create = Fluid.create
 local effect = Fluid.effect
 local source = Fluid.source
+local spring = Fluid.spring
 
 type Source<T> = Fluid.Source<T>
+type UsedAs<T> = Fluid.UsedAs<T>
 type ClassDefinition = Classes.ClassDefinition
 
 local function classButton(properties: {
 	Source: Source<string>,
 	ClassName: string,
 	Definition: ClassDefinition,
+	CanDeselect: boolean?,
 })
 	local function isSelected()
 		return properties.Source() == properties.ClassName
 	end
 
-	local strokeThickness = source(5)
+	local strokeThickness = source(4)
+
+	local scale, scaleControl = spring(function()
+		return 1
+	end, 8, 0.5)
 
 	effect(function()
 		if isSelected() then
-			strokeThickness(8)
+			strokeThickness(6)
+			scaleControl({
+				impulse = 3,
+			})
 		else
-			strokeThickness(5)
+			strokeThickness(4)
+			scaleControl({
+				position = 1,
+				velocity = 0,
+			})
 		end
 	end)
 
 	return create("ImageButton")({
 		Name = properties.Definition.DisplayName,
-		Size = usePx(UDim2.fromOffset(60, 60)),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+
+		Size = usePx(UDim2.fromOffset(50, 50)),
 		Image = properties.Definition.ClassIcon,
 		ScaleType = Enum.ScaleType.Fit,
 		LayoutOrder = properties.Definition.Order,
@@ -44,6 +60,10 @@ local function classButton(properties: {
 
 		create("UICorner")({
 			CornerRadius = usePx(UDim.new(0, 15)),
+		}),
+
+		create("UIScale")({
+			Scale = scale,
 		}),
 
 		create("UIStroke")({
@@ -54,6 +74,8 @@ local function classButton(properties: {
 		MouseButton1Click = function()
 			if not isSelected() then
 				properties.Source(properties.ClassName)
+			elseif properties.CanDeselect then
+				properties.Source("")
 			end
 		end,
 	})
@@ -62,8 +84,9 @@ end
 return function(properties: {
 	Source: Source<string>,
 	Direction: "Horizontal" | "Vertical",
-	Size: () -> UDim2,
-	Position: UDim2?,
+	Size: UsedAs<UDim2>,
+	Position: UsedAs<UDim2>?,
+	CanDeselect: boolean?,
 })
 	local classButtons = {}
 	for className, classDefinition in Classes do
@@ -73,6 +96,7 @@ return function(properties: {
 				Source = properties.Source,
 				ClassName = className,
 				Definition = classDefinition,
+				CanDeselect = properties.CanDeselect,
 			})
 		)
 	end
@@ -86,9 +110,9 @@ return function(properties: {
 
 		create("UIListLayout")({
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Top,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
 			FillDirection = Enum.FillDirection.Horizontal,
-			Wraps = true,
+			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = usePx(UDim.new(0, 15)),
 		}),
 

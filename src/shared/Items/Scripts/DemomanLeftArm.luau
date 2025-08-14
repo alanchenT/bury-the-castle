@@ -43,7 +43,7 @@ local function parry(self: BaseItem): ()
 
 		-- Only parry projectiles, I guess
 		local rewoundState = Simulation.Rewind(playerRecord.LatestCommand, function(entity: any)
-			return entity.Classes.Projectile == true
+			return entity.Classes.Projectile == true and not entity.ScheduledForCleanup
 		end, playerRecord)
 
 		if not rewoundState then

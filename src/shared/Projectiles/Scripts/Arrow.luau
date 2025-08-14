@@ -9,6 +9,7 @@ local Entity = require("@Core/Simulation/Entity")
 local VisualDebug = require("@Utilities/VisualDebug")
 local Globals = require("@Shared/Globals")
 local EffectVariants = require("@Shared/Effects/EffectVariants")
+local QueryParams = require("@Core/QueryParams")
 
 local p = require("@Network/Protocol")
 
@@ -29,15 +30,8 @@ export type ArrowDefinition = Projectile.ProjectileDefinition & {
 	DamageProperties: DamageProperties,
 }
 
-local protocol = p.build(p.table({
-	Values = p.table({
-		ScheduledForCleanup = p.boolean,
-	}),
-}))
-
 local Arrow = Entity.RegisterChildClass("Projectile", {
 	ClassName = "Arrow",
-	Protocol = protocol,
 })
 
 local function setTrailEnabled(self: Projectile, state: boolean): ()
@@ -74,7 +68,7 @@ local function getHitPart(self: Projectile, worldModel: Model?): RaycastResult?
 	end
 
 	-- 2) Check distance to all limbs
-	local testPosition = self.CFrame.Position + self:GetVelocity().Unit * stepForwardLength
+	local testPosition = self.CFrame.Position + self:GetVelocityDirection() * stepForwardLength
 	local closestDistance = math.huge
 	local closest = nil
 
@@ -85,10 +79,6 @@ local function getHitPart(self: Projectile, worldModel: Model?): RaycastResult?
 
 		local result = workspace:Raycast(testPosition, hitbox.Position - testPosition, raycastParams)
 		if not result then
-			continue
-		end
-
-		if result.Instance ~= hitbox then
 			continue
 		end
 
@@ -180,7 +170,7 @@ end
 local function isInvalidCharacterTouch(self: Projectile, entity: Entity): boolean
 	return entity.PlayerId ~= nil
 		and self.PlayerId == entity.PlayerId
-		and workspace:GetServerTimeNow() - self.CreationTime < 0.25
+		and workspace:GetServerTimeNow() - self.CreationTime < 0.15
 end
 
 local function scheduleCleanup(self: Projectile): ()
@@ -194,15 +184,37 @@ local function scheduleCleanup(self: Projectile): ()
 	self:Anchor(true)
 	self:SetInteractive(false)
 
-	task.delay(3, function()
+	task.delay(2, function()
 		Simulation.Remove(self)
 	end)
 end
 
+--[[
+    Resolves the case in which we hug a wall and fire away from it, 
+    and the arrow model initially registers a collision with the wall because it spawns intersecting it.
+]]
+local function checkGeometryTouch(self: Projectile, part: BasePart): boolean
+	if workspace:GetServerTimeNow() - self.CreationTime > 0.05 then
+		return false
+	end
+
+	local surfacePosition = part:GetClosestPointOnSurface(self.CFrame.Position)
+
+	local directionToGeometry = (self.CFrame.Position - surfacePosition).Unit
+	local lookVector = self.CFrame.LookVector
+
+	return lookVector:Dot(directionToGeometry) > 0
+end
+
 local function touched(self: Projectile, part: BasePart): ()
 	local entityId = Simulation.GetEntityIdFromPart(part)
+
 	if not entityId then
-		playHitEffect(CFrame.new(self.CFrame.Position + self:GetVelocity().Unit * self:GetSize().Z / 2))
+		if checkGeometryTouch(self, part) then
+			return
+		end
+
+		playHitEffect(CFrame.new(self.CFrame.Position + self:GetVelocityDirection() * self:GetSize().Z / 2))
 		scheduleCleanup(self)
 		return
 	end

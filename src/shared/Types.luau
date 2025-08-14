@@ -77,6 +77,7 @@ export type Entity<T = any> = {
 	Player: Player?, -- Player Instance owner
 
 	WorldModel: Model?,
+	ScheduledForCleanup: boolean?,
 
 	Updated: boolean, -- Allows you to call Update on nested entities
 

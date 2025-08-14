@@ -12,6 +12,7 @@ local derive = Fluid.derive
 
 local backpack = require("./Backpack")
 local loadouts = require("./Loadouts")
+local classSelection = require("./ClassSelection")
 
 local routes: { [string]: { Icon: string, Title: string } } = {
 	Play = {
@@ -215,5 +216,6 @@ return function()
 
 		backpack(),
 		loadouts(),
+		classSelection(),
 	})
 end

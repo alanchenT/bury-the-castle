@@ -66,20 +66,20 @@ local function playerAdded(player: Player): ()
 	character:SetItems({
 		Primary = "AlchemistBow",
 	})
-	--[[
-	character:SetItems({
-		Primary = "LeftArm",
-		Secondary = "RightArm",
-		Bomb1 = "StickyBomb",
-		Bomb2 = "SquareBomb",
-		Bomb3 = "MagneticBomb",
-		Bomb4 = "FragBomb",
-		Utility1 = "BoosterCharge",
-		Utility2 = "PrimerCharge",
-		Utility3 = "Balloon",
-		Utility4 = "EmbiggenerCharge",
-	})
-        ]]
+
+	-- character:SetPlayerClass("Demoman")
+	-- character:SetItems({
+	-- 	Primary = "LeftArm",
+	-- 	Secondary = "RightArm",
+	-- 	Bomb1 = "StickyBomb",
+	-- 	Bomb2 = "SquareBomb",
+	-- 	Bomb3 = "MagneticBomb",
+	-- 	Bomb4 = "FragBomb",
+	-- 	Utility1 = "BoosterCharge",
+	-- 	Utility2 = "PrimerCharge",
+	-- 	Utility3 = "Balloon",
+	-- 	Utility4 = "EmbiggenerCharge",
+	-- })
 
 	if player.Character then
 		character:SetWorldModel(player.Character)

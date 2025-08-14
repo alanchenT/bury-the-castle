@@ -5,6 +5,7 @@ return {
 	Fonts = {
 		NormalBold = Font.new(gothamLink, Enum.FontWeight.Bold),
 		NormalItalic = Font.new(gothamLink, Enum.FontWeight.Regular, Enum.FontStyle.Italic),
+		NormalBoldItalic = Font.new(gothamLink, Enum.FontWeight.Bold, Enum.FontStyle.Italic),
 		Normal = Font.new(gothamLink),
 
 		ArimoBold = Font.new(arimoLink, Enum.FontWeight.Bold),

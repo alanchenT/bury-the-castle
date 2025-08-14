@@ -32,8 +32,8 @@ return {
 
 		Values = {
 			MaxChargeTime = 1,
-			ReloadTime = 1,
-			FireCooldown = 0.25,
+			ReloadTime = 1.3,
+			FireCooldown = 0.5,
 
 			MaxReserveAmmo = 12,
 			MaxClip = 1,
@@ -48,7 +48,7 @@ return {
 			MinProjectileDamage = 50,
 			MaxProjectileDamage = 120,
 
-			ProjectileSpawnOffset = Vector3.new(2, 0.5, -1.5),
+			ProjectileSpawnOffset = Vector3.new(1.5, 0.5, -1.5),
 		},
 
 		Animations = {

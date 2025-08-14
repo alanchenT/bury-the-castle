@@ -181,7 +181,7 @@ local function new(self: BaseItem): BaseItem
 				return
 			end
 
-			if inputInfo.State == "BEGIN" then
+			if inputInfo.State == "BEGIN" or inputInfo.State == "HOLD" then
 				if not chargeTimer.IsActive then
 					self.AnimationController:Play("Setup")
 					chargeTimer:Start()

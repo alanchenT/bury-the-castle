@@ -257,8 +257,19 @@ function Projectile.SetInteractive(self: Projectile, state: boolean): ()
 	ModelUtilities.SetInteractive(self.WorldModel, state)
 end
 
+-- Beware of NaN if normalizing!
 function Projectile.GetVelocity(self: Projectile): Vector3
 	return self.PrimaryPart.AssemblyLinearVelocity
+end
+
+function Projectile.GetVelocityDirection(self: Projectile): Vector3
+	local velocity = self.PrimaryPart.AssemblyLinearVelocity
+
+	if velocity.Magnitude > 0.01 then
+		return velocity.Unit
+	end
+
+	return Vector3.zero
 end
 
 function Projectile.GetMainAttachment(self: Projectile): Attachment

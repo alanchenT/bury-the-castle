@@ -27,6 +27,7 @@ function ItemUtilities.DetermineProjectileSpawnPosition(
 	local spawnOffset = offset or Vector3.zero
 
 	local owner = Simulation.FromId(self.OwnerId)
+	local boundingBoxZ = 3
 
 	if owner.ClassName == "Character" then
 		local character = owner :: Character
@@ -36,8 +37,12 @@ function ItemUtilities.DetermineProjectileSpawnPosition(
 		velocityLatency = commandDelay * 2 + playerRecord.ViewInterpolationDelay
 
 		local boundingBox = character:GetBoundingBox()
-		if boundingBox and not offset then
-			spawnOffset = Vector3.new(0, 0, -(boundingBox.Size.Z / 2 + 1))
+		if boundingBox then
+			boundingBoxZ = (boundingBox.Size.Z / 2 + 1)
+
+			if not offset then
+				spawnOffset = Vector3.new(0, 0, -boundingBoxZ)
+			end
 		end
 	end
 
@@ -50,11 +55,10 @@ function ItemUtilities.DetermineProjectileSpawnPosition(
 	raycastParams.CollisionGroup = "Projectile"
 	raycastParams:AddToFilter(self.CharacterOwner)
 
-	local check = workspace:Raycast(
-		spawnPosition,
-		playerPosition + (lookVector * spawnOffset.Z / 2) - spawnPosition,
-		raycastParams
-	)
+	-- Magic numbers galore
+	local direction = (playerPosition + lookVector * 500 - spawnPosition).Unit
+	local check =
+		workspace:Raycast(spawnPosition - direction * 1.5 * boundingBoxZ, direction * 2.5 * boundingBoxZ, raycastParams)
 
 	return spawnPosition, check
 end
