@@ -9,11 +9,12 @@ local heldItemSlot = require("./HeldItemSlot")
 local create, source, derive, indexes = Fluid.create, Fluid.source, Fluid.derive, Fluid.for_keys
 
 type Source<T> = Fluid.Source<T>
+type UsedAs<T> = Fluid.UsedAs<T>
 type Character = Character.Character
 
 export type Properties = {
-	Position: UDim2,
-	Size: UDim2,
+	Position: UsedAs<UDim2>,
+	Size: UsedAs<UDim2>,
 }
 
 local SLOT_NAME_ORDERS = {

@@ -1,12 +1,14 @@
 return {
 	kill_icons = {
 		default = { Id = 106236526144781 },
+		skull = { Id = 90776627784237 },
 		bomb_explosion = { Id = 96014053920897 },
 		bomb = { Id = 139772273612668 },
 		sticky_bomb = { Id = 74479156309352 },
 		frag_bomb_frags = { Id = 140245971545459 },
 		headshot = { Id = 103256216813832 },
 		arrow = { Id = 114072522453707 },
+		electrocuted = { Id = 126373380161494 },
 	},
 
 	game_logo = { Id = 138364980324106 },

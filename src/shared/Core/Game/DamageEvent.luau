@@ -12,7 +12,7 @@ type Base = Base.Base
 type Character = Character.Character
 type Projectile = Projectile.Projectile
 
-export type DamageType = "BLAST" | "PHYSICAL"
+export type DamageType = "BLAST" | "PHYSICAL" | "TRUE" | "BYPASS" | "FIRE" | "LIGHTNING" | "ELEMENTAL" | "MAGIC"
 
 export type OriginType = "INFLICTOR" | "ATTACKER" | "DAMAGE_ORIGIN" | "TARGET"
 

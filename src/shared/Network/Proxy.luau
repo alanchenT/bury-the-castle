@@ -3,6 +3,7 @@ local TableUtilities = require("@Utilities/TableUtilities")
 
 local Charm = require("@Packages/Charm")
 local atom = Charm.atom
+local isAtom = Charm.isAtom
 
 type Atom<T> = Charm.Atom<T>
 
@@ -124,6 +125,7 @@ function Proxy.table(params: ProxyTableParams): Proxy
 				end
 
 				local ret = proxy.Receive(recvData[fieldName], target[fieldName], playerId)
+
 				if ret ~= nil then -- For primitives
 					target[fieldName] = ret
 				end
@@ -138,14 +140,13 @@ function Proxy.atom(): Proxy
 			return sendData()
 		end,
 
-		Receive = function(recvData: any, target: Atom<any>?)
-			if not target then -- Need to create an atom
-				return atom(recvData) :: any -- Bruh
+		Receive = function(recvData: any, target: any)
+			if not isAtom(target) then -- Need to create an atom
+				return atom(recvData)
 			else
 				target(recvData)
+				return target
 			end
-
-			return
 		end,
 	}
 end
@@ -165,7 +166,7 @@ function Proxy.atomTable(): Proxy
 		Receive = function(recvData: any, target: any)
 			for key, value in recvData do
 				local source = target[key]
-				if not source then
+				if not isAtom(source) then
 					target[key] = atom(value)
 				else
 					source(value)

@@ -42,8 +42,16 @@ local function parry(self: BaseItem): ()
 		local overlapParams = OverlapParams.new()
 
 		-- Only parry projectiles, I guess
-		local rewoundState = Simulation.Rewind(playerRecord.LatestCommand, function(entity: any)
-			return entity.Classes.Projectile == true and not entity.ScheduledForCleanup
+		local rewoundState = Simulation.Rewind(playerRecord.LatestCommand, function(pastEntity: any)
+			if not pastEntity.Classes.Projectile then
+				return false
+			end
+
+			if pastEntity.ScheduledForCleanup then
+				return false
+			end
+
+			return true
 		end, playerRecord)
 
 		if not rewoundState then

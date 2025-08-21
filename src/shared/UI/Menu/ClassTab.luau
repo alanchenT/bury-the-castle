@@ -3,6 +3,7 @@
 local AssetManager = require("@Shared/Assets/AssetManager")
 local Styles = require("@UI/Styles")
 local Classes = require("@UI/Definitions/Classes")
+local Components = require("@UI/Components")
 
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
@@ -29,55 +30,48 @@ local function classButton(properties: {
 
 	local strokeThickness = source(4)
 
-	local scale, scaleControl = spring(function()
-		return 1
-	end, 8, 0.5)
-
 	effect(function()
 		if isSelected() then
 			strokeThickness(6)
-			scaleControl({
-				impulse = 3,
-			})
 		else
 			strokeThickness(4)
-			scaleControl({
-				position = 1,
-				velocity = 0,
-			})
 		end
 	end)
 
-	return create("ImageButton")({
-		Name = properties.Definition.DisplayName,
-		AnchorPoint = Vector2.new(0.5, 0.5),
+	return Components.Button({
+		Type = "ImageButton",
+		ScaleSpringDamping = 0.4,
+		ScaleSpringSpeed = 12,
+		PressVelocity = -5,
+		IsSelected = isSelected,
 
-		Size = usePx(UDim2.fromOffset(50, 50)),
-		Image = properties.Definition.ClassIcon,
-		ScaleType = Enum.ScaleType.Fit,
-		LayoutOrder = properties.Definition.Order,
-		BackgroundColor3 = Styles.Colors.LightGray,
+		Properties = {
+			Name = properties.Definition.DisplayName,
+			AnchorPoint = Vector2.new(0.5, 0.5),
 
-		create("UICorner")({
-			CornerRadius = usePx(UDim.new(0, 15)),
-		}),
+			Size = usePx(UDim2.fromOffset(50, 50)),
+			Image = properties.Definition.ClassIcon,
+			ScaleType = Enum.ScaleType.Fit,
+			LayoutOrder = properties.Definition.Order,
+			BackgroundColor3 = Styles.Colors.LightGray,
 
-		create("UIScale")({
-			Scale = scale,
-		}),
+			create("UICorner")({
+				CornerRadius = usePx(UDim.new(0, 15)),
+			}),
 
-		create("UIStroke")({
-			Thickness = usePx(strokeThickness),
-			Color = Styles.Colors.DarkGray2,
-		}),
+			create("UIStroke")({
+				Thickness = usePx(strokeThickness),
+				Color = Styles.Colors.DarkGray2,
+			}),
 
-		MouseButton1Click = function()
-			if not isSelected() then
-				properties.Source(properties.ClassName)
-			elseif properties.CanDeselect then
-				properties.Source("")
-			end
-		end,
+			Activated = function()
+				if not isSelected() then
+					properties.Source(properties.ClassName)
+				elseif properties.CanDeselect then
+					properties.Source("")
+				end
+			end,
+		},
 	})
 end
 

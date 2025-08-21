@@ -15,7 +15,11 @@ RunService.PreRender:Connect(function()
 
 	local isDead = characterEntity:IsDead()
 	if isDead then -- TODO: Follow ragdolls and stuff
-		local worldModel = characterEntity.WorldModel :: Model
+		local worldModel = characterEntity.WorldModel :: Model?
+
+		if not worldModel then
+			return
+		end
 
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = CFrame.new(worldModel:GetPivot().Position) * camera.CFrame.Rotation

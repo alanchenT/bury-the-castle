@@ -6,6 +6,7 @@ local Update = require("@UI/Update")
 local Styles = require("@UI/Styles")
 local PlayerClass = require("@Shared/Character/Definitions/PlayerClass")
 local PlayerData = require("@Client/PlayerData")
+local Components = require("@UI/Components")
 
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
@@ -20,6 +21,7 @@ local derive = Fluid.derive
 local effect = Fluid.effect
 local source = Fluid.source
 local switch = Fluid.switch
+local spring = Fluid.spring
 
 type Source<T> = Fluid.Source<T>
 type ItemEntry = Types.ItemEntry
@@ -170,32 +172,40 @@ local function loadoutButton(properties: {
 		end
 	end)
 
-	return create("TextButton")({
-		Size = usePx(UDim2.fromOffset(36, 36)),
-		LayoutOrder = properties.Id,
+	return Components.Button({
+		Type = "TextButton",
+		ScaleSpringDamping = 1,
+		ScaleSpringSpeed = 12,
+		PressVelocity = -15,
+		IsSelected = isSelected,
 
-		FontFace = Styles.Fonts.NormalBold,
-		Text = tostring(properties.Id),
-		TextSize = usePx(24),
-		TextColor3 = Styles.Colors.White,
+		Properties = {
+			Size = usePx(UDim2.fromOffset(36, 36)),
+			LayoutOrder = properties.Id,
 
-		BackgroundColor3 = Styles.Colors.DarkGray2,
+			FontFace = Styles.Fonts.NormalBold,
+			Text = tostring(properties.Id),
+			TextSize = usePx(24),
+			TextColor3 = Styles.Colors.White,
 
-		create("UICorner")({
-			CornerRadius = usePx(UDim.new(0, 15)),
-		}),
+			BackgroundColor3 = Styles.Colors.DarkGray2,
 
-		create("UIStroke")({
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Thickness = usePx(strokeThickness),
-			Color = Styles.Colors.DarkGray,
-		}),
+			create("UICorner")({
+				CornerRadius = usePx(UDim.new(0, 10)),
+			}),
 
-		MouseButton1Click = function()
-			if not isSelected() then
-				properties.Source(properties.Id)
-			end
-		end,
+			create("UIStroke")({
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Thickness = usePx(strokeThickness),
+				Color = Styles.Colors.DarkGray,
+			}),
+
+			Activated = function()
+				if not isSelected() then
+					properties.Source(properties.Id)
+				end
+			end,
+		},
 	})
 end
 
@@ -214,21 +224,16 @@ local function loadoutsTab()
 	return create("Frame")({
 		Name = "LoadoutTab",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = usePx(UDim2.fromOffset(900, 0)),
+		Size = usePx(UDim2.fromOffset(900, 75)),
 		Position = UDim2.fromScale(0.5, 0.2),
 		BackgroundTransparency = 1,
 
 		create("UIListLayout")({
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Top,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
 			FillDirection = Enum.FillDirection.Horizontal,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = usePx(UDim.new(0, 15)),
-		}),
-
-		create("UIPadding")({
-			PaddingBottom = usePx(UDim.new(0, 15)),
+			Padding = usePx(UDim.new(0, 20)),
 		}),
 
 		loadoutButtons,

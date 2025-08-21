@@ -29,4 +29,10 @@ return {
 		Green = Color3.fromRGB(125, 255, 39),
 		DarkGreen = Color3.fromRGB(19, 182, 54),
 	},
+
+	Padding = {},
+
+	FontSize = {},
+
+	Gradients = {},
 }

@@ -28,8 +28,8 @@ return function()
 		end),
 
 		healthBar({
-			Position = UDim2.fromScale(0.15, 0.9),
-			Size = UDim2.fromScale(0.2, 0.1),
+			Position = UDim2.fromScale(0.2, 0.9),
+			Size = usePx(UDim2.fromOffset(300, 150)),
 		}),
 
 		inventory({

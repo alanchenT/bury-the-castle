@@ -2,6 +2,7 @@ local AssetManager = require("@Shared/Assets/AssetManager")
 local Update = require("@UI/Update")
 local Styles = require("@UI/Styles")
 local Classes = require("@UI/Definitions/Classes")
+local Components = require("@UI/Components")
 
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
@@ -186,38 +187,52 @@ local function playButton(properties: {
 	effect(function()
 		local currentClass = selectedClass()
 		if currentClass == "" then
-			text("PLAY")
+			text("SELECT A CLASS")
 		else
 			text(`PLAY {currentClass:upper()}`)
 		end
 	end)
 
-	return create("TextButton")({
-		Name = "PlayButton",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = properties.Position,
-		Size = usePx(UDim2.fromOffset(180, 80)),
+	return Components.Button({
+		Type = "TextButton",
+		ScaleSpringDamping = 1,
+		ScaleSpringSpeed = 12,
+		PressVelocity = -10,
+		PressScale = 1.2,
 
-		Text = text,
-		FontFace = Styles.Fonts.NormalBold,
-		TextWrapped = true,
-		TextSize = usePx(24),
-		TextColor3 = Styles.Colors.White,
+		Properties = {
+			Name = "PlayButton",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = properties.Position,
+			Size = usePx(UDim2.fromOffset(180, 80)),
 
-		BackgroundColor3 = Styles.Colors.DarkGray2,
+			Text = text,
+			FontFace = Styles.Fonts.NormalBold,
+			TextWrapped = true,
+			TextSize = usePx(24),
+			TextColor3 = Styles.Colors.White,
 
-		create("UIStroke")({
-			Thickness = usePx(4),
-		}),
+			BackgroundColor3 = Styles.Colors.DarkGray2,
 
-		create("UICorner")({
-			CornerRadius = usePx(UDim.new(0, 15)),
-		}),
+			create("UIStroke")({
+				Thickness = usePx(4),
+			}),
 
-		MouseEnter = function() end,
-		MouseLeave = function() end,
+			create("UIStroke")({
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Thickness = usePx(6),
+			}),
 
-		MouseButton1Click = function() end,
+			create("UIPadding")({
+				PaddingLeft = usePx(UDim.new(0, 10)),
+				PaddingRight = usePx(UDim.new(0, 10)),
+			}),
+
+			create("UICorner")({
+				CornerRadius = usePx(UDim.new(0, 15)),
+			}),
+			Activated = function() end,
+		},
 	})
 end
 

@@ -6,6 +6,10 @@ local proxy = require("@Network/Proxy")
 local i = require("@Core/Simulation/Interpolator")
 local prediction = require("@Network/PredictionData")
 
+local Charm = require("@Packages/Charm")
+
+type Atom<T> = Charm.Atom<T>
+
 export type PlayerClass = PlayerClass.PlayerClass
 export type Team = "RED" | "BLUE" | "UNASSIGNED" | "NEUTRAL"
 
@@ -77,7 +81,7 @@ export type Entity<T = any> = {
 	Player: Player?, -- Player Instance owner
 
 	WorldModel: Model?,
-	ScheduledForCleanup: boolean?,
+	ScheduledForCleanup: Atom<boolean>?,
 
 	Updated: boolean, -- Allows you to call Update on nested entities
 

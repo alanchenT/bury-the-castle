@@ -199,6 +199,10 @@ local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: 
 
 			setmetatable(entityCopy, getmetatable(entity :: any))
 
+			if entityCopy.Proxy then
+				entityCopy.Proxy.Receive(entity, entityCopy, playerId)
+			end
+
 			-- Construct the entity
 			if entityCopy.Init then
 				entityCopy:Init()
@@ -207,10 +211,6 @@ local function updateNetworkedEntities(newEntities: { Entity }, comparisonTick: 
 			Shared.TagEntityInstances(entityCopy)
 
 			networkedEntityTable[entityId] = entityCopy
-
-			if entityCopy.Proxy then
-				entityCopy.Proxy.Receive(entity, entityCopy, playerId)
-			end
 		else -- Just copy over the fields
 			updateEntity(previousClientSideEntity, entity, playerId)
 		end

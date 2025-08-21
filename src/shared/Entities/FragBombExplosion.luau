@@ -94,7 +94,7 @@ local function dealDamage(self: FragBombExplosion, entity: any): ()
 	local damageParams = {
 		Target = entity,
 		Inflictor = self.Spawner,
-		Attacker = Simulation.FromId(self.Spawner.OwnerId),
+		Attacker = Simulation.FromId(self.Spawner.OwnerId() :: number),
 
 		DamageOrigin = position,
 

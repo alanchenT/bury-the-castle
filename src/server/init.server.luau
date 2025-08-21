@@ -57,29 +57,64 @@ local function createBases(): ()
 	Simulation.Insert(pickup3)
 end
 
+local playerRegistry: { [Player]: {
+	Character: Character.Character,
+	Data: any,
+} } = {}
+
+local function killCharacter(character: Character.Character): ()
+	GameEventTracker.Damage({
+		Target = character,
+		DamageProperties = {
+			BaseDamage = 10000,
+			DamageType = { TRUE = 1 },
+		},
+		KillTypes = { "Suicide" },
+	})
+end
+
+local function setPlayerClass(player: Player, class: Types.PlayerClass): boolean
+	local character = playerRegistry[player].Character
+
+	if not character:IsDead() then
+		-- Check if we're in a spawn room
+		killCharacter(character)
+	end
+
+	character:SetPlayerClass(class)
+
+	if class == "Alchemist" then
+		character:SetItems({
+			Primary = "AlchemistBow",
+		})
+	elseif class == "Demoman" then
+		character:SetItems({
+			Primary = "LeftArm",
+			Secondary = "RightArm",
+			Bomb1 = "StickyBomb",
+			Bomb2 = "SquareBomb",
+			Bomb3 = "MagneticBomb",
+			Bomb4 = "FragBomb",
+			Utility1 = "BoosterCharge",
+			Utility2 = "PrimerCharge",
+			Utility3 = "Balloon",
+			Utility4 = "EmbiggenerCharge",
+		})
+	end
+
+	return true
+end
+
 local function playerAdded(player: Player): ()
 	Server.PlayerAdded(player)
 	local character = Character.new(player)
 	Simulation.Insert(character)
 
-	character:SetPlayerClass("Alchemist")
-	character:SetItems({
-		Primary = "AlchemistBow",
-	})
+	playerRegistry[player] = {
+		Character = character,
+	}
 
-	-- character:SetPlayerClass("Demoman")
-	-- character:SetItems({
-	-- 	Primary = "LeftArm",
-	-- 	Secondary = "RightArm",
-	-- 	Bomb1 = "StickyBomb",
-	-- 	Bomb2 = "SquareBomb",
-	-- 	Bomb3 = "MagneticBomb",
-	-- 	Bomb4 = "FragBomb",
-	-- 	Utility1 = "BoosterCharge",
-	-- 	Utility2 = "PrimerCharge",
-	-- 	Utility3 = "Balloon",
-	-- 	Utility4 = "EmbiggenerCharge",
-	-- })
+	setPlayerClass(player, "Demoman")
 
 	if player.Character then
 		character:SetWorldModel(player.Character)
@@ -159,7 +194,7 @@ if SPAWN_NPCS then
 	character.Values.Health(500000)
 
 	task.delay(3, function()
-		character.InputState:Press("2")
+		character.InputState:Press("F")
 		character.InputState:Hold("MOUSE1")
 		character.InputState:Hold("MOUSE2")
 
@@ -167,7 +202,7 @@ if SPAWN_NPCS then
 			task.delay(3, function()
 				character:Spawn()
 				task.wait(1)
-				character.InputState:Press("2")
+				character.InputState:Press("F")
 			end)
 		end)
 	end)
@@ -221,14 +256,14 @@ local function spawnKillerDummy(position: CFrame)
 	})
 	character:Spawn(position)
 
-	character.InputState:Press("3", 1)
+	character.InputState:Press("4", 1)
 	character.InputState:Hold("MOUSE1")
 	character.InputState:Hold("MOUSE2")
 
 	character.Died:Connect(function()
 		task.delay(1, function()
 			character:Spawn(position)
-			character.InputState:Press("3", 1)
+			character.InputState:Press("4", 1)
 		end)
 	end)
 

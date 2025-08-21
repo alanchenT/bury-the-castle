@@ -4,7 +4,6 @@ local Simulation = require("@Core/Simulation/Simulation")
 local Network = require("@Network/Network")
 local DamageEvent = require("@Core/Game/DamageEvent")
 local GameEventTracker = require("@Core/Game/GameEventTracker")
-local AreaOfEffect = require("@Core/AreaOfEffect")
 local Entity = require("@Core/Simulation/Entity")
 local VisualDebug = require("@Utilities/VisualDebug")
 local Globals = require("@Shared/Globals")
@@ -12,6 +11,9 @@ local EffectVariants = require("@Shared/Effects/EffectVariants")
 local QueryParams = require("@Core/QueryParams")
 
 local p = require("@Network/Protocol")
+
+local Charm = require("@Packages/Charm")
+local subscribe = Charm.subscribe
 
 local effectEvent = Network.Event("Effect")
 
@@ -125,7 +127,7 @@ local function damage(self: Projectile, entity: Entity): ()
 	local damageParams = {
 		Target = entity,
 		Inflictor = self,
-		Attacker = Simulation.FromId(self.OwnerId),
+		Attacker = Simulation.FromId(self.OwnerId()),
 
 		DamageOrigin = position,
 
@@ -173,22 +175,6 @@ local function isInvalidCharacterTouch(self: Projectile, entity: Entity): boolea
 		and workspace:GetServerTimeNow() - self.CreationTime < 0.15
 end
 
-local function scheduleCleanup(self: Projectile): ()
-	if self.ScheduledForCleanup then
-		return
-	end
-
-	setTrailEnabled(self, false)
-
-	self.ScheduledForCleanup = true
-	self:Anchor(true)
-	self:SetInteractive(false)
-
-	task.delay(2, function()
-		Simulation.Remove(self)
-	end)
-end
-
 --[[
     Resolves the case in which we hug a wall and fire away from it, 
     and the arrow model initially registers a collision with the wall because it spawns intersecting it.
@@ -215,7 +201,7 @@ local function touched(self: Projectile, part: BasePart): ()
 		end
 
 		playHitEffect(CFrame.new(self.CFrame.Position + self:GetVelocityDirection() * self:GetSize().Z / 2))
-		scheduleCleanup(self)
+		self.ScheduledForCleanup(true)
 		return
 	end
 
@@ -227,7 +213,7 @@ local function touched(self: Projectile, part: BasePart): ()
 		end
 	end
 
-	scheduleCleanup(self)
+	self.ScheduledForCleanup(true)
 	damage(self, entity)
 end
 
@@ -257,6 +243,21 @@ local function new(self: Projectile): Projectile
 			setTrailEnabled(self, true)
 		end)
 	end
+
+	subscribe(self.ScheduledForCleanup :: any, function(state: boolean, prev: boolean)
+		if state == false then
+			return
+		end
+
+		setTrailEnabled(self, false)
+
+		if RunContext.IsServer then
+			self.WorldModel:Destroy()
+			task.delay(2, function()
+				Simulation.Remove(self)
+			end)
+		end
+	end)
 
 	setmetatable(self, Arrow)
 	return self

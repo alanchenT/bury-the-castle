@@ -54,7 +54,7 @@ local function damageBase(self: Projectile, base: any, distance: number): ()
 	local damageParams = {
 		Target = base,
 		Inflictor = self,
-		Attacker = Simulation.FromId(self.OwnerId),
+		Attacker = Simulation.FromId(self.OwnerId()),
 
 		Distance = distance,
 		DamageOrigin = position,
@@ -122,7 +122,7 @@ local function explode(self: Projectile): ()
 		local damageParams = {
 			Target = entity,
 			Inflictor = self,
-			Attacker = Simulation.FromId(self.OwnerId),
+			Attacker = Simulation.FromId(self.OwnerId()),
 
 			Distance = distance,
 			DamageOrigin = position,

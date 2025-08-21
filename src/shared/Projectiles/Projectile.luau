@@ -11,7 +11,12 @@ local TableUtilities = require("@Utilities/TableUtilities")
 local ProjectileSchema = require("./ProjectileSchema")
 
 local p = require("@Network/Protocol")
+local proxy = require("@Network/Proxy")
 local i = require("@Core/Simulation/Interpolator")
+
+local Charm = require("@Packages/Charm")
+local atom = Charm.atom
+local subscribe = Charm.subscribe
 
 local Assets = ReplicatedStorage:WaitForChild("Assets") :: Folder
 local Models = Assets:WaitForChild("Models") :: Folder
@@ -20,6 +25,7 @@ local ProjectileScripts = script.Parent.Scripts
 
 type Team = Types.Team
 type Signal<T...> = Signal.Signal<T...>
+type Atom<T> = Charm.Atom<T>
 
 type ProjectileConstructorParams = {
 	Name: string,
@@ -66,6 +72,13 @@ local protocol = p.build(p.table({
 		ModelScale = p.f16,
 	}),
 }))
+
+local proxyTable = proxy.table({
+	Fields = {
+		OwnerId = proxy.atom(),
+		ScheduledForCleanup = proxy.atom(),
+	},
+})
 
 local interpolator = i.build({
 	CFrame = i.cframe,
@@ -153,6 +166,7 @@ local Projectile = {
 	IsLocal = false,
 
 	Protocol = protocol,
+	Proxy = proxyTable,
 	Interpolator = interpolator,
 
 	InstanceKeys = {
@@ -177,7 +191,7 @@ type Fields = {
 	PlayerId: number?,
 
 	CreatorId: number, -- Which entity originally created the projectile
-	OwnerId: number, -- Which entity we consider owns the projectile
+	OwnerId: Atom<number>, -- Which entity we consider owns the projectile
 
 	OnUpdate: Signal<>,
 	OnPostUpdate: Signal<>,
@@ -186,7 +200,7 @@ type Fields = {
 	TouchedConnection: RBXScriptConnection,
 
 	Constraints: { [number]: Constraint | WeldConstraint },
-	ScheduledForCleanup: boolean,
+	ScheduledForCleanup: Atom<boolean>,
 
 	Id: number,
 }
@@ -194,7 +208,7 @@ type Fields = {
 export type Projectile = setmetatable<Fields, { __index: typeof(Projectile) }>
 
 function Projectile.DisableCollisionWithOwner(self: Projectile, duration: number): ()
-	local ownerEntity = Simulation.FromId(self.OwnerId)
+	local ownerEntity = Simulation.FromId(self.OwnerId())
 	local ownerWorldModel = ownerEntity.WorldModel
 
 	if not ownerWorldModel then
@@ -301,12 +315,6 @@ function Projectile.ClientUpdate(self: Projectile): ()
 	if self.Values.ModelScale then
 		self.WorldModel:ScaleTo(self.Values.ModelScale :: number)
 	end
-
-	if self.ScheduledForCleanup then
-		self:Anchor(true)
-		self:SetInteractive(false)
-		ModelUtilities.SetTransparency(self.WorldModel, 1)
-	end
 end
 
 function Projectile.Init(self: Projectile): ()
@@ -333,6 +341,18 @@ function Projectile.Init(self: Projectile): ()
 	if RunContext.IsServer then
 		self:DisableCollisionWithOwner(0.15)
 	end
+
+	if RunContext.IsClient then
+		subscribe(self.ScheduledForCleanup :: any, function(state: boolean, prev: boolean)
+			if state == false then
+				return
+			end
+
+			self:Anchor(true)
+			self:SetInteractive(false)
+			ModelUtilities.SetTransparency(self.WorldModel, 1)
+		end)
+	end
 end
 
 function Projectile.Update(self: Projectile): ()
@@ -352,7 +372,9 @@ function Projectile.PostUpdate(self: Projectile): ()
 end
 
 function Projectile.Destroy(self: Projectile): ()
-	self.WorldModel:Destroy()
+	if self.WorldModel.Parent then
+		self.WorldModel:Destroy()
+	end
 
 	if self.TouchedConnection then
 		self.TouchedConnection:Disconnect()
@@ -376,7 +398,7 @@ local function new(params: ProjectileConstructorParams): Projectile
 		Team = "UNASSIGNED",
 
 		CreatorId = creatorId,
-		OwnerId = creatorId,
+		OwnerId = atom(creatorId),
 
 		OnUpdate = Signal.new(),
 		OnPostUpdate = Signal.new(),
@@ -384,7 +406,7 @@ local function new(params: ProjectileConstructorParams): Projectile
 
 		Constraints = {},
 
-		ScheduledForCleanup = false,
+		ScheduledForCleanup = atom(false),
 	} :: Fields
 	setmetatable(self, Projectile)
 

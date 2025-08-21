@@ -12,23 +12,40 @@ local create = Fluid.create
 local derive = Fluid.derive
 local effect = Fluid.effect
 local source = Fluid.source
-local values = Fluid.for_values
+local indexes = Fluid.for_keys
+local show = Fluid.show
 
 type Source<T> = Fluid.Source<T>
 type UsedAs<T> = Fluid.UsedAs<T>
 type ItemEntry = Types.ItemEntry
 
+type ItemAttributeEntry = {
+	Name: string,
+	Value: any,
+}
+
 local function itemAttributeRow(properties: {
 	Size: UsedAs<UDim2>,
-	Value: any,
-	Name: string,
-	LayoutOrder: number,
+	AttributeEntry: Source<ItemAttributeEntry>,
+	LayoutOrder: UsedAs<number>,
 })
-	local imageId: string? = nil
-	local attributeDefinition = ItemAttributes[properties.Name]
-	if attributeDefinition and attributeDefinition.Icon then
-		imageId = attributeDefinition.Icon
-	end
+	local name = source("")
+	local value = source("")
+	local imageId = source("")
+
+	effect(function()
+		local entry = properties.AttributeEntry()
+
+		name(entry.Name)
+		value(entry.Value)
+
+		local attributeDefinition = ItemAttributes[entry.Name]
+		if attributeDefinition and attributeDefinition.Icon then
+			imageId(attributeDefinition.Icon)
+		else
+			imageId("")
+		end
+	end)
 
 	return create("Frame")({
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -55,18 +72,21 @@ local function itemAttributeRow(properties: {
 			Padding = usePx(UDim.new(0, 5)),
 		}),
 
-		-- Attribute icon
-		if imageId
-			then create("ImageLabel")({
+		show(function()
+			return imageId() ~= ""
+		end, function()
+			return create("ImageLabel")({
+				LayoutOrder = 1,
 				Size = usePx(UDim2.fromOffset(40, 40)),
 				Position = UDim2.fromScale(0, 0),
 				BackgroundTransparency = 1,
 				Image = imageId,
 				ScaleType = Enum.ScaleType.Fit,
 			})
-			else nil,
+		end),
 
 		create("Frame")({
+			LayoutOrder = 2,
 			AutomaticSize = Enum.AutomaticSize.XY,
 			Size = UDim2.fromScale(0, 0),
 			BackgroundTransparency = 1,
@@ -81,12 +101,13 @@ local function itemAttributeRow(properties: {
 
 			-- Attribute name
 			create("TextLabel")({
+				LayoutOrder = 1,
 				AutomaticSize = Enum.AutomaticSize.XY,
 				Size = UDim2.fromScale(0, 0),
 				BackgroundTransparency = 1,
 
 				FontFace = Styles.Fonts.NormalBold,
-				Text = properties.Name,
+				Text = name,
 				TextWrapped = true,
 				TextSize = usePx(16),
 				TextColor3 = Styles.Colors.LightGray,
@@ -95,12 +116,13 @@ local function itemAttributeRow(properties: {
 
 			-- Attribute value
 			create("TextLabel")({
+				LayoutOrder = 2,
 				AutomaticSize = Enum.AutomaticSize.XY,
 				Size = UDim2.fromScale(0, 0),
 				BackgroundTransparency = 1,
 
 				FontFace = Styles.Fonts.NormalBold,
-				Text = properties.Value,
+				Text = value,
 				TextWrapped = true,
 				TextSize = usePx(20),
 				TextColor3 = Styles.Colors.White,
@@ -146,6 +168,7 @@ return function(properties: {
 		splashText(baseProperties.SplashText or "")
 		description(baseProperties.Description)
 		qualityColor(ItemQualities.GetQualityColor(quality))
+
 		attributes(baseProperties.Attributes)
 	end)
 
@@ -253,12 +276,11 @@ return function(properties: {
 				Padding = usePx(UDim.new(0, 5)),
 			}),
 
-			values(attributes, function(info: any, index: Source<number>)
+			indexes(attributes, function(entry: Source<ItemAttributeEntry>, index: number)
 				return itemAttributeRow({
-					Size = usePx(UDim2.new(0.48, 0, 0, 0)),
-					Value = info.Value,
-					Name = info.Name,
-					LayoutOrder = index(),
+					Size = UDim2.new(0.48, 0, 0, 0),
+					AttributeEntry = entry,
+					LayoutOrder = index,
 				})
 			end),
 		}),
