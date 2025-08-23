@@ -2,7 +2,7 @@
 
 local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 local Styles = require("@UI/Styles")
 local PlayerClass = require("@Shared/Character/Definitions/PlayerClass")
 local PlayerData = require("@Client/PlayerData")
@@ -242,7 +242,7 @@ end
 
 return function()
 	local isVisible = derive(function()
-		return Update.GetCurrentLayer() == "Loadouts"
+		return Main.GetCurrentLayer() == "Loadouts"
 	end)
 
 	effect(function()

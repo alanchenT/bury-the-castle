@@ -1,7 +1,8 @@
 local Simulation = require("@Core/Simulation/Simulation")
 local Character = require("@Shared/Character/Character")
 local Styles = require("@UI/Styles")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
+local ItemSchema = require("@Shared/Items/ItemSchema")
 
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
@@ -29,10 +30,9 @@ local SLOT_NAME_ORDERS = {
 local currentItems = source({}) :: Source<{ [string]: string }>
 
 local function updateSources()
-	local entityId = Update.CharacterEntityId()
-	local entity = Simulation.FromId(entityId)
+	local entity = Main.LocalCharacter()
 
-	if entityId == -1 or not entity then
+	if not entity then
 		currentItems({}) -- Destroy everything
 		return
 	end
@@ -66,8 +66,13 @@ local function getSlotOrderFromName(slotName: string): number
 	return currentValue
 end
 
+local function itemHasTag(itemName: string, tag: string): boolean
+	local definition = ItemSchema.Definitions[itemName]
+	return definition.Tags and definition.Tags[tag]
+end
+
 return function(properties: Properties)
-	Update.UpdateSignal:Connect(function()
+	Main.UpdateSignal:Connect(function()
 		updateSources()
 	end)
 
@@ -89,11 +94,16 @@ return function(properties: Properties)
 		}),
 
 		indexes(currentItems, function(itemName: Source<string>, slotName: string)
-			return heldItemSlot({
-				ItemName = itemName,
-				LayoutOrder = getSlotOrderFromName(slotName),
-				SlotName = slotName,
-			})
+			local name = itemName()
+			if itemHasTag(name, "HeldItem") then
+				return heldItemSlot({
+					ItemName = itemName,
+					LayoutOrder = getSlotOrderFromName(slotName),
+					SlotName = slotName,
+				})
+			end
+
+			return nil
 		end),
 	})
 end

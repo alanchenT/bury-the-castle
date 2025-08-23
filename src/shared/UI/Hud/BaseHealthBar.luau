@@ -4,7 +4,7 @@ local Types = require("@Types")
 local Client = require("@Core/Simulation/Client")
 local Base = require("@Core/Game/Base")
 local Styles = require("@UI/Styles")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 local ProgressBar = require("./ProgressBar")
 
 local Fluid = require("@Packages/Fluid")
@@ -48,7 +48,7 @@ return function(properties: Properties)
 	local maxHealth = source(health())
 	local ratio = source(1)
 
-	Update.UpdateSignal:Connect(function()
+	Main.UpdateSignal:Connect(function()
 		updateSources(properties.Team, health, maxHealth, ratio)
 	end)
 

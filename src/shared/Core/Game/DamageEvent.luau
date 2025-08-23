@@ -161,11 +161,15 @@ local function getDamageOrigin(self: DamageEvent, type: OriginType?): Vector3
 	end
 
 	if originType == "INFLICTOR" then
-		local inflictorOrigin = getOrigin(self.Inflictor)
-		if inflictorOrigin then
-			return inflictorOrigin
-		else
+		if not self.Inflictor then
 			originType = "ATTACKER"
+		else
+			local inflictorOrigin = getOrigin(self.Inflictor)
+			if inflictorOrigin then
+				return inflictorOrigin
+			else
+				originType = "ATTACKER"
+			end
 		end
 	end
 

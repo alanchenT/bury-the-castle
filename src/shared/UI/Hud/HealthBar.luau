@@ -1,6 +1,6 @@
 local Character = require("@Shared/Character/Character")
 local Styles = require("@UI/Styles")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 
 local Fluid = require("@Packages/Fluid")
 local create = Fluid.create
@@ -115,11 +115,6 @@ local function healthBar(properties: {
 					CornerRadius = usePx(UDim.new(0, 15)),
 				}),
 			},
-			-- BackgroundProperties = {
-			-- 	create("UICorner")({
-			-- 		CornerRadius = usePx(UDim.new(0, 20)),
-			-- 	}),
-			-- },
 		}),
 	})
 end
@@ -128,7 +123,7 @@ return function(properties: {
 	Position: UsedAs<UDim2>,
 	Size: UsedAs<UDim2>,
 })
-	local character = Update.GetLocalCharacter() :: Character
+	local character = Main.LocalCharacter() :: Character
 
 	local health = useAtom(character.Values.Health)
 	local maxHealth = useAtom(character.Values.MaxHealth)

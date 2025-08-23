@@ -189,6 +189,8 @@ type Fields = {
 	ValueOverrides: { [string]: number },
 
 	Died: Signal<>,
+
+	Id: number,
 }
 
 type Metatable = {
@@ -325,8 +327,9 @@ function Character.Spawn(self: Character, cFrame: CFrame?): ()
 	if worldModel then
 		self:LockWorldModel(false)
 
+		local primaryPart = worldModel.PrimaryPart :: BasePart
+
 		if self.PlayerRecord.Player then
-			local primaryPart = worldModel.PrimaryPart :: BasePart
 			primaryPart:SetNetworkOwner()
 		end
 

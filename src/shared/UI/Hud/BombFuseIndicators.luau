@@ -1,7 +1,7 @@
 local Client = require("@Core/Simulation/Client")
 local Projectile = require("@Shared/Projectiles/Projectile")
 local Styles = require("@UI/Styles")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 local Globals = require("@Shared/Globals")
 
 local Fluid = require("@Packages/Fluid")
@@ -84,7 +84,7 @@ local function fuseIndicator(properties: Properties)
 	})
 end
 
-Update.UpdateSignal:Connect(function()
+Main.UpdateSignal:Connect(function()
 	for id, entity in Client.NetworkedEntities do
 		if not entity.Classes.Projectile then
 			continue

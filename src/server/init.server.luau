@@ -66,10 +66,14 @@ local function killCharacter(character: Character.Character): ()
 	GameEventTracker.Damage({
 		Target = character,
 		DamageProperties = {
-			BaseDamage = 10000,
-			DamageType = { TRUE = 1 },
+			BaseDamage = 100000,
+			DamageType = { BYPASS = 1 },
+		},
+		KnockbackProperties = {
+			BaseValue = 0,
 		},
 		KillTypes = { "Suicide" },
+		DeathEffectName = "RagdollStiff",
 	})
 end
 
@@ -80,6 +84,8 @@ local function setPlayerClass(player: Player, class: Types.PlayerClass): boolean
 		-- Check if we're in a spawn room
 		killCharacter(character)
 	end
+
+	-- TODO: Check if the player can even play as the class
 
 	character:SetPlayerClass(class)
 
@@ -105,6 +111,23 @@ local function setPlayerClass(player: Player, class: Types.PlayerClass): boolean
 	return true
 end
 
+local changeClassEvent = Network.Event("ChangeClass")
+changeClassEvent:Connect(function(
+	data: {
+		Class: Types.PlayerClass,
+	},
+	player: Player
+)
+	local requestedClass = data.Class
+
+	if requestedClass == "None" then
+		warn("Somehow this guy requested to play the None class")
+		return
+	end
+
+	setPlayerClass(player, requestedClass)
+end)
+
 local function playerAdded(player: Player): ()
 	Server.PlayerAdded(player)
 	local character = Character.new(player)
@@ -123,7 +146,6 @@ local function playerAdded(player: Player): ()
 
 	character.Died:Connect(function()
 		task.delay(3, function()
-			warn("RESPAWNING US")
 			character:Respawn()
 		end)
 	end)
@@ -153,6 +175,10 @@ end)
 
 Players.PlayerRemoving:Connect(function(player: Player)
 	Server.PlayerRemoving(player)
+
+	local entry = playerRegistry[player]
+	Simulation.Remove(entry.Character)
+	playerRegistry[player] = nil
 end)
 
 Simulation.Init()

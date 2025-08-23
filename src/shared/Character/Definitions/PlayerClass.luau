@@ -45,25 +45,25 @@ local PlayerClass = {
 		},
 	},
 
-	Medic = {
-		Values = {
-			Health = 150,
-			MaxHealth = 150,
-		},
+	-- Medic = {
+	-- 	Values = {
+	-- 		Health = 150,
+	-- 		MaxHealth = 150,
+	-- 	},
 
-		Inventory = {
-			SyringeGun = "1",
-			Secondary = "2",
-			Melee = "3",
+	-- 	Inventory = {
+	-- 		SyringeGun = "1",
+	-- 		Secondary = "2",
+	-- 		Melee = "3",
 
-			Syringe1 = "INVALID",
-			Syringe2 = "INVALID",
+	-- 		Syringe1 = "INVALID",
+	-- 		Syringe2 = "INVALID",
 
-			Linker = "E",
-			Ability = "R",
-			Supercharge = "F",
-		},
-	},
+	-- 		Linker = "E",
+	-- 		Ability = "R",
+	-- 		Supercharge = "F",
+	-- 	},
+	-- },
 }
 
 export type PlayerClass = keyof<typeof(PlayerClass)>

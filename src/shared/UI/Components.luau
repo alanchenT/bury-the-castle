@@ -1,3 +1,5 @@
+local Main = require("@UI/Main")
+
 local Fluid = require("@Packages/Fluid")
 
 local create = Fluid.create
@@ -7,12 +9,13 @@ local spring = Fluid.spring
 local effect = Fluid.effect
 
 type Source<T> = Fluid.Source<T>
+type PropertiesFor<T> = Fluid.PropertiesFor<T>
 
 local Components = {}
 
 function Components.Button(properties: {
 	Type: ("ImageButton" | "TextButton")?,
-	Properties: any,
+	Properties: PropertiesFor<ImageButton | TextButton>,
 	ScaleSpringDamping: number?,
 	ScaleSpringSpeed: number?,
 	PressVelocity: number?,
@@ -75,6 +78,39 @@ function Components.Button(properties: {
 		end,
 
 		properties.Properties,
+	})
+end
+
+function Components.RouteButton(properties: {
+	Where: Main.Layer,
+	Type: ("ImageButton" | "TextButton")?,
+	Properties: PropertiesFor<ImageButton | TextButton>,
+	ScaleSpringDamping: number?,
+	ScaleSpringSpeed: number?,
+	PressVelocity: number?,
+	PressScale: number?,
+	HoverScale: number?,
+})
+	local buttonProperties = {
+		Activated = function()
+			local layerToPop = Main.GetCurrentLayer()
+			if not layerToPop then
+				return
+			end
+
+			Main.PopLayer(#Main.LayerStack())
+		end,
+		properties.Properties,
+	}
+
+	return Components.Button({
+		Type = properties.Type,
+		Properties = buttonProperties,
+		ScaleSpringDamping = properties.ScaleSpringDamping,
+		ScaleSpringSpeed = properties.ScaleSpringSpeed,
+		PressVelocity = properties.PressVelocity,
+		PressScale = properties.PressScale,
+		HoverScale = properties.HoverScale,
 	})
 end
 

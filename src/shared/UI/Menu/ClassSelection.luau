@@ -1,11 +1,13 @@
 local AssetManager = require("@Shared/Assets/AssetManager")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 local Styles = require("@UI/Styles")
 local Classes = require("@UI/Definitions/Classes")
 local Components = require("@UI/Components")
+local Network = require("@Network/Network")
 
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
+local useAtom = require("@UI/useAtom")
 
 local backButton = require("./BackButton")
 local classTab = require("./ClassTab")
@@ -16,6 +18,8 @@ local source = Fluid.source
 local derive = Fluid.derive
 local spring = Fluid.spring
 
+local changeClassEvent = Network.Event("ChangeClass")
+
 type Source<T> = Fluid.Source<T>
 type UsedAs<T> = Fluid.UsedAs<T>
 type ClassDefinition = Classes.ClassDefinition
@@ -25,12 +29,14 @@ local selectedClass = source("")
 local function classSelectionHeader(properties: {
 	Position: UsedAs<UDim2>,
 })
+	local text = source("SELECT YOUR CLASS")
+
 	return create("TextLabel")({
 		Name = "ClassSelectionHeader",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = properties.Position,
 		Size = usePx(UDim2.fromOffset(600, 100)),
-		Text = "SELECT YOUR CLASS",
+		Text = text,
 
 		FontFace = Styles.Fonts.NormalBold,
 		TextWrapped = true,
@@ -214,6 +220,18 @@ local function playButton(properties: {
 
 			BackgroundColor3 = Styles.Colors.DarkGray2,
 
+			Activated = function()
+				if selectedClass() == "" then
+					return
+				end
+
+				-- TOOD: Check if selected class matches current character's class
+
+				changeClassEvent:FireServer({
+					Class = selectedClass(),
+				})
+			end,
+
 			create("UIStroke")({
 				Thickness = usePx(4),
 			}),
@@ -231,14 +249,13 @@ local function playButton(properties: {
 			create("UICorner")({
 				CornerRadius = usePx(UDim.new(0, 15)),
 			}),
-			Activated = function() end,
 		},
 	})
 end
 
 return function()
 	local isVisible = derive(function()
-		return Update.GetCurrentLayer() == "ClassSelection"
+		return Main.GetCurrentLayer() == "ClassSelection"
 	end)
 
 	return create("Frame")({

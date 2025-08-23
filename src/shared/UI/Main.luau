@@ -18,7 +18,7 @@ export type Layer = "MainMenu" | "Backpack" | "Hud" | "Loadouts" | "ClassSelecti
 
 local uiUpdateSignal = Signal.new() :: Signal<number>
 
-local characterEntityIdSource = source(-1) :: Source<number>
+local characterSource = source(nil) :: Source<Character?>
 
 local layerInputs = {
 	M = "MainMenu",
@@ -30,17 +30,6 @@ local layerInputs = {
 local layerStack = {} :: { Layer }
 local layerMap = {} :: { [Layer]: true }
 local layerStackSource = source(layerStack)
-
-local function getLocalCharacter(): Character?
-	local id = characterEntityIdSource()
-	local entity = Simulation.FromId(id)
-
-	if id == -1 or not entity then
-		return nil
-	end
-
-	return entity :: Character
-end
 
 local function getLayerIndex(name: Layer): number?
 	return table.find(layerStack, name)
@@ -118,9 +107,9 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 	local characterEntity = Client.GetOwnedEntityOfClass("Character")
 
 	if not characterEntity then
-		characterEntityIdSource(-1)
-	else
-		characterEntityIdSource(characterEntity.Id)
+		characterSource(nil)
+	elseif characterEntity ~= characterSource() then
+		characterSource(characterEntity :: Character)
 	end
 
 	uiUpdateSignal:Fire(deltaTime)
@@ -133,6 +122,5 @@ return {
 	LayerStack = layerStackSource,
 	GetCurrentLayer = getCurrentLayer,
 	IsLayerActive = isLayerActive,
-	GetLocalCharacter = getLocalCharacter,
-	CharacterEntityId = characterEntityIdSource,
+	LocalCharacter = characterSource,
 }

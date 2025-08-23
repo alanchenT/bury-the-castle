@@ -3,14 +3,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Character = require("@Shared/Character/Character")
 local Styles = require("@UI/Styles")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 local ItemSchema = require("@Shared/Items/ItemSchema")
+local Input = require("@Client/Input")
+
 local modelViewport = require("./ModelViewport")
 local progressBar = require("./ProgressBar")
 
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
-local create, source, effect, derive = Fluid.create, Fluid.source, Fluid.effect, Fluid.derive
+local create = Fluid.create
+local source = Fluid.source
+local effect = Fluid.effect
+local derive = Fluid.derive
 
 local Assets = ReplicatedStorage:WaitForChild("Assets") :: Folder
 
@@ -62,8 +67,8 @@ return function(properties: Properties)
 		return tostring(itemCount())
 	end)
 
-	Update.UpdateSignal:Connect(function()
-		local character = Update.GetLocalCharacter()
+	Main.UpdateSignal:Connect(function()
+		local character = Main.LocalCharacter()
 		if not character then
 			return
 		end
@@ -116,7 +121,7 @@ return function(properties: Properties)
 		}),
 
 		create("UICorner")({
-			CornerRadius = UDim.new(0.1, 0),
+			CornerRadius = usePx(UDim.new(0, 10)),
 		}),
 
 		progressBar({
@@ -124,6 +129,12 @@ return function(properties: Properties)
 			BackgroundColor3 = Styles.Colors.White,
 			BackgroundTransparency = 0.5,
 			Type = "VERTICAL",
+
+			BarProperties = {
+				create("UICorner")({
+					CornerRadius = usePx(UDim.new(0, 10)),
+				}),
+			},
 		}),
 
 		create("TextLabel")({

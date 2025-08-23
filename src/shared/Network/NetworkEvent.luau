@@ -87,6 +87,10 @@ function NetworkEvent.Connect(self: NetworkEvent, callback: (...any) -> ()): ()
 	self.ReceiveSignal:Connect(callback)
 end
 
+function NetworkEvent.Wait(self: NetworkEvent): ...any
+	return self.ReceiveSignal:Wait()
+end
+
 local function new(definition: NetworkEventDefinition): NetworkEvent
 	local self = {
 		Id = -1,

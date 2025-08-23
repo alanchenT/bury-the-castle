@@ -2,7 +2,7 @@ return {
 	Default = { Image = "default" },
 
 	World = { Image = "default" }, -- Default kill type
-	Suicide = { Image = "skull", Aspect = 2 },
+	Suicide = { Image = "skull", Aspect = 1.5 },
 
 	BombExplosion = { Image = "bomb_explosion" },
 	Electrocuted = { Image = "electrocuted" },

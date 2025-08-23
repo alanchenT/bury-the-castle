@@ -2,7 +2,7 @@
 
 local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 local Styles = require("@UI/Styles")
 local ItemQualities = require("@UI/Definitions/ItemQualities")
 local PlayerData = require("@Client/PlayerData")
@@ -31,7 +31,7 @@ local NO_ITEM_PLACEHOLDER = {}
 local NO_ITEM_SOURCE = source(nil)
 
 local itemsTable = PlayerData.Data.Items :: { [number]: ItemEntry }
-local items = table.clone(itemsTable) -- TODO: Update this when we get new items
+local items = table.clone(itemsTable) -- TODO: Main this when we get new items
 
 local displayedItems = source(table.create(MAXIMUM_DISPLAYED_ITEMS)) :: Source<{ ItemEntry }> -- Size 50
 local page = source(1)
@@ -336,7 +336,7 @@ end
 
 return function()
 	local isVisible = derive(function()
-		return Update.GetCurrentLayer() == "Backpack"
+		return Main.GetCurrentLayer() == "Backpack"
 	end)
 
 	local itemToShow = derive(function()

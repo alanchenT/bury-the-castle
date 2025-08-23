@@ -1,4 +1,4 @@
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 local Styles = require("@UI/Styles")
 
 local Fluid = require("@Packages/Fluid")
@@ -12,12 +12,12 @@ export type Properties = {
 return function(properties: Properties)
 	return create("TextButton")({
 		MouseButton1Click = function()
-			local layerToPop = Update.GetCurrentLayer()
+			local layerToPop = Main.GetCurrentLayer()
 			if not layerToPop then
 				return
 			end
 
-			Update.PopLayer(#Update.LayerStack())
+			Main.PopLayer(#Main.LayerStack())
 		end,
 
 		properties,

@@ -2,7 +2,7 @@ local Client = require("@Core/Simulation/Client")
 local Network = require("@Network/Network")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local Styles = require("@UI/Styles")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 
 local Fluid = require("@Packages/Fluid")
 local create, source, derive, mount, effect, cleanup, spring =
@@ -256,7 +256,7 @@ entityIndicatorEvent:Connect(function(params: EntityIndicatorParams)
 	end
 end)
 
-Update.UpdateSignal:Connect(function(deltaTime: number)
+Main.UpdateSignal:Connect(function(deltaTime: number)
 	for entityId, records in indicators do
 		for indicatorType, record in records do
 			record.Lifetime(record.Lifetime() - deltaTime)

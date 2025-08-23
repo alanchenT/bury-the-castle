@@ -5,7 +5,7 @@ local Character = require("@Shared/Character/Character")
 local Network = require("@Network/Network")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local Styles = require("@UI/Styles")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 local KillTypes = require("@Core/KillTypes")
 
 local Fluid = require("@Packages/Fluid")
@@ -192,7 +192,13 @@ return function(properties: KillFeedProperties)
 	local entriesSource = source(entries)
 
 	local function insertEntry(params: KillFeedParams): ()
-		local characterId = Update.CharacterEntityId()
+		local character = Main.LocalCharacter()
+
+		if not character then
+			return
+		end
+
+		local characterId = character.Id
 
 		params.IsRelevant = params.TargetId == characterId
 			or params.KillerId == characterId

@@ -1,7 +1,7 @@
 --!nonstrict
 
 local AssetManager = require("@Shared/Assets/AssetManager")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 local Styles = require("@UI/Styles")
 
 local Fluid = require("@Packages/Fluid")
@@ -13,6 +13,8 @@ local derive = Fluid.derive
 local backpack = require("./Backpack")
 local loadouts = require("./Loadouts")
 local classSelection = require("./ClassSelection")
+
+type UsedAs<T> = Fluid.UsedAs<T>
 
 local routes: { [string]: { Icon: string, Title: string } } = {
 	Play = {
@@ -63,8 +65,8 @@ local function menuButton(properties: MenuButtonProperties)
 			print("left")
 		end,
 
-		MouseButton1Click = function()
-			Update.PushLayer(properties.Route)
+		Activated = function()
+			Main.PushLayer(properties.Route)
 		end,
 
 		create("UICorner")({
@@ -113,7 +115,10 @@ local function menuButton(properties: MenuButtonProperties)
 	})
 end
 
-local function gameLogo(properties: { Size: UDim2, Position: UDim2 })
+local function gameLogo(properties: {
+	Size: UsedAs<UDim2>,
+	Position: UsedAs<UDim2>,
+})
 	return create("ImageLabel")({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = properties.Size,
@@ -201,13 +206,13 @@ end
 
 return function()
 	local showButtons = derive(function()
-		return Update.GetCurrentLayer() == "MainMenu"
+		return Main.GetCurrentLayer() == "MainMenu"
 	end)
 
 	return create("ScreenGui")({
 		Name = "MainMenu",
 		Enabled = derive(function()
-			return Update.IsLayerActive("MainMenu")
+			return Main.IsLayerActive("MainMenu")
 		end),
 
 		menuPanel({

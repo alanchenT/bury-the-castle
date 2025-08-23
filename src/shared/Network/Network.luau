@@ -97,6 +97,15 @@ local DEFINITIONS = {
 		Reliability = "UNRELIABLE",
 	},
 
+	-- TODO: This should yield the client
+	ChangeClass = {
+		Protocol = p.build(p.table({
+			Class = p.keys(require("@Shared/Character/Definitions/PlayerClass")),
+		})),
+
+		Reliability = "RELIABLE",
+	},
+
 	UpdateInventory = {
 		Protocol = p.build(p.table({
 			ClassId = p.u8,

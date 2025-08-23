@@ -82,24 +82,6 @@ local function loadItemAnimations(definition: ItemDefinition, animationControlle
 	end
 end
 
-local function inheritParentProperties(currentDefinition: ItemDefinition): ItemDefinition
-	local parentItem = currentDefinition.InheritsFrom
-
-	if not parentItem then
-		return currentDefinition
-	end
-
-	local parentDefinition = ItemSchema.Definitions[parentItem]
-
-	if not parentDefinition then
-		return currentDefinition
-	end
-
-	currentDefinition = TableUtilities.DeepMerge(parentDefinition, currentDefinition)
-
-	return currentDefinition
-end
-
 local protocol = p.build(p.table({
 	Name = p.string,
 	OwnerId = p.u16,
@@ -231,7 +213,7 @@ function BaseItem.Destroy(self: BaseItem): ()
 end
 
 local function new(definition: ItemDefinition): BaseItem
-	definition = inheritParentProperties(definition)
+	--definition = inheritParentProperties(definition)
 
 	local self = {
 		Name = definition.Name,

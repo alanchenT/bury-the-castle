@@ -1,8 +1,8 @@
 local Simulation = require("@Core/Simulation/Simulation")
-local Update = require("@UI/Update")
+local Main = require("@UI/Main")
 
 -- Very, very dumb
-while Update.GetLocalCharacter() == nil do
+while Main.LocalCharacter() == nil do
 	task.wait()
 end
 
@@ -24,7 +24,7 @@ return function()
 	return create("ScreenGui")({
 		Name = "Hud",
 		Enabled = derive(function()
-			return #Update.LayerStack() == 0
+			return #Main.LayerStack() == 0
 		end),
 
 		healthBar({

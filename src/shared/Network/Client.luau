@@ -51,11 +51,11 @@ end
 if RunContext.IsClient then
 	RunService.PostSimulation:Connect(function(deltaTime: number)
 		if reliableChannel.Cursor > 0 then
-			NetworkReliableEvent:FireAllClients(exportChannel(reliableChannel))
+			NetworkReliableEvent:FireServer(exportChannel(reliableChannel))
 		end
 
 		if unreliableChannel.Cursor > 0 then
-			NetworkUnreliableEvent:FireAllClients(exportChannel(unreliableChannel))
+			NetworkUnreliableEvent:FireServer(exportChannel(unreliableChannel))
 		end
 	end)
 end
