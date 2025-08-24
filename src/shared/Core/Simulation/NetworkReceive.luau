@@ -120,7 +120,7 @@ local function deserializeSnapshot(b: Buffer, metadata: SnapshotMetadata, snapsh
 
 			if previousEntity.Protocol.DeserializeDeltas then
 				local deltas = previousEntity.Protocol.DeserializeDeltas(b)
-				TableUtilities.ApplyDeltas(previousEntity, deltas)
+				Entity.ApplyDeltas(previousEntity, deltas, previousEntity.Protocol)
 			end
 		end
 	end

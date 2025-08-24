@@ -69,6 +69,12 @@ local function popLayerStack(index: number): ()
 	layerStackSource(layerStack)
 end
 
+local function clearLayerStack(): ()
+	table.clear(layerStack)
+	table.clear(layerMap)
+	layerStackSource(layerStack)
+end
+
 local function getCurrentLayer(): Layer?
 	local stack = layerStackSource()
 	return stack[#stack]
@@ -95,9 +101,9 @@ Input.InputState.OnInput:Connect(function(input: InputInfo)
 		layerToCheck = layer
 	end
 
-	if layerMap[layerToCheck] then -- Pop layer
-		local index = getLayerIndex(layerToCheck) :: number
-		popLayerStack(index)
+	local layerIndex = getLayerIndex(layerToCheck)
+	if layerMap[layerToCheck] and layerIndex then -- Pop layer
+		popLayerStack(layerIndex)
 	else
 		pushLayerStack(layer)
 	end
@@ -119,6 +125,7 @@ return {
 	UpdateSignal = uiUpdateSignal,
 	PushLayer = pushLayerStack,
 	PopLayer = popLayerStack,
+	ClearLayerStack = clearLayerStack,
 	LayerStack = layerStackSource,
 	GetCurrentLayer = getCurrentLayer,
 	IsLayerActive = isLayerActive,

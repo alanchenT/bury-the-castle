@@ -19,8 +19,11 @@ export type PushTriggerConstructorParams = {
 	Direction: Vector3?, -- A direction that the force will be applied
 	PushForce: number,
 	MultiplyByMass: true?,
+	UpdateInterval: number?,
 	Filter: (entity: any) -> boolean,
 }
+
+local DEFAULT_UPDATE_INTERVAL = 1 / 20
 
 local protocol = p.build(p.table({
 	CFrame = p.cframe,

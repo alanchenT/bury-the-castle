@@ -41,6 +41,8 @@ deathEffectEvent:Connect(function(params: DeathEffectParams)
 	end
 
 	local cFrame = worldModel:GetPivot()
+	worldModel.Archivable = true -- Just in case?
+
 	local ragdoll = Ragdoll.new(worldModel)
 
 	local deathEffect = params.Type

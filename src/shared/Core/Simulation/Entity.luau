@@ -218,6 +218,23 @@ function Entity.SerializeFull(entity: Entity): buffer?
 	return finalBuffer
 end
 
+function Entity.ApplyDeltas(previousEntity: any, deltas: any, tableProtocol: Protocol): any
+	for key, value in deltas do
+		if type(value) == "table" then
+			local field = tableProtocol.Fields[key]
+			if field and field.DeserializeDeltas then -- Should we read this table as a patch or a complete change?
+				previousEntity[key] = Entity.ApplyDeltas(previousEntity[key], value, field)
+			else
+				previousEntity[key] = value
+			end
+		else
+			previousEntity[key] = value
+		end
+	end
+
+	return previousEntity
+end
+
 function Entity.GenerateDeltaSendData(past: any, current: any, tableProtocol: Protocol): any
 	if not past then
 		return current

@@ -212,6 +212,11 @@ function Character.SetItems(self: Character, items: { [string]: string }): ()
 	end
 end
 
+function Character.ResetInventory(self: Character): ()
+	self.Inventory:ClearItems()
+	self.Inventory:ClearSlots()
+end
+
 function Character.LockWorldModel(self: Character, state: boolean): ()
 	if not self.WorldModel then
 		return
@@ -426,6 +431,7 @@ function Character.Init(self: Character): ()
 		local classInformation = (PlayerClass :: { [PlayerClass]: PlayerClassDefinition })[state]
 
 		if classInformation.Inventory then
+			self:ResetInventory()
 			self.Inventory:ApplySlotsDefinition(classInformation.Inventory)
 		end
 

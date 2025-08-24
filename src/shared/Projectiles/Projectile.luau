@@ -17,6 +17,7 @@ local i = require("@Core/Simulation/Interpolator")
 local Charm = require("@Packages/Charm")
 local atom = Charm.atom
 local subscribe = Charm.subscribe
+local effect = Charm.effect
 
 local Assets = ReplicatedStorage:WaitForChild("Assets") :: Folder
 local Models = Assets:WaitForChild("Models") :: Folder
@@ -343,8 +344,11 @@ function Projectile.Init(self: Projectile): ()
 	end
 
 	if RunContext.IsClient then
-		subscribe(self.ScheduledForCleanup :: any, function(state: boolean, prev: boolean)
-			if state == false then
+		-- It's possible that projectiles are immediately scheduled for cleanup when they're created, so effect runs this immediately
+		effect(function()
+			local isCleaningUp = self.ScheduledForCleanup()
+
+			if not isCleaningUp then
 				return
 			end
 

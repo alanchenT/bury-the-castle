@@ -68,6 +68,8 @@ export type DamageEventSummary = {
 	Results: DamageEventResults,
 }
 
+local DAMAGE_ORIGIN_OFFSET = Vector3.new(0, -2, 0)
+
 local function getMass(entity: any): number
 	if entity.Classes.Projectile then
 		local projectile = entity :: Projectile
@@ -187,7 +189,7 @@ local function getDamageOrigin(self: DamageEvent, type: OriginType?): Vector3
 	end
 
 	if originType == "TARGET" then
-		return (getOrigin(self.Target) or Vector3.zero) - Vector3.yAxis
+		return (getOrigin(self.Target) or Vector3.zero) + DAMAGE_ORIGIN_OFFSET
 	end
 
 	return Vector3.zero
@@ -238,7 +240,7 @@ local function getKnockback(self: DamageEvent, knockbackProperties: KnockbackPro
 			knockbackMagnitude *= knockbackProperties.SelfKnockbackMultiplier
 		end
 
-		damageOrigin -= Vector3.new(0, 2, 0) -- Lower damage origin Y slightly so it's easier to gain height
+		damageOrigin += DAMAGE_ORIGIN_OFFSET -- Lower damage origin Y slightly so it's easier to gain height
 	end
 
 	local knockbackDirection = targetOrigin - damageOrigin

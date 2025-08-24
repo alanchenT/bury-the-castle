@@ -230,6 +230,9 @@ local function playButton(properties: {
 				changeClassEvent:FireServer({
 					Class = selectedClass(),
 				})
+
+				-- if success then
+				Main.ClearLayerStack()
 			end,
 
 			create("UIStroke")({

@@ -134,9 +134,10 @@ end
 
 function Ragdoll.PlayAnimation(self: Ragdoll, animation: Animation, endedCallback: (Ragdoll, AnimationTrack) -> ()?): ()
 	local humanoid = self.Ragdoll:FindFirstChild("Humanoid") :: Humanoid
-	local animator = humanoid:FindFirstChildWhichIsA("Animator")
+	local animator = humanoid:FindFirstChildWhichIsA("Animator") :: Animator
 	if not animator then
-		return
+		animator = Instance.new("Animator")
+		animator.Parent = humanoid
 	end
 
 	local track = animator:LoadAnimation(animation)
@@ -231,6 +232,11 @@ local function new(model: Model)
 	local ragdoll = model:Clone()
 
 	local humanoid = ragdoll:FindFirstChild("Humanoid") :: Humanoid
+	if not humanoid then -- I don't know how this would be possible but it happens???
+		humanoid = Instance.new("Humanoid")
+		humanoid.Parent = ragdoll
+	end
+
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 
 	local primaryPart = ragdoll.PrimaryPart :: BasePart
