@@ -21,14 +21,13 @@ local derive = Fluid.derive
 local effect = Fluid.effect
 local source = Fluid.source
 local switch = Fluid.switch
-local spring = Fluid.spring
 
 type Source<T> = Fluid.Source<T>
 type ItemEntry = Types.ItemEntry
 type Input = Types.Input
 
 local currentClass = source("Demoman")
-local currentLoadout = source(1)
+local currentLoadout = Main.LoadoutUsed
 
 local showItemNames = source(true)
 
@@ -286,7 +285,7 @@ return function()
 			}),
 
 			classTab({
-				Source = currentClass,
+				SelectedSource = currentClass,
 				Size = usePx(UDim2.fromOffset(800, 70)),
 			}),
 

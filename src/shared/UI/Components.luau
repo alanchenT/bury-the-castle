@@ -15,7 +15,7 @@ local Components = {}
 
 function Components.Button(properties: {
 	Type: ("ImageButton" | "TextButton")?,
-	Properties: PropertiesFor<ImageButton | TextButton>,
+	Properties: any,
 	ScaleSpringDamping: number?,
 	ScaleSpringSpeed: number?,
 	PressVelocity: number?,

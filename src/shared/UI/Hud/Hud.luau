@@ -1,11 +1,6 @@
 local Simulation = require("@Core/Simulation/Simulation")
 local Main = require("@UI/Main")
 
--- Very, very dumb
-while Main.LocalCharacter() == nil do
-	task.wait()
-end
-
 local healthBar = require("./HealthBar")
 local baseHealthBar = require("./BaseHealthBar")
 local inventory = require("./Inventory")

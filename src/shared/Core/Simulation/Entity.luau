@@ -223,7 +223,7 @@ function Entity.ApplyDeltas(previousEntity: any, deltas: any, tableProtocol: Pro
 		if type(value) == "table" then
 			local field = tableProtocol.Fields[key]
 			if field and field.DeserializeDeltas then -- Should we read this table as a patch or a complete change?
-				previousEntity[key] = Entity.ApplyDeltas(previousEntity[key], value, field)
+				previousEntity[key] = Entity.ApplyDeltas(previousEntity[key], value, field :: any)
 			else
 				previousEntity[key] = value
 			end

@@ -19,13 +19,14 @@ type UsedAs<T> = Fluid.UsedAs<T>
 type ClassDefinition = Classes.ClassDefinition
 
 local function classButton(properties: {
-	Source: Source<string>,
+	SelectedSource: Source<string>,
+	SetSource: Source<string>,
 	ClassName: string,
 	Definition: ClassDefinition,
 	CanDeselect: boolean?,
 })
 	local function isSelected()
-		return properties.Source() == properties.ClassName
+		return properties.SelectedSource() == properties.ClassName
 	end
 
 	local strokeThickness = source(4)
@@ -66,9 +67,9 @@ local function classButton(properties: {
 
 			Activated = function()
 				if not isSelected() then
-					properties.Source(properties.ClassName)
+					properties.SetSource(properties.ClassName)
 				elseif properties.CanDeselect then
-					properties.Source("")
+					properties.SetSource("None")
 				end
 			end,
 		},
@@ -76,7 +77,8 @@ local function classButton(properties: {
 end
 
 return function(properties: {
-	Source: Source<string>,
+	SelectedSource: Source<string>,
+	SetSource: Source<string>?,
 	Direction: "Horizontal" | "Vertical",
 	Size: UsedAs<UDim2>,
 	Position: UsedAs<UDim2>?,
@@ -87,7 +89,8 @@ return function(properties: {
 		table.insert(
 			classButtons,
 			classButton({
-				Source = properties.Source,
+				SelectedSource = properties.SelectedSource,
+				SetSource = properties.SetSource or properties.SelectedSource,
 				ClassName = className,
 				Definition = classDefinition,
 				CanDeselect = properties.CanDeselect,

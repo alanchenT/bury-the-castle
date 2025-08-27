@@ -57,13 +57,9 @@ local function menuButton(properties: MenuButtonProperties)
 		BackgroundColor3 = properties.BackgroundColor3 or Styles.Colors.DarkGray,
 		Text = "",
 
-		MouseEnter = function()
-			print("entered")
-		end,
+		MouseEnter = function() end,
 
-		MouseLeave = function()
-			print("left")
-		end,
+		MouseLeave = function() end,
 
 		Activated = function()
 			Main.PushLayer(properties.Route)

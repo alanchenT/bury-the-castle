@@ -1,3 +1,4 @@
+local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local Main = require("@UI/Main")
 local Styles = require("@UI/Styles")
@@ -22,12 +23,15 @@ local changeClassEvent = Network.Event("ChangeClass")
 
 type Source<T> = Fluid.Source<T>
 type UsedAs<T> = Fluid.UsedAs<T>
+type PlayerClass = Types.PlayerClass
 type ClassDefinition = Classes.ClassDefinition
 
-local selectedClass = source("")
+-- local selectedClass = source("None")
 
 local function classSelectionHeader(properties: {
 	Position: UsedAs<UDim2>,
+	CurrentClass: Source<PlayerClass>,
+	SelectedClass: Source<PlayerClass>,
 })
 	local text = source("SELECT YOUR CLASS")
 
@@ -54,6 +58,8 @@ end
 
 local function classDescriptionPanel(properties: {
 	Position: UsedAs<UDim2>,
+	CurrentClass: Source<PlayerClass>,
+	SelectedClass: Source<PlayerClass>,
 })
 	local className = source("")
 	local classIcon = source("")
@@ -61,18 +67,18 @@ local function classDescriptionPanel(properties: {
 	local classSplashText = source("")
 
 	effect(function()
-		local currentClass = selectedClass()
-		if currentClass == "" then
+		local selected = properties.SelectedClass()
+		if selected == "None" then
 			className("WHO YOU GONNA CALL?")
 			classDescriptionText("")
 			classSplashText("")
 			classIcon("")
 		else
-			className(currentClass:upper())
+			className(selected:upper())
 
-			local classDefinition = Classes[currentClass] :: ClassDefinition
+			local classDefinition = Classes[selected] :: ClassDefinition
 			classDescriptionText(classDefinition.Description)
-			classSplashText(classDefinition.SplashText)
+			classSplashText(classDefinition.FlavorText)
 			classIcon(classDefinition.ClassIcon)
 		end
 	end)
@@ -170,7 +176,7 @@ local function classDescriptionPanel(properties: {
 			Size = UDim2.new(1, 0, 0, 0),
 			FontFace = Styles.Fonts.NormalBoldItalic,
 			TextWrapped = true,
-			TextSize = usePx(20),
+			TextSize = usePx(18),
 			TextColor3 = Styles.Colors.White,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTransparency = 0.15,
@@ -187,15 +193,21 @@ end
 
 local function playButton(properties: {
 	Position: UsedAs<UDim2>,
+	CurrentClass: Source<PlayerClass>,
+	SelectedClass: Source<PlayerClass>,
 })
 	local text = source("PLAY")
 
 	effect(function()
-		local currentClass = selectedClass()
-		if currentClass == "" then
+		local current = properties.CurrentClass()
+		local selected = properties.SelectedClass()
+
+		if selected == "None" and current == "None" then
 			text("SELECT A CLASS")
+		elseif selected == "None" and current ~= "None" then
+			text(`PLAY {current:upper()}`)
 		else
-			text(`PLAY {currentClass:upper()}`)
+			text(`PLAY {selected:upper()}`)
 		end
 	end)
 
@@ -221,14 +233,18 @@ local function playButton(properties: {
 			BackgroundColor3 = Styles.Colors.DarkGray2,
 
 			Activated = function()
-				if selectedClass() == "" then
+				if properties.SelectedClass() == "None" then
 					return
 				end
 
-				-- TOOD: Check if selected class matches current character's class
+				-- Can't change class to current class; instead, exit out of the menu
+				if properties.CurrentClass() == properties.SelectedClass() then
+					Main.ClearLayerStack()
+					return
+				end
 
 				changeClassEvent:FireServer({
-					Class = selectedClass(),
+					Class = properties.SelectedClass(),
 				})
 
 				-- if success then
@@ -261,6 +277,18 @@ return function()
 		return Main.GetCurrentLayer() == "ClassSelection"
 	end)
 
+	local currentClass = useAtom(Main.LocalCharacter().PlayerClass)
+
+	local wishClass = source("None") :: Source<PlayerClass>
+
+	local selectedClass = derive(function()
+		if wishClass() ~= "None" then
+			return wishClass()
+		end
+
+		return currentClass()
+	end)
+
 	return create("Frame")({
 		Name = "ClassSelection",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -271,22 +299,29 @@ return function()
 
 		classSelectionHeader({
 			Position = usePx(UDim2.fromOffset(550, 75)),
+			CurrentClass = currentClass,
+			SelectedClass = selectedClass,
 		}),
 
 		classDescriptionPanel({
 			Position = usePx(UDim2.fromOffset(550, 350)),
+			CurrentClass = currentClass,
+			SelectedClass = selectedClass,
 		}),
 
 		playButton({
 			Position = usePx(UDim2.new(0.5, 0, 0, 620)),
+			CurrentClass = currentClass,
+			SelectedClass = selectedClass,
 		}),
 
 		classTab({
-			Source = selectedClass,
+			SelectedSource = selectedClass,
+			SetSource = wishClass,
 			Direction = "Horizontal",
 			Position = usePx(UDim2.new(0.5, 0, 0, 720)),
 			Size = usePx(UDim2.fromOffset(750, 150)),
-			CanDeselect = true,
+			CanDeselect = false,
 		}),
 	})
 end

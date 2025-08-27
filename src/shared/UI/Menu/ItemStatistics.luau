@@ -143,7 +143,7 @@ return function(properties: {
 	Position: UDim2,
 })
 	local itemName = source("")
-	local splashText = source("")
+	local flavorText = source("")
 	local description = source("")
 	local qualityColor = source(Color3.new(1, 1, 1))
 
@@ -165,7 +165,7 @@ return function(properties: {
 		local baseProperties = Items[name]
 
 		itemName(baseProperties.DisplayName)
-		splashText(baseProperties.SplashText or "")
+		flavorText(baseProperties.FlavorText or "")
 		description(baseProperties.Description)
 		qualityColor(ItemQualities.GetQualityColor(quality))
 
@@ -248,7 +248,7 @@ return function(properties: {
 			BackgroundTransparency = 1,
 
 			FontFace = Styles.Fonts.NormalItalic,
-			Text = splashText,
+			Text = flavorText,
 			RichText = true,
 			TextSize = usePx(18),
 			TextWrapped = true,

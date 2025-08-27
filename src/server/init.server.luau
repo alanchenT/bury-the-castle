@@ -20,6 +20,8 @@ local Projectile = require("@Shared/Projectiles/Projectile")
 local Pickup = require("@Shared/Maps/Pickups/Pickup")
 local Trigger = require("@Shared/Maps/Triggers/Trigger")
 
+local Lyra = require("@Packages/Lyra")
+
 local function createBases(): ()
 	local redModel = workspace:WaitForChild("RedBase") :: Model
 
@@ -111,6 +113,7 @@ local function setPlayerClass(player: Player, class: Types.PlayerClass): boolean
 	return true
 end
 
+-- TODO: This should be a remote function
 local changeClassEvent = Network.Event("ChangeClass")
 changeClassEvent:Connect(function(
 	data: {

@@ -19,6 +19,7 @@ export type Layer = "MainMenu" | "Backpack" | "Hud" | "Loadouts" | "ClassSelecti
 local uiUpdateSignal = Signal.new() :: Signal<number>
 
 local characterSource = source(nil) :: Source<Character?>
+local loadoutUsed = source(1) :: Source<number>
 
 local layerInputs = {
 	M = "MainMenu",
@@ -121,6 +122,11 @@ RunService.PostSimulation:Connect(function(deltaTime: number)
 	uiUpdateSignal:Fire(deltaTime)
 end)
 
+-- TODO: Replace this somehow
+while characterSource() == nil do
+	task.wait()
+end
+
 return {
 	UpdateSignal = uiUpdateSignal,
 	PushLayer = pushLayerStack,
@@ -129,5 +135,6 @@ return {
 	LayerStack = layerStackSource,
 	GetCurrentLayer = getCurrentLayer,
 	IsLayerActive = isLayerActive,
-	LocalCharacter = characterSource,
+	LocalCharacter = characterSource :: Source<Character>,
+	LoadoutUsed = loadoutUsed,
 }
