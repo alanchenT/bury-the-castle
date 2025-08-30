@@ -1,7 +1,7 @@
 {
     "aliases": {
         "lune": "~/.lune/.typedefs/0.8.7/",
-        "Client": "src/client/",
+        "Client": "src/shared/Client",
         "Server": "src/server/",
         "Shared": "src/shared/",
         "Core": "src/shared/Core/",

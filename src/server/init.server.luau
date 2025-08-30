@@ -20,7 +20,7 @@ local Projectile = require("@Shared/Projectiles/Projectile")
 local Pickup = require("@Shared/Maps/Pickups/Pickup")
 local Trigger = require("@Shared/Maps/Triggers/Trigger")
 
-local Lyra = require("@Packages/Lyra")
+local PlayerDataStores = require("@Server/PlayerDataStores")
 
 local function createBases(): ()
 	local redModel = workspace:WaitForChild("RedBase") :: Model
@@ -125,7 +125,7 @@ changeClassEvent:Connect(function(
 
 	if requestedClass == "None" then
 		warn("Somehow this guy requested to play the None class")
-		return
+		return -- false or some error code
 	end
 
 	setPlayerClass(player, requestedClass)
@@ -139,6 +139,8 @@ local function playerAdded(player: Player): ()
 	playerRegistry[player] = {
 		Character = character,
 	}
+
+	PlayerDataStores.Load(player)
 
 	setPlayerClass(player, "Demoman")
 
@@ -182,6 +184,8 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	local entry = playerRegistry[player]
 	Simulation.Remove(entry.Character)
 	playerRegistry[player] = nil
+
+	PlayerDataStores.Unload(player)
 end)
 
 Simulation.Init()

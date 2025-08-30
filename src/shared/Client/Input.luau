@@ -1,5 +1,4 @@
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 
 local Types = require("@Types")
 local InputState = require("@Shared/Input/InputState")

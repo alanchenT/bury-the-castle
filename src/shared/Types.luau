@@ -59,8 +59,22 @@ export type EntityProtocol<T = any> = {
 export type ItemEntry = {
 	Item: string,
 	Quality: string,
-	Name: string?, -- Custom name or name different from the item's display name
 	Id: number, -- Backpack ID, which increments after the player obtains an item
+	CustomName: string?, -- Renamed items (max: 40 characters)
+	CustomDescription: string?, -- Re-described items (max: 80 characters)
+}
+
+export type PlayerData = {
+	Credits: number, -- Main currency
+	Experience: number,
+	MaxItems: number, -- Backpack space
+	Items: { ItemEntry }, -- Items in the backpack
+	Loadouts: {
+		[PlayerClass]: { { [string]: number } },
+	},
+	SelectedLoadouts: {
+		[PlayerClass]: number,
+	},
 }
 
 export type Entity<T = any> = {

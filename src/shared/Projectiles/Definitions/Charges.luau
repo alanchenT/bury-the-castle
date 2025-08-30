@@ -64,7 +64,7 @@ local Charges = {
 		BlastRadius = 20,
 		Settings = {
 			5,
-			2,
+			0.7,
 			0.2,
 		},
 	},

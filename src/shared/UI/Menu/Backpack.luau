@@ -1,14 +1,16 @@
 --!nonstrict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local Main = require("@UI/Main")
 local Styles = require("@UI/Styles")
 local ItemQualities = require("@UI/Definitions/ItemQualities")
-local PlayerData = require("@Client/PlayerData")
+local ClientDataStore = require("@Client/ClientDataStore")
 
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
+local useAtom = require("@UI/useAtom")
 
 local itemStatistics = require("./ItemStatistics")
 local itemSlot = require("./ItemSlot")
@@ -28,10 +30,6 @@ type SortOption = "Alphabetic" | "ReverseAlphabetic" | "Quality" | "BackpackId"
 
 local MAXIMUM_DISPLAYED_ITEMS = 50
 local NO_ITEM_PLACEHOLDER = {}
-local NO_ITEM_SOURCE = source(nil)
-
-local itemsTable = PlayerData.Data.Items :: { [number]: ItemEntry }
-local items = table.clone(itemsTable) -- TODO: Main this when we get new items
 
 local displayedItems = source(table.create(MAXIMUM_DISPLAYED_ITEMS)) :: Source<{ ItemEntry }> -- Size 50
 local page = source(1)
@@ -40,11 +38,11 @@ local hoveredOverItem = source(nil) :: Source<ItemEntry?>
 local selectedItem = source(nil) :: Source<ItemEntry?>
 local sortOption = source("BackpackId") :: Source<SortOption>
 
-local function filter(entry: ItemEntry)
+local function filter(entry: ItemEntry): boolean
 	return true
 end
 
-local function updateDisplayedItems()
+local function updateDisplayedItems(items: { ItemEntry })
 	local displayedItemsTable = untrack(displayedItems)
 	table.clear(displayedItemsTable)
 
@@ -104,26 +102,6 @@ local function compareQuality(a: ItemEntry, b: ItemEntry): boolean
 	end
 
 	return qualityA > qualityB
-end
-
-local function sort()
-	local option = sortOption()
-
-	-- This might take a while
-	if option == "Quality" then
-		table.sort(items, compareQuality)
-	elseif option == "Alphabetic" then
-		table.sort(items, compareName)
-	elseif option == "ReverseAlphabetic" then
-		table.sort(items, compareNameReverse)
-	elseif option == "BackpackId" then
-		table.sort(items, compareBackpackId)
-	end
-
-	hoveredOverItem(nil)
-	selectedItem(nil)
-
-	updateDisplayedItems()
 end
 
 local function sortOptionDropdown(properties: {
@@ -318,14 +296,9 @@ local function itemGrid(properties: {
 		}),
 
 		indexes(displayedItems, function(value: () -> ItemEntry?, index: number)
-			local itemSource = value
-			if value() == NO_ITEM_PLACEHOLDER then
-				itemSource = NO_ITEM_SOURCE
-			end
-
 			return itemSlot({
 				Visible = properties.Visible,
-				Item = itemSource,
+				Item = value,
 				HoverSource = hoveredOverItem,
 				SelectedSource = selectedItem,
 				ShowItemName = false,
@@ -354,8 +327,37 @@ return function()
 		return nil
 	end)
 
+	local currentItems = useAtom(ClientDataStore.PlayerData.Items)
+
+	local currentItemsSorted = derive(function()
+		local items = currentItems()
+
+		local rawItems = {}
+		for id, itemEntry in items do
+			table.insert(rawItems, itemEntry)
+		end
+
+		local option = sortOption()
+
+		-- TODO: This might take a while, so make some sort of popup?
+		if option == "Quality" then
+			table.sort(rawItems, compareQuality)
+		elseif option == "Alphabetic" then
+			table.sort(rawItems, compareName)
+		elseif option == "ReverseAlphabetic" then
+			table.sort(rawItems, compareNameReverse)
+		elseif option == "BackpackId" then
+			table.sort(rawItems, compareBackpackId)
+		end
+
+		return rawItems
+	end)
+
 	effect(function()
-		sort()
+		hoveredOverItem(nil)
+		selectedItem(nil)
+
+		updateDisplayedItems(currentItemsSorted())
 	end)
 
 	return create("Frame")({

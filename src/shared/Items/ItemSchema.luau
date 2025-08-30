@@ -4,6 +4,10 @@ local Definitions = script.Parent.Definitions
 
 local ItemSchema = {
 	Definitions = {},
+	Qualities = {
+		Stock = 0,
+		Strange = 5,
+	},
 }
 
 local function inheritParentProperties(currentDefinition: any): any

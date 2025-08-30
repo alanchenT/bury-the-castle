@@ -5,11 +5,12 @@ local AssetManager = require("@Shared/Assets/AssetManager")
 local Main = require("@UI/Main")
 local Styles = require("@UI/Styles")
 local PlayerClass = require("@Shared/Character/Definitions/PlayerClass")
-local PlayerData = require("@Client/PlayerData")
+local ClientDataStore = require("@Client/ClientDataStore")
 local Components = require("@UI/Components")
 
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
+local useAtom = require("@UI/useAtom")
 
 local classTab = require("./ClassTab")
 local itemSlot = require("./ItemSlot")
@@ -34,8 +35,7 @@ local showItemNames = source(true)
 local hoveredOverItem = source(nil) :: Source<ItemEntry?>
 local selectedItem = source(nil) :: Source<ItemEntry?>
 
-local loadouts = PlayerData.Data.Loadouts
-local items = PlayerData.Data.Items
+local items = ClientDataStore.Data.Items
 
 local function itemRow(properties: {
 	SlotSize: Source<UDim2>,
@@ -84,20 +84,26 @@ local function demomanLoadout()
 		itemsTable[slotName] = source(nil)
 	end
 
+	local clientLoadouts = useAtom(ClientDataStore.PlayerData.Loadouts)
+	local clientItems = useAtom(ClientDataStore.PlayerData.Items)
+
 	effect(function()
 		if currentClass() ~= "Demoman" then
 			return
 		end
 
 		local loadoutId = currentLoadout()
-		local loadoutItems = loadouts.Demoman[loadoutId]
+		local currentLoadouts = clientLoadouts()
+		local currentItems = clientItems()
+
+		local loadoutItems = currentLoadouts.Demoman[loadoutId]
 
 		if not loadoutItems then
 			return
 		end
 
 		for slotName, itemEntrySource in itemsTable do
-			itemEntrySource(items[loadoutItems[slotName]])
+			itemEntrySource(currentItems[loadoutItems[slotName]])
 		end
 	end)
 

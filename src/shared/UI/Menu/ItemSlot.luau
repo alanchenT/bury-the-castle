@@ -25,6 +25,28 @@ local UNKNOWN_BACKPACK_ICON = AssetManager.GetImageId("backpack_item_icons/unkno
 local BASE_STROKE_THICKNESS = 4
 local STROKE_THICKNESS_HOVER_MULTIPLIER = 2
 
+-- Filter out empty tables and nil
+local function isValid(value: any?): boolean
+	if value == nil then
+		return false
+	end
+
+	if not next(value) then
+		return false
+	end
+
+	return true
+end
+
+-- TODO: Better way to do this...
+local function extract(value: any?): ItemEntry?
+	if value and not next(value) then
+		return nil
+	end
+
+	return value
+end
+
 return function(properties: {
 	Item: Source<ItemEntry?>,
 	Visible: Source<boolean>?,
@@ -38,7 +60,7 @@ return function(properties: {
 	local strokeColor = derive(function()
 		local entry = properties.Item()
 
-		if entry then
+		if isValid(entry) then
 			return ItemQualities.GetQualityColor(entry.Quality) or Styles.Colors.DarkGray2
 		end
 
@@ -65,7 +87,7 @@ return function(properties: {
 			return
 		end
 
-		if isHovering() or (setSelected and properties.Item() ~= nil and setSelected() == properties.Item()) then
+		if isHovering() or (setSelected and isValid(properties.Item()) and setSelected() == properties.Item()) then
 			strokeThickness(STROKE_THICKNESS_HOVER_MULTIPLIER * BASE_STROKE_THICKNESS)
 			return
 		end
@@ -75,7 +97,7 @@ return function(properties: {
 
 	effect(function()
 		local entry = properties.Item()
-		if not entry then
+		if not isValid(entry) then
 			itemName("")
 			imageId("")
 			return
@@ -149,7 +171,7 @@ return function(properties: {
 			isHovering(true)
 
 			if setHovering then
-				setHovering(properties.Item())
+				setHovering(extract(properties.Item()))
 			end
 		end,
 
@@ -166,10 +188,10 @@ return function(properties: {
 				return
 			end
 
-			if setSelected() == properties.Item() then -- Deselect
+			if setSelected() == extract(properties.Item()) then -- Deselect
 				setSelected(nil)
 			else
-				setSelected(properties.Item())
+				setSelected(extract(properties.Item()))
 			end
 		end,
 	})

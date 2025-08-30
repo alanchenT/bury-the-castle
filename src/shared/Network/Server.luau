@@ -14,7 +14,7 @@ type Protocol<T> = Types.Protocol<T>
 
 local function newChannel(): Buffer
 	return {
-		Buffer = buffer.create(25000),
+		Buffer = buffer.create(50000),
 		Cursor = 0,
 	}
 end

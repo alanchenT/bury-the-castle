@@ -28,8 +28,19 @@ local ObjectCache = require("@Utilities/ObjectCache")
 
 local PlayDeathEffects = require("@Client/PlayDeathEffects")
 
+local ClientDataStore = require("@Client/ClientDataStore")
+
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer.PlayerGui
+
+-- Disable default movement controls
+do
+	local playerScripts = localPlayer.PlayerScripts
+	local rbxModule = playerScripts:WaitForChild("PlayerModule") :: ModuleScript
+
+	local controls = (require(rbxModule) :: any):GetControls()
+	controls:Disable()
+end
 
 Simulation.Init()
 
@@ -42,15 +53,6 @@ local mount = Fluid.mount
 local hud = require("@UI/Hud/Hud")
 local mainMenu = require("@UI/Menu/MainMenu")
 
--- Disable default movement controls
-do
-	local playerScripts = localPlayer.PlayerScripts
-	local rbxModule = playerScripts:WaitForChild("PlayerModule") :: ModuleScript
-
-	local controls = (require(rbxModule) :: any):GetControls()
-	controls:Disable()
-end
-
 mount(function()
 	usePx.mount()
 
@@ -61,6 +63,7 @@ mount(function()
 end, playerGui)
 
 local Client = require("@Core/Simulation/Client")
+
 local playerKnockbackEvent = Network.Event("PlayerKnockback")
 playerKnockbackEvent:Connect(function(params: { Velocity: Vector3 })
 	local localCharacter = Client.GetOwnedEntityOfClass("Character") :: Character.Character?

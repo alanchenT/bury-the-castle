@@ -120,16 +120,73 @@ function TableUtilities.GenerateDeltas(oldTable: any, newTable: any): (any, numb
 	return deltaTable, changes
 end
 
+function TableUtilities.GenerateDeltasWithDeletions(oldTable: any, newTable: any): (any, number)
+	if not oldTable then
+		return TableUtilities.DeepCopy(newTable), 0
+	end
+
+	if not newTable then
+		return nil, 1
+	end
+
+	local deltaTable = {}
+	local changes = 0
+
+	for key, data in newTable do
+		local oldData = (oldTable :: any)[key]
+
+		if oldData == nil then
+			changes += 1
+			deltaTable[key] = data
+		else
+			if type(data) == "table" then
+				-- Recurse for nested tables (ideally, we shouldn't have any!)
+				local innerDeltas, innerChanges = TableUtilities.GenerateDeltas(oldData, data)
+				if innerChanges > 0 then
+					changes += 1
+					deltaTable[key] = innerDeltas
+				end
+			else
+				if not isClose(oldData, data) then
+					changes += 1
+					deltaTable[key] = data
+				end
+			end
+		end
+	end
+
+	for key, value in oldTable do
+		if (newTable :: any)[key] == nil then
+			if deltaTable.__deletions == nil then
+				deltaTable.__deletions = {}
+			end
+			table.insert(deltaTable.__deletions, key)
+		end
+	end
+
+	return deltaTable, changes
+end
+
 function TableUtilities.ApplyDeltas(target: any, deltas: any): any
 	if not target then
 		target = {}
 	end
 
 	for key, value in deltas do
+		if key == "__deletions" then
+			continue
+		end
+
 		if type(value) == "table" then
 			target[key] = TableUtilities.ApplyDeltas(target[key], value)
 		else
 			target[key] = value
+		end
+	end
+
+	if deltas.__deletions then
+		for i, key in deltas.__deletions do
+			target[key] = nil
 		end
 	end
 

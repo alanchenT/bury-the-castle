@@ -14,6 +14,7 @@ local MovementController = require("./MovementController")
 local Input = require("@Client/Input")
 local Signal = require("@Utilities/Signal")
 local TableUtilities = require("@Utilities/TableUtilities")
+local Protocols = require("@Core/Protocols")
 
 local Charm = require("@Packages/Charm")
 
@@ -43,36 +44,17 @@ type PlayerClassDefinition = {
 local BOUNDING_BOX_COLLISION_GROUP = "BoundingBox"
 local LOCK_PARENT = Lighting
 
-local protocol
-do
-	-- I pray to God there be better ways
-	local allPossibleItemSlotNames = {}
-	for class, classDefinition in PlayerClass :: { [string]: any } do
-		local inventory = classDefinition.Inventory
+local protocol = p.build(p.table({
+	PlayerId = p.u8,
+	PlayerClass = Protocols.PlayerClasses,
 
-		if not inventory then
-			continue
-		end
+	ItemMap = p.map(Protocols.InventorySlotNames, Protocols.ItemNames),
 
-		for slotName in inventory do
-			if not allPossibleItemSlotNames[slotName] then
-				allPossibleItemSlotNames[slotName] = true
-			end
-		end
-	end
-
-	protocol = p.build(p.table({
-		PlayerId = p.u8,
-		PlayerClass = p.keys(PlayerClass),
-
-		ItemMap = p.map(p.keys(allPossibleItemSlotNames), p.keys(ItemSchema.Definitions)),
-
-		Values = p.partial({
-			Health = p.u32,
-			MaxHealth = p.u32,
-		}),
-	}))
-end
+	Values = p.partial({
+		Health = p.u32,
+		MaxHealth = p.u32,
+	}),
+}))
 
 local proxyTable = proxy.table({
 	Fields = {

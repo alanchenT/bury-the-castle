@@ -197,6 +197,7 @@ end
 
 local function postUpdate(self: Projectile): ()
 	if self.Values.Fuse == 0 then
+		self:Anchor(true)
 		explode(self)
 		Simulation.Remove(self)
 	end

@@ -76,8 +76,8 @@ local function spawnBomb(self: BaseItem): ()
 
 	Simulation.Insert(projectile)
 
-	if raycastResult then
-		projectile:SetPosition(raycastResult.Position) -- Don't spawn things inside or through walls
+	if raycastResult then -- Don't spawn things inside or through walls
+		projectile:SetPosition(raycastResult.Position - projectile:GetSize().Z / 2 * lookVector) -- TODO: unsure if this offset does anything
 		projectile:TriggerTouched(raycastResult.Instance)
 	else
 		projectile:SetPosition(spawnPosition)

@@ -19,7 +19,7 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/bomb"),
 		DisplayName = "Bomb",
 
-		FlavorText = [[Boom, boom, boom, boom... this bomb is in the room! It'll make you untogether, from now until forever.]],
+		FlavorText = [[Boom, boom, boom, boom... the bomb is in the room! You'll be made untogether, from now until forever.]],
 		Description = [[Fuse lights when it hits the ground. Explodes on contact against players if fuse is unlit.]],
 
 		Attributes = {
@@ -49,7 +49,7 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/bouncy_bomb"),
 		DisplayName = "Bouncy Bomb",
 
-		FlavorText = [[A pleasant child's toy and a pleasant child deterrent.]],
+		FlavorText = [[A pleasant child's toy turned pleasant child's deterrent.]],
 		Description = [[Low mass and high elasticity. Very easy to push around.]],
 
 		Attributes = {
@@ -97,7 +97,7 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/square_bomb"),
 		DisplayName = "Square Bomb",
 
-		FlavorText = [[They said it couldn't be done. Squaring the circle. But we squared the circle. Becuase we are very, very, very smart.]],
+		FlavorText = [[They said it couldn't be done: squaring the circle. But we squared the circle, becuase we are very, very, very smart.]],
 		Description = [[Cube figure. No rolling and more resistant to knockback.]],
 
 		Attributes = {
@@ -112,7 +112,7 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/frag_bomb"),
 		DisplayName = "Frag Bomb",
 
-		FlavorText = [[The most effective way to discourage superiors from showing enthusiasm for combat, now more effective.]],
+		FlavorText = [[The most effective way to discourage INFERIORS (your ENEMIES) from showing enthusiasm for combat. Not SUPERIORS.]],
 		Description = [[Explodes into a spray of fragments. The fragments are lethal against players but deal very little damage against bases.]],
 
 		Attributes = {
@@ -156,7 +156,7 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/singularity_bomb"),
 		DisplayName = "Singularity Bomb",
 
-		FlavorText = [["Yo mama so fat that nothing escapes her!" - Kid stuck in 2015 (because they're near a black hole)]],
+		FlavorText = [["Yo mama so fat that nothing escapes her!" - Kid stuck in 2015 (because they're near a black hole (their mom))]],
 		Description = [[Explodes into a singularity that pulls all nearby projectiles towards it. Lasts for 7 seconds.]],
 
 		Attributes = {
@@ -172,7 +172,7 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/booster_charge"),
 		DisplayName = "Booster Charge",
 
-		FlavorText = [[What's inside is just a heavily concentrated fart. Keep it simple, stupid: the simplest explanation is usually the right one. Someone dead said that. Dead, but smarter than you (and me (combined)).]],
+		FlavorText = [[Oh, this ain't no jelly charge, sunshine...]],
 		Description = [[Deals zero damage but inflicts high knockback. Explodes on impact.]],
 
 		Attributes = {
@@ -185,8 +185,8 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/primer_charge"),
 		DisplayName = "Primer Charge",
 
-		FlavorText = [[An earlier prototype actually "worked on biologics." Unfortunately, the government killed our researchers and stole their work. So this inferior product was put together by D-lister conmen. Sorry!]],
-		Description = [[Explodes on impact, priming the fuses of all bombs caught in the explosion. Hit the equip key to switch between 5, 2, and 0.25 second fuses.]],
+		FlavorText = [[People with short fuses are annoying. Bombs with short fuses a-]],
+		Description = [[Explodes on impact, priming the fuses of all bombs caught in the explosion. Hit the equip key to switch between 5, 0.7, and 0.25 second fuses.]],
 
 		Attributes = {
 			{ Name = "Blast Radius", Value = 20 },
@@ -197,7 +197,7 @@ return {
 		BackpackIcon = AssetManager.GetImageId("backpack_item_icons/balloon"),
 		DisplayName = "Balloon",
 
-		FlavorText = [[Can you imagine riding a hot air balloon? You must be crazy to get on (let alone pay money for) one of those things. Fortunately, you're not going anywhere with whatever this thing is.]],
+		FlavorText = [[Attached to each is a message that reads, "May you rest in pieces." It's for the balloon itself, which will be in pieces when it pops, and the unfortunate recipient of the balloon's payload after said popping occurs.]],
 		Description = [[Attaches and tries to lift the first projectile it comes close to.]],
 
 		Attributes = {
