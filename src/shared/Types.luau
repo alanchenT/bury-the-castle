@@ -68,9 +68,9 @@ export type PlayerData = {
 	Credits: number, -- Main currency
 	Experience: number,
 	MaxItems: number, -- Backpack space
-	Items: { ItemEntry }, -- Items in the backpack
+	Items: { [string]: ItemEntry }, -- Items in the backpack
 	Loadouts: {
-		[PlayerClass]: { { [string]: number } },
+		[PlayerClass]: { { [string]: string } },
 	},
 	SelectedLoadouts: {
 		[PlayerClass]: number,

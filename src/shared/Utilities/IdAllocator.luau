@@ -1,3 +1,5 @@
+--!native
+
 local IdAllocator = {}
 IdAllocator.__index = IdAllocator
 
@@ -21,7 +23,11 @@ function IdAllocator.Peek(self: IdAllocator): number?
 	return self.FreeIds[#self.FreeIds]
 end
 
-local function new(size: number, alreadyAllocated: { [number]: any }?): IdAllocator
+function IdAllocator.IsFree(self: IdAllocator, id: number): boolean
+	return table.find(self.FreeIds, id) ~= nil
+end
+
+local function new(size: number, alreadyAllocated: { [any]: any }?): IdAllocator
 	local self = {
 		FreeIds = table.create(size) :: { number },
 	}
@@ -29,7 +35,7 @@ local function new(size: number, alreadyAllocated: { [number]: any }?): IdAlloca
 
 	-- Backwards so that the first ID is 1
 	for i = size, 1, -1 do
-		if alreadyAllocated and alreadyAllocated[i] then
+		if alreadyAllocated and (alreadyAllocated[i] or alreadyAllocated[tostring(i)]) then
 			continue
 		end
 

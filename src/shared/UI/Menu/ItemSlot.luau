@@ -47,16 +47,19 @@ local function extract(value: any?): ItemEntry?
 	return value
 end
 
-return function(properties: {
-	Item: Source<ItemEntry?>,
-	Visible: Source<boolean>?,
-	HoverSource: Source<ItemEntry?>?,
-	SelectedSource: Source<ItemEntry?>?,
-	Size: Source<UDim2>?,
-	Position: Source<UDim2>?,
-	ShowItemName: Source<boolean>?,
-	Input: Input?,
-})
+return function(
+	properties: {
+		Item: Source<ItemEntry?>, -- A valid item entry, empty table, or nil (very stupid, yeah)
+		Visible: Source<boolean>?,
+		HoverSource: Source<ItemEntry?>?,
+		SelectedSource: Source<ItemEntry?>?,
+		Size: Source<UDim2>?,
+		Position: Source<UDim2>?,
+		ShowItemName: Source<boolean>?,
+		Input: Input?,
+		Activated: () -> ()?,
+	}
+)
 	local strokeColor = derive(function()
 		local entry = properties.Item()
 
@@ -188,11 +191,14 @@ return function(properties: {
 				return
 			end
 
-			if setSelected() == extract(properties.Item()) then -- Deselect
+			local entry = extract(properties.Item())
+			if setSelected() == entry then -- Deselect
 				setSelected(nil)
 			else
-				setSelected(extract(properties.Item()))
+				setSelected(entry)
 			end
 		end,
+
+		Activated = properties.Activated,
 	})
 end

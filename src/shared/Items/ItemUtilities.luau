@@ -3,6 +3,8 @@ local PlayerRecord = require("@Core/Simulation/PlayerRecord")
 local BaseItem = require("@Shared/Items/BaseItem")
 local Character = require("@Shared/Character/Character")
 
+local VisualDebug = require("@Utilities/VisualDebug")
+
 type PlayerRecord = PlayerRecord.PlayerRecord
 type BaseItem = BaseItem.BaseItem
 type Character = Character.Character

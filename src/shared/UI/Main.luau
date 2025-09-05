@@ -16,10 +16,26 @@ type InputInfo = Input.InputInfo
 
 export type Layer = "MainMenu" | "Backpack" | "Hud" | "Loadouts" | "ClassSelection"
 
+export type ExpectedServerYieldTime = "Slow" | "Fast"
+export type ServerYieldInfo = {
+	IsYielding: boolean,
+	ExpectedServerYieldTime: ExpectedServerYieldTime,
+	Reason: string,
+	Response: any,
+	StartTime: number,
+}
+
 local uiUpdateSignal = Signal.new() :: Signal<number>
 
 local characterSource = source(nil) :: Source<Character?>
 local loadoutUsed = source(1) :: Source<number>
+local serverYieldStatus = source({
+	IsYielding = false,
+	YieldType = "Fast",
+	Reason = "",
+	Response = "",
+	StartTime = -1,
+}) :: Source<ServerYieldInfo>
 
 local layerInputs = {
 	M = "MainMenu",
@@ -85,7 +101,28 @@ local function isLayerActive(layerName: string): boolean
 	return table.find(layerStackSource(), layerName) ~= nil
 end
 
+local function beginServerYield(requestName: string, expectedTime: ExpectedServerYieldTime?): ()
+	local status = serverYieldStatus()
+	status.IsYielding = true
+	status.ExpectedServerYieldTime = expectedTime or "Fast"
+	status.Reason = requestName
+	status.StartTime = workspace:GetServerTimeNow()
+	serverYieldStatus(status)
+end
+
+local function endServerYield(response: any): ()
+	local status = serverYieldStatus()
+	status.IsYielding = false
+	status.Response = response
+	serverYieldStatus(status)
+end
+
 Input.InputState.OnInput:Connect(function(input: InputInfo)
+	-- Don't accept inputs if the server is yielding us
+	if serverYieldStatus().IsYielding then
+		return
+	end
+
 	if input.State ~= "BEGIN" then
 		return
 	end
@@ -137,4 +174,8 @@ return {
 	IsLayerActive = isLayerActive,
 	LocalCharacter = characterSource :: Source<Character>,
 	LoadoutUsed = loadoutUsed,
+
+	ServerYieldStatus = serverYieldStatus,
+	BeginServerYield = beginServerYield,
+	EndServerYield = endServerYield,
 }

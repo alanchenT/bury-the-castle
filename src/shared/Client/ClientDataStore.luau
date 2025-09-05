@@ -13,7 +13,12 @@ local playerData = {} -- Only the top-most entries are atoms
 
 local function initStates(data: any): ()
 	for key, value in data do
-		playerData[key] = atom(value)
+		local atomToUpdate = playerData[key]
+		if isAtom(atomToUpdate) then
+			playerData[key] = atomToUpdate(value)
+		else
+			playerData[key] = atom(value)
+		end
 	end
 end
 
@@ -26,8 +31,8 @@ local function updateStates(data: any): ()
 
 		if type(value) == "table" then
 			-- TERRIBLE HACK! TABLE ATOMS DON'T UPDATE IF YOU ONLY MODIFY THEIR ELEMENTS. YOU MUST SET THEM TO AN ENTIRELY SEPARATE TABLE!
-			-- TODO: PLEASE REMOVE THE DEEP COPYING WHEN CHARM ALLOWS YOU TO FORCE AN ATOM UPDATE !!!
-			local copy = TableUtilities.DeepCopy(atomToUpdate())
+			-- TODO: PLEASE REMOVE THE COPYING WHEN CHARM ALLOWS YOU TO FORCE AN ATOM UPDATE !!!
+			local copy = table.clone(atomToUpdate())
 
 			local transformed = TableUtilities.ApplyDeltas(copy, value)
 			atomToUpdate(transformed)
@@ -45,7 +50,7 @@ local function readData(): PlayerData
 		copy[key] = atomValue()
 	end
 
-	return copy
+	return copy :: PlayerData
 end
 
 PlayerDataNetworking.RemoteEvent.OnClientEvent:Connect(function(received: buffer)

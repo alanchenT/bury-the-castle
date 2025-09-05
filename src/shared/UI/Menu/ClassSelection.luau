@@ -19,8 +19,6 @@ local source = Fluid.source
 local derive = Fluid.derive
 local spring = Fluid.spring
 
-local changeClassEvent = Network.Event("ChangeClass")
-
 type Source<T> = Fluid.Source<T>
 type UsedAs<T> = Fluid.UsedAs<T>
 type PlayerClass = Types.PlayerClass
@@ -243,9 +241,9 @@ local function playButton(properties: {
 					return
 				end
 
-				changeClassEvent:FireServer({
-					Class = properties.SelectedClass(),
-				})
+				Main.BeginServerYield("ChangeClass")
+				local result = Network.SendRequest("ChangeClass", properties.SelectedClass())
+				Main.EndServerYield(result)
 
 				-- if success then
 				Main.ClearLayerStack()

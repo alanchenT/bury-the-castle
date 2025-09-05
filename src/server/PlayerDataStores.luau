@@ -1,8 +1,10 @@
 local Players = game:GetService("Players")
 
 local Types = require("@Types")
+local RunContext = require("@Shared/RunContext")
 local TableUtilities = require("@Utilities/TableUtilities")
 local IdAllocator = require("@Utilities/IdAllocator")
+local ItemSchema = require("@Shared/Items/ItemSchema")
 local PlayerDataNetworking = require("@Core/PlayerDataNetworking")
 local Lyra = require("@Packages/Lyra")
 
@@ -47,19 +49,73 @@ local defaultLoadouts: { [Types.PlayerClass]: { [string]: string } } = {
 
 local itemIdAllocators: { [Player]: IdAllocator } = {}
 
-local function getItemIds(data: PlayerData, itemName: string, quality: string): { number }
+local function getItemIds(
+	data: PlayerData,
+	query: {
+		Item: string?,
+		Quality: string?,
+		Slot: string?,
+		Class: Types.PlayerClass?,
+		Tags: { string }?,
+	}
+): { string }
 	local validIds = {}
 
 	for i, itemEntry in data.Items do
-		if itemEntry.Item ~= itemName then
+		local itemName = itemEntry.Item
+		if itemName ~= query.Item then
 			continue
 		end
 
-		if itemEntry.Quality ~= quality then
+		if query.Quality and itemEntry.Quality ~= query.Quality then
 			continue
 		end
 
-		table.insert(validIds, itemEntry.Id)
+		local itemSchemaEntry = ItemSchema.Definitions[itemName]
+
+		-- Is this weapon usable by the class? If no classes are defined in the item schema entry, yes.
+		if query.Class and (itemSchemaEntry.UsedByClasses and not itemSchemaEntry.UsedByClasses[query.Class]) then
+			continue
+		end
+
+		-- Matching default inventory slot?
+		if query.Slot and not query.Class and itemSchemaEntry.DefaultInventorySlot ~= query.Slot then
+			continue
+		end
+
+		-- Yeah, this one's fucked
+		if
+			query.Slot
+			and query.Class
+			and (
+				itemSchemaEntry.ClassSpecificInventorySlots
+				and (
+					not itemSchemaEntry.ClassSpecificInventorySlots[query.Class]
+					or itemSchemaEntry.ClassSpecificInventorySlots[query.Class] ~= query.Slot
+				)
+			)
+		then
+			continue
+		end
+
+		-- Does the schema entry contain all requested tags?
+		if query.Tags then
+			local definedTags = itemSchemaEntry.Tags
+			local passed = true
+
+			for i, tagToCheck in query.Tags do
+				if not definedTags[tagToCheck] then
+					passed = false
+					break
+				end
+			end
+
+			if not passed then
+				continue
+			end
+		end
+
+		table.insert(validIds, i)
 	end
 
 	return validIds
@@ -77,14 +133,17 @@ local function createTemplate(): PlayerData
 
 	local items = data.Items
 
+	local currentIndex = 0
 	for class, defaultItemsTable in defaultItems do
 		for itemName in defaultItemsTable do
-			local id = #items + 1
-			table.insert(items, {
+			currentIndex += 1
+			local stringId = tostring(currentIndex)
+
+			items[stringId] = {
 				Item = itemName,
 				Quality = "Stock",
-				Id = id,
-			})
+				Id = currentIndex,
+			}
 		end
 	end
 
@@ -94,8 +153,11 @@ local function createTemplate(): PlayerData
 
 		local loadoutTemplate = {}
 		for slotName, itemName in defaultLoadout do
-			local ids = getItemIds(data, itemName, "Stock") -- Guaranteed to exist
-			loadoutTemplate[slotName] = ids[1]
+			local ids = getItemIds(data, {
+				Item = itemName,
+				Quality = "Stock",
+			})
+			loadoutTemplate[slotName] = ids[1] -- Get the first one for now
 		end
 
 		for i = 1, STARTING_LOADOUTS do
@@ -155,23 +217,140 @@ function PlayerDataStores.Wipe(player: Player): ()
 	end)
 end
 
+function PlayerDataStores.Get(player: Player): PlayerData
+	return playerStore:getAsync(player)
+end
+
+function PlayerDataStores.EditLoadoutSlot(
+	player: Player,
+	edit: {
+		Class: Types.PlayerClass,
+		LoadoutId: number,
+		Slot: string,
+		NewItemId: string,
+	}
+): boolean
+	local newId = edit.NewItemId
+
+	local success = playerStore:updateAsync(player, function(data: PlayerData)
+		local loadout = data.Loadouts[edit.Class][edit.LoadoutId]
+
+		local currentId = loadout[edit.Slot]
+
+		local currentItemsInLoadout = {}
+		for itemId, slotName in loadout do
+			currentItemsInLoadout[itemId] = slotName
+		end
+
+		-- The item we're trying to equip in this slot is already equipped in another slot... swap!
+		local alreadyEquippedSlot = currentItemsInLoadout[newId]
+		if alreadyEquippedSlot then
+			loadout[alreadyEquippedSlot] = currentId
+			loadout[edit.Slot] = newId
+			return true
+		end
+
+		loadout[edit.Slot] = newId
+
+		return true
+	end)
+
+	return success
+end
+
+-- TODO: Error codes
+function PlayerDataStores.AddItem(player: Player, itemInfo: { Item: string, Quality: string }): boolean
+	local allocator = itemIdAllocators[player]
+	local id = allocator:Peek()
+	if not id then -- No ID available -- this is bad!
+		return false
+	end
+
+	local success = playerStore:updateAsync(player, function(data: PlayerData)
+		data.Items[tostring(id)] = {
+			Item = itemInfo.Item,
+			Quality = itemInfo.Quality,
+			Id = id,
+		}
+
+		return true
+	end)
+
+	return success
+end
+
+function PlayerDataStores.EditItem(player: Player, itemEdits: any): boolean
+	return true
+end
+
+-- TODO: Error codes
+function PlayerDataStores.RemoveItem(player: Player, id: number, forceRemove: true?): boolean
+	local allocator = itemIdAllocators[player]
+	if allocator:IsFree(id) then
+		return false
+	end
+
+	local stringId = tostring(id)
+
+	local success = playerStore:updateAsync(player, function(data: PlayerData)
+		local entry = data.Items[stringId]
+
+		-- Can't remove stock items
+		if entry.Quality == "Stock" and not forceRemove then
+			return false
+		end
+
+		data.Items[stringId] = nil
+
+		-- Replace all instances of the item in loadouts with stock items (holy jesus!)
+		for class, classLoadouts in data.Loadouts do
+			for i, loadout in classLoadouts do
+				local usedIds: { [string]: string } = {}
+
+				for slotName, itemId in loadout do
+					usedIds[itemId] = slotName
+				end
+
+				local usedSlot = usedIds[stringId]
+				if not usedSlot then
+					continue
+				end
+
+				local replacementIds = getItemIds(data, {
+					Class = class,
+					Quality = "Stock",
+					Slot = usedSlot,
+				})
+
+				loadout[usedSlot] = nil
+
+				-- Pick first stock item that's unused
+				for i, candidateId in replacementIds do
+					if not usedIds[candidateId] then
+						loadout[usedSlot] = candidateId
+					end
+				end
+			end
+		end
+
+		allocator:Return(id)
+
+		return true
+	end)
+
+	return success
+end
+
 function PlayerDataStores.Load(player: Player): ()
 	playerStore:loadAsync(player)
 
 	local data = playerStore:getAsync(player)
 	itemIdAllocators[player] = IdAllocator.new(MAX_ITEMS, data.Items)
 
-	task.delay(5, function()
-		playerStore:updateAsync(player, function(data: PlayerData)
-			data.Items[25] = {
-				Id = 25,
-				Item = "SingularityBomb",
-				Quality = "Strange",
-			}
-			warn("ADDED COOL ITEM")
-			return true
-		end)
-	end)
+	-- PlayerDataStores.AddItem(player, {
+	-- 	Item = "SingularityBomb",
+	-- 	Quality = "Strange",
+	-- })
 end
 
 function PlayerDataStores.Unload(player: Player): ()

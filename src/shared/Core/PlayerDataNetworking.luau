@@ -42,7 +42,7 @@ local primitivesProtocol = p.build(p.table({
 	Credits = p.f64,
 	Experience = p.f64,
 	MaxItems = p.u16,
-	Loadouts = p.map(Protocols.PlayerClasses, p.array(p.map(Protocols.InventorySlotNames, p.u16))),
+	Loadouts = p.map(Protocols.PlayerClasses, p.array(p.map(Protocols.InventorySlotNames, p.string(p.u8)))),
 	SelectedLoadouts = p.map(Protocols.PlayerClasses, p.u8),
 })) :: p.TableField<PlayerDataPrimitives>
 
@@ -126,7 +126,7 @@ local function serializeItems(data: PlayerData): { buffer }
 
 	for i, itemEntry in playerItems do
 		-- Write ID
-		buffer.writeu16(b.Buffer, b.Cursor, i)
+		buffer.writeu16(b.Buffer, b.Cursor, itemEntry.Id)
 		b.Cursor += 2
 
 		itemEntryProtocol.Serialize(b, itemEntry)
@@ -291,16 +291,18 @@ function PlayerDataNetworking.Deserialize(received: buffer): DeserializedPlayerD
 			local id = buffer.readu16(received, b.Cursor)
 			b.Cursor += 2
 
+			local stringId = tostring(id)
+
 			if isFull then
-				items[id] = itemEntryProtocol.Deserialize(b)
+				items[stringId] = itemEntryProtocol.Deserialize(b)
 			else
 				local operation = buffer.readu8(received, b.Cursor)
 				b.Cursor += 1
 
 				if operation == patchOperations.Modify then
-					items[id] = itemEntryProtocol.DeserializeDeltas(b)
+					items[stringId] = itemEntryProtocol.DeserializeDeltas(b)
 				elseif operation == patchOperations.Delete then
-					table.insert(items.__deletions, id)
+					table.insert(items.__deletions, stringId)
 				end
 			end
 		end

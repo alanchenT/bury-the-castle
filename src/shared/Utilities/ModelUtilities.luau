@@ -117,4 +117,15 @@ function ModelUtilities.GetTotalMass(model: Model): number
 	return mass
 end
 
+function ModelUtilities.ResetVelocity(model: Model): ()
+	for i, child in model:GetChildren() do
+		if not child:IsA("BasePart") then
+			continue
+		end
+
+		child.AssemblyAngularVelocity = Vector3.zero
+		child.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
 return ModelUtilities

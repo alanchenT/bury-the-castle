@@ -8,6 +8,7 @@ local p = require("./Protocol")
 
 local NetworkReliableEvent = ReplicatedStorage:WaitForChild("NetworkReliableEvent") :: RemoteEvent
 local NetworkUnreliableEvent = ReplicatedStorage:WaitForChild("NetworkUnreliableEvent") :: UnreliableRemoteEvent
+local NetworkRequest = ReplicatedStorage:WaitForChild("NetworkRequest") :: RemoteFunction -- This is not serialized
 
 type NetworkEvent = NetworkEvent.NetworkEvent
 type NetworkEventDefinition = NetworkEvent.NetworkEventDefinition
@@ -106,6 +107,8 @@ local localPlayer = Players.LocalPlayer
 local networkEvents: { [string]: NetworkEvent } = {}
 local networkEventOrder: { string } = {}
 
+local networkRequests: { [string]: (Player, ...any) -> ...any } = {}
+
 -- Don't need to separate this into another file
 local function receive(sentBuffer: buffer, player: Player)
 	local b = {
@@ -146,6 +149,14 @@ function Network.Create(eventName: string, definition: any): NetworkEvent
 	return networkEvent
 end
 
+function Network.SendRequest(requestName: string, args: any): ...any
+	return NetworkRequest:InvokeServer(requestName, args)
+end
+
+function Network.BindRequest(requestName: string, callback: (Player, ...any) -> ...any): ()
+	networkRequests[requestName] = callback
+end
+
 for eventName, definition in DEFINITIONS :: { [string]: any } do
 	Network.Create(eventName, definition)
 end
@@ -168,6 +179,15 @@ if RunContext.IsServer then
 	NetworkUnreliableEvent.OnServerEvent:Connect(function(player: Player, b: buffer)
 		receive(b, player)
 	end)
+
+	NetworkRequest.OnServerInvoke = function(player: Player, requestName: string, args: any)
+		local callback = networkRequests[requestName]
+		if callback then
+			return callback(player, args)
+		end
+
+		return nil
+	end
 end
 
 return Network

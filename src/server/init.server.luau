@@ -61,7 +61,6 @@ end
 
 local playerRegistry: { [Player]: {
 	Character: Character.Character,
-	Data: any,
 } } = {}
 
 local function killCharacter(character: Character.Character): ()
@@ -77,6 +76,32 @@ local function killCharacter(character: Character.Character): ()
 		KillTypes = { "Suicide" },
 		DeathEffectName = "RagdollStiff",
 	})
+end
+
+local function getLoadoutItems(character: Character.Character): { [string]: string }
+	local characterItems = {}
+
+	local player = character.PlayerRecord.Player
+	if not player then
+		return characterItems
+	end
+
+	local playerClass = character.PlayerClass()
+
+	local dataStore = PlayerDataStores.Get(player)
+	local selectedLoadoutId = dataStore.SelectedLoadouts[playerClass]
+	local loadout = dataStore.Loadouts[playerClass][selectedLoadoutId]
+
+	for slotName, itemId in loadout do
+		local itemEntry = dataStore.Items[itemId]
+		if not itemEntry then
+			continue
+		end
+
+		characterItems[slotName] = itemEntry.Item
+	end
+
+	return characterItems
 end
 
 local function setPlayerClass(player: Player, class: Types.PlayerClass): boolean
@@ -96,42 +121,24 @@ local function setPlayerClass(player: Player, class: Types.PlayerClass): boolean
 			Primary = "AlchemistBow",
 		})
 	elseif class == "Demoman" then
-		character:SetItems({
-			Primary = "LeftArm",
-			Secondary = "RightArm",
-			Bomb1 = "StickyBomb",
-			Bomb2 = "SquareBomb",
-			Bomb3 = "MagneticBomb",
-			Bomb4 = "FragBomb",
-			Utility1 = "BoosterCharge",
-			Utility2 = "PrimerCharge",
-			Utility3 = "Balloon",
-			Utility4 = "EmbiggenerCharge",
-		})
+		character:SetItems(getLoadoutItems(character))
 	end
 
 	return true
 end
 
--- TODO: This should be a remote function
-local changeClassEvent = Network.Event("ChangeClass")
-changeClassEvent:Connect(function(
-	data: {
-		Class: Types.PlayerClass,
-	},
-	player: Player
-)
-	local requestedClass = data.Class
-
+Network.BindRequest("ChangeClass", function(player: Player, requestedClass: Types.PlayerClass)
 	if requestedClass == "None" then
 		warn("Somehow this guy requested to play the None class")
-		return -- false or some error code
+		return false
 	end
 
-	setPlayerClass(player, requestedClass)
+	return setPlayerClass(player, requestedClass)
 end)
 
 local function playerAdded(player: Player): ()
+	PlayerDataStores.Load(player)
+
 	Server.PlayerAdded(player)
 	local character = Character.new(player)
 	Simulation.Insert(character)
@@ -139,8 +146,6 @@ local function playerAdded(player: Player): ()
 	playerRegistry[player] = {
 		Character = character,
 	}
-
-	PlayerDataStores.Load(player)
 
 	setPlayerClass(player, "Demoman")
 
@@ -170,6 +175,7 @@ local function playerAdded(player: Player): ()
 	end)
 end
 
+-- Studio only
 for i, player in Players:GetPlayers() do
 	playerAdded(player)
 end

@@ -259,8 +259,9 @@ function Projectile.SetPosition(self: Projectile, position: Vector3): ()
 end
 
 function Projectile.SetCFrame(self: Projectile, position: Vector3, lookVector: Vector3): ()
-	self.CFrame = CFrame.new(position, position + lookVector)
-	self.WorldModel:PivotTo(self.CFrame)
+	local newCFrame = CFrame.new(position, position + lookVector)
+	self.CFrame = newCFrame
+	self.WorldModel:PivotTo(newCFrame)
 end
 
 function Projectile.SetLookAtCFrame(self: Projectile, position: Vector3, lookAt: Vector3): ()

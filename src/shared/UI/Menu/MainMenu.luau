@@ -13,6 +13,7 @@ local derive = Fluid.derive
 local backpack = require("./Backpack")
 local loadouts = require("./Loadouts")
 local classSelection = require("./ClassSelection")
+local serverYieldNotification = require("./ServerYieldNotification")
 
 type UsedAs<T> = Fluid.UsedAs<T>
 
@@ -218,5 +219,6 @@ return function()
 		backpack(),
 		loadouts(),
 		classSelection(),
+		serverYieldNotification(),
 	})
 end

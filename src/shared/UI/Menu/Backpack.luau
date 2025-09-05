@@ -1,6 +1,4 @@
 --!nonstrict
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local Main = require("@UI/Main")
