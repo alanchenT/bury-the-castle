@@ -1,7 +1,6 @@
 local Players = game:GetService("Players")
 
 local Types = require("@Types")
-local RunContext = require("@Shared/RunContext")
 local TableUtilities = require("@Utilities/TableUtilities")
 local IdAllocator = require("@Utilities/IdAllocator")
 local ItemSchema = require("@Shared/Items/ItemSchema")
@@ -207,11 +206,24 @@ local PlayerDataStores = {}
 
 function PlayerDataStores.Wipe(player: Player): ()
 	playerStore:updateAsync(player, function(data: PlayerData)
+		-- Must reset ID allocator
+		local allocator = itemIdAllocators[player]
+		if allocator then
+			for id in data.Items do
+				allocator:Return(tonumber(id) :: number)
+			end
+
+			for id in playerDataTemplate.Items do
+				allocator:Get()
+			end
+		end
+
 		data.Credits = 0
 		data.Experience = 0
 		data.MaxItems = playerDataTemplate.MaxItems
 		data.Items = TableUtilities.DeepCopy(playerDataTemplate.Items)
 		data.Loadouts = TableUtilities.DeepCopy(playerDataTemplate.Loadouts)
+		data.SelectedLoadouts = TableUtilities.DeepCopy(playerDataTemplate.SelectedLoadouts)
 
 		return true
 	end)
@@ -221,21 +233,26 @@ function PlayerDataStores.Get(player: Player): PlayerData
 	return playerStore:getAsync(player)
 end
 
+function PlayerDataStores.SetSelectedLoadout(player: Player, class: Types.PlayerClass, loadoutId: number)
+	local success = playerStore:updateAsync(player, function(data: PlayerData)
+		data.SelectedLoadouts[class] = loadoutId
+		return true
+	end)
+
+	return success
+end
+
 function PlayerDataStores.EditLoadoutSlot(
 	player: Player,
-	edit: {
-		Class: Types.PlayerClass,
-		LoadoutId: number,
-		Slot: string,
-		NewItemId: string,
-	}
+	class: Types.PlayerClass,
+	loadoutId: number,
+	slot: string,
+	newItemId: string
 ): boolean
-	local newId = edit.NewItemId
-
 	local success = playerStore:updateAsync(player, function(data: PlayerData)
-		local loadout = data.Loadouts[edit.Class][edit.LoadoutId]
+		local loadout = data.Loadouts[class][loadoutId]
 
-		local currentId = loadout[edit.Slot]
+		local currentId = loadout[slot]
 
 		local currentItemsInLoadout = {}
 		for itemId, slotName in loadout do
@@ -243,14 +260,14 @@ function PlayerDataStores.EditLoadoutSlot(
 		end
 
 		-- The item we're trying to equip in this slot is already equipped in another slot... swap!
-		local alreadyEquippedSlot = currentItemsInLoadout[newId]
+		local alreadyEquippedSlot = currentItemsInLoadout[newItemId]
 		if alreadyEquippedSlot then
 			loadout[alreadyEquippedSlot] = currentId
-			loadout[edit.Slot] = newId
+			loadout[slot] = newItemId
 			return true
 		end
 
-		loadout[edit.Slot] = newId
+		loadout[slot] = newItemId
 
 		return true
 	end)

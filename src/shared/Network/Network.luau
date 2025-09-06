@@ -149,8 +149,8 @@ function Network.Create(eventName: string, definition: any): NetworkEvent
 	return networkEvent
 end
 
-function Network.SendRequest(requestName: string, args: any): ...any
-	return NetworkRequest:InvokeServer(requestName, args)
+function Network.SendRequest(requestName: string, ...: any): ...any
+	return NetworkRequest:InvokeServer(requestName, ...)
 end
 
 function Network.BindRequest(requestName: string, callback: (Player, ...any) -> ...any): ()
@@ -180,10 +180,10 @@ if RunContext.IsServer then
 		receive(b, player)
 	end)
 
-	NetworkRequest.OnServerInvoke = function(player: Player, requestName: string, args: any)
+	NetworkRequest.OnServerInvoke = function(player: Player, requestName: string, ...: any)
 		local callback = networkRequests[requestName]
 		if callback then
-			return callback(player, args)
+			return callback(player, ...)
 		end
 
 		return nil

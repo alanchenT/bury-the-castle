@@ -136,6 +136,17 @@ Network.BindRequest("ChangeClass", function(player: Player, requestedClass: Type
 	return setPlayerClass(player, requestedClass)
 end)
 
+Network.BindRequest("ChangeSelectedLoadout", function(player: Player, class: Types.PlayerClass, loadoutId: number)
+	return PlayerDataStores.SetSelectedLoadout(player, class, loadoutId)
+end)
+
+Network.BindRequest(
+	"EditLoadout",
+	function(player: Player, class: Types.PlayerClass, loadoutId: number, slot: string, newItemId: string)
+		return PlayerDataStores.EditLoadoutSlot(player, class, loadoutId, slot, newItemId)
+	end
+)
+
 local function playerAdded(player: Player): ()
 	PlayerDataStores.Load(player)
 

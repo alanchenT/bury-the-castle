@@ -1,5 +1,4 @@
 --!nonstrict
-
 local Types = require("@Types")
 local AssetManager = require("@Shared/Assets/AssetManager")
 local Main = require("@UI/Main")
@@ -7,6 +6,7 @@ local Styles = require("@UI/Styles")
 local PlayerClass = require("@Shared/Character/Definitions/PlayerClass")
 local ClientDataStore = require("@Client/ClientDataStore")
 local Components = require("@UI/Components")
+local Network = require("@Network/Network")
 
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
@@ -35,7 +35,30 @@ local showItemNames = source(true)
 local hoveredOverItem = source(nil) :: Source<ItemEntry?>
 local selectedItem = source(nil) :: Source<ItemEntry?>
 
-local items = ClientDataStore.Data.Items
+local function loadoutItemSlot(properties: {
+	Size: Source<UDim2>,
+	Item: Source<ItemEntry?>,
+	Input: Source<Input>,
+})
+	return itemSlot({
+		Size = properties.Size,
+		Item = properties.Item,
+		Input = properties.Input,
+		ShowItemName = showItemNames,
+		HoverSource = hoveredOverItem,
+		SelectedItem = selectedItem,
+		Activated = function()
+			local itemEntry = properties.Item()
+			if not itemEntry then
+				return
+			end
+
+			if not next(itemEntry) then
+				return
+			end
+		end,
+	})
+end
 
 local function itemRow(properties: {
 	SlotSize: Source<UDim2>,
@@ -50,13 +73,10 @@ local function itemRow(properties: {
 	for i, sourceInfo in properties.Sources do
 		table.insert(
 			slots,
-			itemSlot({
+			loadoutItemSlot({
 				Size = properties.SlotSize,
 				Item = sourceInfo.Source,
 				Input = sourceInfo.Input,
-				ShowItemName = showItemNames,
-				HoverSource = hoveredOverItem,
-				SelectedSource = selectedItem,
 			})
 		)
 	end
@@ -163,6 +183,8 @@ local function loadoutButton(properties: {
 	Id: number,
 	Source: Source<number>,
 })
+	local selectedLoadouts = useAtom(ClientDataStore.PlayerData.SelectedLoadouts)
+
 	local function isSelected()
 		return properties.Source() == properties.Id
 	end
@@ -174,6 +196,15 @@ local function loadoutButton(properties: {
 			strokeThickness(8)
 		else
 			strokeThickness(5)
+		end
+	end)
+
+	effect(function()
+		local loadouts = selectedLoadouts()
+		local id = loadouts[currentClass()]
+
+		if id == properties.Id then
+			properties.Source(properties.Id)
 		end
 	end)
 
@@ -206,9 +237,20 @@ local function loadoutButton(properties: {
 			}),
 
 			Activated = function()
-				if not isSelected() then
-					properties.Source(properties.Id)
+				local class = currentClass()
+				local selectedLoadoutId = ClientDataStore.PlayerData.SelectedLoadouts()[class]
+
+				-- Already selected this loadout
+				if isSelected() and selectedLoadoutId == properties.Id then
+					return
 				end
+
+				Main.BeginServerYield("ChangeSelectedLoadout")
+				local result = Network.SendRequest("ChangeSelectedLoadout", class, properties.Id)
+				Main.EndServerYield(result)
+
+				-- Not sure what this'll do
+				Main.LoadoutUsed(properties.Id)
 			end,
 		},
 	})
