@@ -64,6 +64,15 @@ export type ItemEntry = {
 	CustomDescription: string?, -- Re-described items (max: 80 characters)
 }
 
+export type ItemQuery = {
+	Item: string?,
+	Quality: string?,
+	Slot: string?,
+	Class: PlayerClass?,
+	Tags: { string }?,
+	NameContainsText: string?,
+}
+
 export type PlayerData = {
 	Credits: number, -- Main currency
 	Experience: number,

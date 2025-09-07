@@ -5,6 +5,7 @@ local Main = require("@UI/Main")
 local Styles = require("@UI/Styles")
 local ItemQualities = require("@UI/Definitions/ItemQualities")
 local ClientDataStore = require("@Client/ClientDataStore")
+local Network = require("@Network/Network")
 
 local Fluid = require("@Packages/Fluid")
 local usePx = require("@UI/usePx")
@@ -300,6 +301,28 @@ local function itemGrid(properties: {
 				HoverSource = hoveredOverItem,
 				SelectedSource = selectedItem,
 				ShowItemName = false,
+				Activated = function()
+					-- We're trying to swap out an item
+					if Main.IsEditingLoadout() then
+						-- Equip this one!
+						local query = Main.BackpackQuery()
+
+						Main.BeginServerYield("EditLoadout")
+						local result = Network.SendRequest(
+							"EditLoadout",
+							query.Class,
+							Main.LoadoutUsed(),
+							query.Slot,
+							tostring(value().Id) -- Not a number! ... Yikes
+						)
+
+						Main.EndServerYield(result)
+
+						Main.IsEditingLoadout(false)
+						Main.PopLayer(#Main.LayerStack()) -- Back to loadouts
+						Main.PushLayer("Loadouts")
+					end
+				end,
 			})
 		end),
 	})

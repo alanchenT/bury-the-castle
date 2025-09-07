@@ -28,14 +28,13 @@ type ItemEntry = Types.ItemEntry
 type Input = Types.Input
 
 local currentClass = source("Demoman")
-local currentLoadout = Main.LoadoutUsed
-
 local showItemNames = source(true)
 
 local hoveredOverItem = source(nil) :: Source<ItemEntry?>
 local selectedItem = source(nil) :: Source<ItemEntry?>
 
 local function loadoutItemSlot(properties: {
+	Slot: string,
 	Size: Source<UDim2>,
 	Item: Source<ItemEntry?>,
 	Input: Source<Input>,
@@ -49,6 +48,7 @@ local function loadoutItemSlot(properties: {
 		SelectedItem = selectedItem,
 		Activated = function()
 			local itemEntry = properties.Item()
+
 			if not itemEntry then
 				return
 			end
@@ -56,6 +56,14 @@ local function loadoutItemSlot(properties: {
 			if not next(itemEntry) then
 				return
 			end
+
+			Main.BackpackQuery({
+				Class = currentClass(),
+				Slot = properties.Slot,
+			})
+
+			Main.IsEditingLoadout(true)
+			Main.PushLayer("Backpack")
 		end,
 	})
 end
@@ -64,19 +72,23 @@ local function itemRow(properties: {
 	SlotSize: Source<UDim2>,
 	Position: Source<UDim2>?,
 	Padding: Source<UDim>?,
-	Sources: { { Source: Source<number>, Input: Input? } },
+
+	LoadoutSourceTable: { [string]: Source<ItemEntry> },
+	Slots: { { Name: string, Input: Input? } },
+
 	HorizontalAlignment: Enum.HorizontalAlignment?,
 	VerticalAlignment: Enum.VerticalAlignment?,
 })
 	local slots = {}
 
-	for i, sourceInfo in properties.Sources do
+	for i, slotInfo in properties.Slots do
 		table.insert(
 			slots,
 			loadoutItemSlot({
+				Slot = slotInfo.Name,
 				Size = properties.SlotSize,
-				Item = sourceInfo.Source,
-				Input = sourceInfo.Input,
+				Item = properties.LoadoutSourceTable[slotInfo.Name],
+				Input = slotInfo.Input,
 			})
 		)
 	end
@@ -112,7 +124,7 @@ local function demomanLoadout()
 			return
 		end
 
-		local loadoutId = currentLoadout()
+		local loadoutId = Main.LoadoutUsed()
 		local currentLoadouts = clientLoadouts()
 		local currentItems = clientItems()
 
@@ -151,29 +163,32 @@ local function demomanLoadout()
 
 		itemRow({
 			SlotSize = armSlotSize,
-			Sources = {
-				{ Source = itemsTable.Primary },
-				{ Source = itemsTable.Secondary },
+			LoadoutSourceTable = itemsTable,
+			Slots = {
+				{ Name = "Primary" },
+				{ Name = "Secondary" },
 			},
 		}),
 
 		itemRow({
 			SlotSize = bombSlotSize,
-			Sources = {
-				{ Source = itemsTable.Bomb1, Input = "1" },
-				{ Source = itemsTable.Bomb2, Input = "2" },
-				{ Source = itemsTable.Bomb3, Input = "3" },
-				{ Source = itemsTable.Bomb4, Input = "4" },
+			LoadoutSourceTable = itemsTable,
+			Slots = {
+				{ Name = "Bomb1", Input = "1" },
+				{ Name = "Bomb2", Input = "2" },
+				{ Name = "Bomb3", Input = "3" },
+				{ Name = "Bomb4", Input = "4" },
 			},
 		}),
 
 		itemRow({
 			SlotSize = utilitySlotSize,
-			Sources = {
-				{ Source = itemsTable.Utility1, Input = "E" },
-				{ Source = itemsTable.Utility2, Input = "R" },
-				{ Source = itemsTable.Utility3, Input = "F" },
-				{ Source = itemsTable.Utility4, Input = "Z" },
+			LoadoutSourceTable = itemsTable,
+			Slots = {
+				{ Name = "Utility1", Input = "E" },
+				{ Name = "Utility2", Input = "R" },
+				{ Name = "Utility3", Input = "F" },
+				{ Name = "Utility4", Input = "Z" },
 			},
 		}),
 	})
@@ -181,12 +196,12 @@ end
 
 local function loadoutButton(properties: {
 	Id: number,
-	Source: Source<number>,
+	CurrentLoadout: Source<number>,
 })
 	local selectedLoadouts = useAtom(ClientDataStore.PlayerData.SelectedLoadouts)
 
 	local function isSelected()
-		return properties.Source() == properties.Id
+		return properties.CurrentLoadout() == properties.Id
 	end
 
 	local strokeThickness = source(5)
@@ -204,7 +219,7 @@ local function loadoutButton(properties: {
 		local id = loadouts[currentClass()]
 
 		if id == properties.Id then
-			properties.Source(properties.Id)
+			properties.CurrentLoadout(properties.Id)
 		end
 	end)
 
@@ -248,9 +263,6 @@ local function loadoutButton(properties: {
 				Main.BeginServerYield("ChangeSelectedLoadout")
 				local result = Network.SendRequest("ChangeSelectedLoadout", class, properties.Id)
 				Main.EndServerYield(result)
-
-				-- Not sure what this'll do
-				Main.LoadoutUsed(properties.Id)
 			end,
 		},
 	})
@@ -263,7 +275,7 @@ local function loadoutsTab()
 			loadoutButtons,
 			loadoutButton({
 				Id = i,
-				Source = currentLoadout,
+				CurrentLoadout = Main.LoadoutUsed,
 			})
 		)
 	end
@@ -292,6 +304,7 @@ return function()
 		return Main.GetCurrentLayer() == "Loadouts"
 	end)
 
+	-- Get rid of this soon
 	effect(function()
 		local selected = selectedItem()
 		if not selected then

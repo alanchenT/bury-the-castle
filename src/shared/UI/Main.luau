@@ -1,5 +1,6 @@
 local RunService = game:GetService("RunService")
 
+local Types = require("@Types")
 local Client = require("@Core/Simulation/Client")
 local Input = require("@Client/Input")
 local Simulation = require("@Core/Simulation/Simulation")
@@ -36,6 +37,9 @@ local serverYieldStatus = source({
 	Response = "",
 	StartTime = -1,
 }) :: Source<ServerYieldInfo>
+
+local backpackQuery = source({}) :: Source<Types.ItemQuery>
+local isEditingLoadout = source(false)
 
 local layerInputs = {
 	M = "MainMenu",
@@ -174,6 +178,9 @@ return {
 	IsLayerActive = isLayerActive,
 	LocalCharacter = characterSource :: Source<Character>,
 	LoadoutUsed = loadoutUsed,
+
+	IsEditingLoadout = isEditingLoadout,
+	BackpackQuery = backpackQuery,
 
 	ServerYieldStatus = serverYieldStatus,
 	BeginServerYield = beginServerYield,

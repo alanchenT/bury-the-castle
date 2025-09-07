@@ -78,13 +78,9 @@ local function killCharacter(character: Character.Character): ()
 	})
 end
 
-local function getLoadoutItems(character: Character.Character): { [string]: string }
+local function getLoadoutItems(player: Player): { [string]: string }
+	local character = playerRegistry[player].Character
 	local characterItems = {}
-
-	local player = character.PlayerRecord.Player
-	if not player then
-		return characterItems
-	end
 
 	local playerClass = character.PlayerClass()
 
@@ -104,6 +100,19 @@ local function getLoadoutItems(character: Character.Character): { [string]: stri
 	return characterItems
 end
 
+local function giveItems(player: Player): ()
+	local character = playerRegistry[player].Character
+	local class = character.PlayerClass()
+
+	if class == "Alchemist" then
+		character:SetItems({
+			Primary = "AlchemistBow",
+		})
+	elseif class == "Demoman" then
+		character:SetItems(getLoadoutItems(player)) -- TODO: This is the rest of the function body
+	end
+end
+
 local function setPlayerClass(player: Player, class: Types.PlayerClass): boolean
 	local character = playerRegistry[player].Character
 
@@ -116,13 +125,7 @@ local function setPlayerClass(player: Player, class: Types.PlayerClass): boolean
 
 	character:SetPlayerClass(class)
 
-	if class == "Alchemist" then
-		character:SetItems({
-			Primary = "AlchemistBow",
-		})
-	elseif class == "Demoman" then
-		character:SetItems(getLoadoutItems(character))
-	end
+	giveItems(player)
 
 	return true
 end
@@ -167,6 +170,7 @@ local function playerAdded(player: Player): ()
 
 	character.Died:Connect(function()
 		task.delay(3, function()
+			giveItems(player)
 			character:Respawn()
 		end)
 	end)

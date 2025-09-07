@@ -1,6 +1,8 @@
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require("@Types")
+local Items = require(ReplicatedStorage.Shared.UI.Definitions.Items)
 local TableUtilities = require("@Utilities/TableUtilities")
 local IdAllocator = require("@Utilities/IdAllocator")
 local ItemSchema = require("@Shared/Items/ItemSchema")
@@ -48,78 +50,6 @@ local defaultLoadouts: { [Types.PlayerClass]: { [string]: string } } = {
 
 local itemIdAllocators: { [Player]: IdAllocator } = {}
 
-local function getItemIds(
-	data: PlayerData,
-	query: {
-		Item: string?,
-		Quality: string?,
-		Slot: string?,
-		Class: Types.PlayerClass?,
-		Tags: { string }?,
-	}
-): { string }
-	local validIds = {}
-
-	for i, itemEntry in data.Items do
-		local itemName = itemEntry.Item
-		if itemName ~= query.Item then
-			continue
-		end
-
-		if query.Quality and itemEntry.Quality ~= query.Quality then
-			continue
-		end
-
-		local itemSchemaEntry = ItemSchema.Definitions[itemName]
-
-		-- Is this weapon usable by the class? If no classes are defined in the item schema entry, yes.
-		if query.Class and (itemSchemaEntry.UsedByClasses and not itemSchemaEntry.UsedByClasses[query.Class]) then
-			continue
-		end
-
-		-- Matching default inventory slot?
-		if query.Slot and not query.Class and itemSchemaEntry.DefaultInventorySlot ~= query.Slot then
-			continue
-		end
-
-		-- Yeah, this one's fucked
-		if
-			query.Slot
-			and query.Class
-			and (
-				itemSchemaEntry.ClassSpecificInventorySlots
-				and (
-					not itemSchemaEntry.ClassSpecificInventorySlots[query.Class]
-					or itemSchemaEntry.ClassSpecificInventorySlots[query.Class] ~= query.Slot
-				)
-			)
-		then
-			continue
-		end
-
-		-- Does the schema entry contain all requested tags?
-		if query.Tags then
-			local definedTags = itemSchemaEntry.Tags
-			local passed = true
-
-			for i, tagToCheck in query.Tags do
-				if not definedTags[tagToCheck] then
-					passed = false
-					break
-				end
-			end
-
-			if not passed then
-				continue
-			end
-		end
-
-		table.insert(validIds, i)
-	end
-
-	return validIds
-end
-
 local function createTemplate(): PlayerData
 	local data = {
 		Credits = 0,
@@ -152,7 +82,7 @@ local function createTemplate(): PlayerData
 
 		local loadoutTemplate = {}
 		for slotName, itemName in defaultLoadout do
-			local ids = getItemIds(data, {
+			local ids = ItemSchema.QueryItems(data.Items, {
 				Item = itemName,
 				Quality = "Stock",
 			})
@@ -223,7 +153,7 @@ function PlayerDataStores.Wipe(player: Player): ()
 		data.MaxItems = playerDataTemplate.MaxItems
 		data.Items = TableUtilities.DeepCopy(playerDataTemplate.Items)
 		data.Loadouts = TableUtilities.DeepCopy(playerDataTemplate.Loadouts)
-		data.SelectedLoadouts = TableUtilities.DeepCopy(playerDataTemplate.SelectedLoadouts)
+		data.SelectedLoadouts = TableUtilities.DeepCopy(playerDataTemplate.SelectedLoadouts) -- Not sure if this is a problem
 
 		return true
 	end)
@@ -242,6 +172,7 @@ function PlayerDataStores.SetSelectedLoadout(player: Player, class: Types.Player
 	return success
 end
 
+-- TODO: Checks + error codes
 function PlayerDataStores.EditLoadoutSlot(
 	player: Player,
 	class: Types.PlayerClass,
@@ -249,13 +180,15 @@ function PlayerDataStores.EditLoadoutSlot(
 	slot: string,
 	newItemId: string
 ): boolean
+	local slotType = ItemSchema.GetSlotTypeName(slot) -- TODO: IDK
+
 	local success = playerStore:updateAsync(player, function(data: PlayerData)
 		local loadout = data.Loadouts[class][loadoutId]
 
 		local currentId = loadout[slot]
 
 		local currentItemsInLoadout = {}
-		for itemId, slotName in loadout do
+		for slotName, itemId in loadout do
 			currentItemsInLoadout[itemId] = slotName
 		end
 
@@ -333,7 +266,7 @@ function PlayerDataStores.RemoveItem(player: Player, id: number, forceRemove: tr
 					continue
 				end
 
-				local replacementIds = getItemIds(data, {
+				local replacementIds = ItemSchema.QueryItems(data.Items, {
 					Class = class,
 					Quality = "Stock",
 					Slot = usedSlot,
@@ -360,6 +293,7 @@ end
 
 function PlayerDataStores.Load(player: Player): ()
 	playerStore:loadAsync(player)
+	PlayerDataStores.Wipe(player)
 
 	local data = playerStore:getAsync(player)
 	itemIdAllocators[player] = IdAllocator.new(MAX_ITEMS, data.Items)

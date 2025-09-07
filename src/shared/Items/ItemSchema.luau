@@ -1,3 +1,5 @@
+local Types = require("@Types")
+
 local TableUtilities = require("@Utilities/TableUtilities")
 
 local Definitions = script.Parent.Definitions
@@ -38,6 +40,81 @@ end
 
 for itemName, definition in ItemSchema.Definitions do
 	ItemSchema.Definitions[itemName] = inheritParentProperties(definition)
+end
+
+-- Convert numbered slots such as "Bomb1" or "Bomb2" to "Bomb"
+function ItemSchema.GetSlotTypeName(slotName: string): string
+	-- Match the "235" in "super235"
+	local idIndex, endIndex = string.find(slotName, "[%d]+$")
+
+	if idIndex and endIndex then
+		return string.sub(slotName, 1, idIndex - (endIndex - idIndex + 1))
+	else
+		return slotName
+	end
+end
+
+function ItemSchema.QueryItems(items: { [string]: Types.ItemEntry }, query: Types.ItemQuery): { string }
+	local validIds = {}
+
+	for i, itemEntry in items do
+		local itemName = itemEntry.Item
+		if itemName ~= query.Item then
+			continue
+		end
+
+		if query.Quality and itemEntry.Quality ~= query.Quality then
+			continue
+		end
+
+		local itemSchemaEntry = ItemSchema.Definitions[itemName]
+
+		-- Is this weapon usable by the class? If no classes are defined in the item schema entry, yes.
+		if query.Class and (itemSchemaEntry.UsedByClasses and not itemSchemaEntry.UsedByClasses[query.Class]) then
+			continue
+		end
+
+		-- Matching default inventory slot?
+		if query.Slot and not query.Class and itemSchemaEntry.DefaultInventorySlot ~= query.Slot then
+			continue
+		end
+
+		-- Yeah, this one's fucked
+		if
+			query.Slot
+			and query.Class
+			and (
+				itemSchemaEntry.ClassSpecificInventorySlots
+				and (
+					not itemSchemaEntry.ClassSpecificInventorySlots[query.Class]
+					or itemSchemaEntry.ClassSpecificInventorySlots[query.Class] ~= query.Slot
+				)
+			)
+		then
+			continue
+		end
+
+		-- Does the schema entry contain all requested tags?
+		if query.Tags then
+			local definedTags = itemSchemaEntry.Tags
+			local passed = true
+
+			for i, tagToCheck in query.Tags do
+				if not definedTags[tagToCheck] then
+					passed = false
+					break
+				end
+			end
+
+			if not passed then
+				continue
+			end
+		end
+
+		table.insert(validIds, i)
+	end
+
+	return validIds
 end
 
 return ItemSchema
