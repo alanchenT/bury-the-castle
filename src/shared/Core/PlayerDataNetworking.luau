@@ -42,7 +42,7 @@ local primitivesProtocol = p.build(p.table({
 	Credits = p.f64,
 	Experience = p.f64,
 	MaxItems = p.u16,
-	Loadouts = p.map(Protocols.PlayerClasses, p.array(p.map(Protocols.InventorySlotNames, p.string(p.u8)))),
+	Loadouts = p.map(Protocols.PlayerClasses, p.map(p.u8, p.map(Protocols.InventorySlotNames, p.string(p.u8)))),
 	SelectedLoadouts = p.map(Protocols.PlayerClasses, p.u8),
 })) :: p.TableField<PlayerDataPrimitives>
 

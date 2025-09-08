@@ -59,10 +59,13 @@ function ItemSchema.QueryItems(items: { [string]: Types.ItemEntry }, query: Type
 
 	for i, itemEntry in items do
 		local itemName = itemEntry.Item
-		if itemName ~= query.Item then
+
+		-- Does the name of the item match?
+		if query.Item and itemName ~= query.Item then
 			continue
 		end
 
+		-- Does the quality match?
 		if query.Quality and itemEntry.Quality ~= query.Quality then
 			continue
 		end
@@ -74,21 +77,28 @@ function ItemSchema.QueryItems(items: { [string]: Types.ItemEntry }, query: Type
 			continue
 		end
 
+		local slotType = if query.Slot then ItemSchema.GetSlotTypeName(query.Slot) else nil
+		local exactSlotName = query.Slot
+		local defaultSlot = itemSchemaEntry.DefaultInventorySlot
+
 		-- Matching default inventory slot?
-		if query.Slot and not query.Class and itemSchemaEntry.DefaultInventorySlot ~= query.Slot then
+		if
+			(slotType and defaultSlot ~= slotType)
+			and (exactSlotName and defaultSlot ~= exactSlotName)
+			and not query.Class
+		then
 			continue
 		end
 
+		local classSlots = itemSchemaEntry.ClassSpecificInventorySlots
+
 		-- Yeah, this one's fucked
 		if
-			query.Slot
+			slotType
 			and query.Class
 			and (
-				itemSchemaEntry.ClassSpecificInventorySlots
-				and (
-					not itemSchemaEntry.ClassSpecificInventorySlots[query.Class]
-					or itemSchemaEntry.ClassSpecificInventorySlots[query.Class] ~= query.Slot
-				)
+				(classSlots and (not classSlots[query.Class] or classSlots[query.Class] ~= slotType))
+				or defaultSlot ~= slotType
 			)
 		then
 			continue
@@ -111,7 +121,7 @@ function ItemSchema.QueryItems(items: { [string]: Types.ItemEntry }, query: Type
 			end
 		end
 
-		table.insert(validIds, i)
+		table.insert(validIds, tostring(itemEntry.Id))
 	end
 
 	return validIds

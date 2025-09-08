@@ -332,6 +332,14 @@ function Character.Respawn(self: Character): ()
 end
 
 function Character.IsDead(self: Character): boolean
+	if not self.WorldModel then
+		return true
+	end
+
+	if self.WorldModel.Parent == LOCK_PARENT then
+		return true
+	end
+
 	return self.Values.Health() <= 0
 end
 

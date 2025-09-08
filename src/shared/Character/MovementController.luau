@@ -32,8 +32,8 @@ local DEFAULT_MOVEMENT_PROPERTIES = {
 	GroundFriction = 7,
 
 	AirMaxSpeed = 17,
-	AirAcceleration = 34,
-	AirDeceleration = 12,
+	AirAcceleration = 32,
+	AirDeceleration = 16,
 	AirFriction = 2,
 
 	MaxAirControl = 1.5,

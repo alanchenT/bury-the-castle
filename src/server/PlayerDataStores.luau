@@ -2,7 +2,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require("@Types")
-local Items = require(ReplicatedStorage.Shared.UI.Definitions.Items)
 local TableUtilities = require("@Utilities/TableUtilities")
 local IdAllocator = require("@Utilities/IdAllocator")
 local ItemSchema = require("@Shared/Items/ItemSchema")
@@ -86,7 +85,7 @@ local function createTemplate(): PlayerData
 				Item = itemName,
 				Quality = "Stock",
 			})
-			loadoutTemplate[slotName] = ids[1] -- Get the first one for now
+			loadoutTemplate[slotName] = ids[1] -- The first one is the only one
 		end
 
 		for i = 1, STARTING_LOADOUTS do
@@ -293,7 +292,7 @@ end
 
 function PlayerDataStores.Load(player: Player): ()
 	playerStore:loadAsync(player)
-	PlayerDataStores.Wipe(player)
+	-- PlayerDataStores.Wipe(player)
 
 	local data = playerStore:getAsync(player)
 	itemIdAllocators[player] = IdAllocator.new(MAX_ITEMS, data.Items)
