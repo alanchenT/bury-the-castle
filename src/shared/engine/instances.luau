@@ -1,0 +1,39 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local constants = require("./constants")
+local run_context = require("@shared/run_context")
+
+type Identity = {
+	handshake_event: RemoteEvent,
+	update_event: UnreliableRemoteEvent,
+	command_event: UnreliableRemoteEvent,
+}
+
+-- Can adjust this later
+local PARENT = ReplicatedStorage
+
+if run_context.is_server then -- Create the events on the server
+	local handshake_remote = Instance.new("RemoteEvent")
+	handshake_remote.Name = constants.HANDSHAKE_REMOTE_NAME
+	handshake_remote.Parent = PARENT
+
+	local update_remote = Instance.new("UnreliableRemoteEvent")
+	update_remote.Name = constants.UPDATE_REMOTE_NAME
+	update_remote.Parent = PARENT
+
+	local command_remote = Instance.new("UnreliableRemoteEvent")
+	command_remote.Name = constants.COMMAND_REMOTE_NAME
+	command_remote.Parent = PARENT
+
+	return {
+		handshake_event = handshake_remote,
+		update_event = update_remote,
+		command_event = command_remote,
+	} :: Identity
+else -- Wait for them on the client
+	return {
+		handshake_event = PARENT:WaitForChild(constants.HANDSHAKE_REMOTE_NAME),
+		update_event = PARENT:WaitForChild(constants.UPDATE_REMOTE_NAME),
+		command_event = PARENT:WaitForChild(constants.COMMAND_REMOTE_NAME),
+	} :: Identity
+end

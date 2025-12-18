@@ -1,0 +1,14 @@
+{
+    "languageMode": "strict",
+    "aliases": {
+        "src": "./src",
+        "lune": "~/.lune/.typedefs/0.10.4/",
+        "shared": "./src/shared",
+        "pkg": "./Packages",
+        "net": "./src/shared/net",
+        "engine": "./src/shared/engine",
+        "entities": "./src/shared/entities",
+        "utils": "./src/shared/utils",
+        "ui": "./src/client/ui"
+    }
+}

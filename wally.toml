@@ -1,0 +1,15 @@
+[package]
+name = "alanchent/bury-the-castle"
+version = "0.0.1"
+license = "MIT"
+registry = "https://github.com/upliftgames/wally-index"
+
+realm = "shared"
+private = true
+
+[dependencies]
+charm = "littensy/charm@0.10.0"
+lyra = "paradoxum-games/lyra@0.6.0"
+fluid = "ffrostfall/fluid@0.6.4"
+light = "hardlyardi/light@0.1.0-test-DONTUSE"
+crunchyroll = "ffrostfall/crunchyroll@0.2.0"

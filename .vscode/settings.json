@@ -1,0 +1,13 @@
+{
+    "[luau]": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "JohnnyMorganz.stylua"
+    },
+    "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
+    "luau-lsp.fflags.override": {
+        "LuauSolverV2": "true",
+        "LuauExplicitTypeExpressionInstantiation": "true"
+    },
+    "luau-lsp.platform.type": "roblox",
+    "stylua.targetReleaseVersion": "latest",
+}
