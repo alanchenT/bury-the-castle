@@ -1,9 +1,11 @@
-local dt = require("./dt")
-local inputs = require("./inputs")
+local dt_types = require("./dt/types")
+local input_state = require("./input_state")
 
-export type Input = inputs.Input
+export type Input = input_state.Input
+export type InputEvent = input_state.InputEvent
 
-export type DataTable<T = any> = dt.DataTable<T>
+export type Cursor = dt_types.Cursor
+export type DataTable<T = any> = dt_types.DataTable<T>
 
 export type ClassName = string
 export type EntityId = number
@@ -24,8 +26,8 @@ export type EntityMetatable<T = any> = {
 	__index: EntityMetatable<T>,
 
 	class_name: ClassName,
-	extends_class: ClassName?,
 	is_a: { [ClassName]: true },
+	is_local: boolean,
 
 	data_table: DataTable<T>,
 
@@ -48,10 +50,6 @@ export type EntityMetatable<T = any> = {
 
 export type EntityFields = {
 	id: EntityId, -- Networked ID
-	local_id: EntityId, -- Local ID, not replicated
-
-	is_local: boolean,
-
 	owned_by: PlayerId?, -- Which player can predict this entity or just who it "belongs" to (e.g., who created it)
 
 	-- Allow iteration through entity fields
@@ -60,7 +58,15 @@ export type EntityFields = {
 
 export type Entity<T = any> = setmetatable<EntityFields, EntityMetatable<T>>
 
-export type Entity2<T = any> = {
+export type Effect<T = any> = {
+	class_name: ClassName,
+	data_table: DataTable<T>,
+
+	new: () -> T,
+	init: (self: T) -> (),
+}
+
+export type Entity2<T = any> = T & {
 	id: EntityId, -- Networked ID
 	local_id: EntityId, -- Local ID, not replicated
 
@@ -73,6 +79,7 @@ export type Entity2<T = any> = {
 	[string]: any,
 
 	class_name: ClassName,
+	is_a: { [ClassName]: true },
 	data_table: DataTable<T>,
 
 	new: () -> Entity2<T>,
@@ -147,5 +154,20 @@ export type function DeepMerge(t1: type, t2: type): type
 	return result
 end
 ]]
+
+export type function StripMetatable(ty: type)
+	if not ty:is("table") then
+		error("Argument must be a table type")
+	end
+
+	local result = types.newtable()
+	local props = ty:properties()
+
+	for key, prop in props do
+		result:setproperty(key, prop.read)
+	end
+
+	return result
+end
 
 return nil

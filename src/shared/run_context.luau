@@ -3,30 +3,30 @@ local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local VRService = game:GetService("VRService")
 
-local is_edit = false
-local is_server = RunService:IsServer()
-local is_client = RunService:IsClient()
-local is_studio = RunService:IsStudio()
+local IS_EDIT = false
+local IS_SERVER = RunService:IsServer()
+local IS_CLIENT = RunService:IsClient()
+local IS_STUDIO = RunService:IsStudio()
 
-local is_online = game.JobId ~= ""
-local is_rcc = is_online and is_server
+local IS_ONLINE = game.JobId ~= ""
+local IS_RCC = IS_ONLINE and IS_SERVER
 
 pcall(function()
-	is_edit = RunService:IsEdit()
+	IS_EDIT = RunService:IsEdit()
 end)
 
 return table.freeze({
-	is_rcc = is_rcc,
-	is_edit = is_edit,
+	IS_RCC = IS_RCC,
+	IS_EDIT = IS_EDIT,
 
-	is_test_run = is_studio and not is_edit,
+	IS_TEST_RUN = IS_STUDIO and not IS_EDIT,
 
-	is_server = is_server,
-	is_client = is_client,
-	is_studio = is_studio,
-	is_online = is_online,
+	IS_SERVER = IS_SERVER,
+	IS_CLIENT = IS_CLIENT,
+	IS_STUDIO = IS_STUDIO,
+	IS_ONLINE = IS_ONLINE,
 
-	is_ten_foot = GuiService:IsTenFootInterface(),
-	is_touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled,
-	is_vr = VRService.VREnabled,
+	IS_TEN_FOOT = GuiService:IsTenFootInterface(),
+	IS_TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled,
+	IS_VR = VRService.VREnabled,
 })

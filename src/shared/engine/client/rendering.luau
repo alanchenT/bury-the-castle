@@ -31,7 +31,7 @@ RunService.PreRender:Connect(function(delta_time)
 	for world_model_id, model in world_model.registry do
 		if world.tick > model.deadline then
 			table.insert(unloading_models, model)
-		elseif not model.is_simulated then
+		elseif not model.is_simulated and model.should_interpolate then
 			model:articulate_interpolated(from_snapshot.tick, to_snapshot.tick, alpha)
 		end
 	end

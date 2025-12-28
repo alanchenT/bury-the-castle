@@ -1,12 +1,14 @@
 local inputs = require("./inputs")
+local signal = require("@utils/signal")
 
+type Signal<T> = signal.Identity<T>
 export type Input = inputs.Input
 
-export type InputInfoState = "pressed" | "holding" | "released"
+export type InputEventState = "pressed" | "holding" | "released"
 
-export type input_info = {
+export type InputEvent = {
 	name: Input,
-	state: InputInfoState,
+	state: InputEventState,
 	pressed_time: number,
 }
 
@@ -20,7 +22,7 @@ input_state.__index = input_state
 
 export type Identity = setmetatable<
 	{
-		active_inputs: { [Input]: input_info },
+		active_inputs: { [Input]: InputEvent },
 
 		-- Input name to transition timestamp
 		transitioning_to_hold: { [Input]: number },
@@ -29,8 +31,10 @@ export type Identity = setmetatable<
 		mouse_delta: Vector2,
 		current_mouse_position: Vector2,
 		is_mouse_locked: boolean,
+
+		on_input: Signal<InputEvent>,
 	},
-	{ __index: typeof(input_state) }
+	typeof(input_state)
 >
 
 function input_state.new(): Identity
@@ -42,6 +46,8 @@ function input_state.new(): Identity
 		mouse_delta = Vector2.new(),
 		current_mouse_position = Vector2.new(),
 		is_mouse_locked = false,
+
+		on_input = signal(),
 	}
 	setmetatable(self, input_state)
 
@@ -58,47 +64,51 @@ function input_state.set_mouse_delta(self: Identity, mouse_delta: Vector2)
 end
 
 function input_state.set_inputs(self: Identity, input_table: { [Input]: true })
-	for input_name, state in self.active_inputs do
-		if not input_table[input_name] then
+	for input_name, event in self.active_inputs do
+		if not input_table[input_name] and event.state ~= "released" then
 			self:release(input_name)
 		end
 	end
 
-	for input_name, state in input_table do
+	for input_name in input_table do
 		if not self.active_inputs[input_name] then
 			self:hold(input_name)
 		end
 	end
 end
 
-function input_state.hold(self: Identity, input: Input): input_info
-	local input_info = self.active_inputs[input]
-	if input_info then
-		return input_info
+function input_state.hold(self: Identity, input: Input): InputEvent
+	local input_event = self.active_inputs[input]
+	if input_event then
+		return input_event
 	end
 
-	input_info = {
+	input_event = {
 		name = input,
 		state = "pressed",
 		pressed_time = workspace:GetServerTimeNow(),
 	}
 
-	self.active_inputs[input] = input_info
+	self.active_inputs[input] = input_event
 	self.transitioning_to_hold[input] = NEXT_UPDATE
 
-	return input_info
+	return input_event
 end
 
-function input_state.press_for(self: Identity, input: Input, timeUntilRelease: number)
-	local input_info = self:hold(input)
-	self.transitioning_to_release[input] = input_info.pressed_time + timeUntilRelease
+function input_state.press_for(self: Identity, input: Input, time_until_release: number): InputEvent
+	local input_event = self:hold(input)
+	self.transitioning_to_release[input] = input_event.pressed_time + time_until_release
+
+	return input_event
 end
 
 -- Ensures the key will be released the next update
 -- This is mainly for simulating bot controls
-function input_state.press(self: Identity, input: Input)
-	self:hold(input)
+function input_state.press(self: Identity, input: Input): InputEvent
+	local input_event = self:hold(input)
 	self.transitioning_to_release[input] = NEXT_UPDATE
+
+	return input_event
 end
 
 function input_state.release(self: Identity, input: Input)
@@ -117,23 +127,28 @@ end
 function input_state.update(self: Identity)
 	local current_time = workspace:GetServerTimeNow()
 
-	for input_name, input_info in self.active_inputs do
+	for input_name, input_event in self.active_inputs do
 		if self.transitioning_to_hold[input_name] then
 			if self.transitioning_to_hold[input_name] == UPDATE_NOW then
 				self.transitioning_to_hold[input_name] = nil
-				input_info.state = "holding"
+				input_event.state = "holding"
+
+				self.on_input:fire(input_event) -- Fire holding
 			else
 				self.transitioning_to_hold[input_name] = UPDATE_NOW
+				self.on_input:fire(input_event) -- Fire pressed
 			end
-		elseif input_info.state == "released" then
+		elseif input_event.state == "released" then
 			self.active_inputs[input_name] = nil -- Remove from active inputs
 		end
 	end
 
 	for input_name, time_to_release in self.transitioning_to_release do
 		if current_time >= time_to_release or time_to_release == UPDATE_NOW then
-			self.transitioning_to_release[input_name] = nil
 			self.active_inputs[input_name].state = "released"
+			self.on_input:fire(self.active_inputs[input_name]) -- Fire released
+
+			self.transitioning_to_release[input_name] = nil
 		elseif time_to_release == NEXT_UPDATE then
 			self.transitioning_to_release[input_name] = UPDATE_NOW
 		end

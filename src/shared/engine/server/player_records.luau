@@ -1,22 +1,14 @@
 local Players = game:GetService("Players")
 
+local run_context = require("@shared/run_context")
 local types = require("../types")
 local command = require("../command")
 local constants = require("../constants")
+local player_registry = require("../player_registry")
 local signal = require("@utils/signal")
 
 export type PlayerId = types.PlayerId
 type Command = command.Command
-
-local PLAYER_ID_ATTRIBUTE_NAME = "id"
-
--- So that player IDs can be serialized with a u8
-local MAX_PLAYERS = 255
-
-local player_ids = table.create(MAX_PLAYERS) :: { PlayerId }
-for i = MAX_PLAYERS, 0, -1 do
-	table.insert(player_ids, i)
-end
 
 local player_record = {}
 player_record.__index = player_record
@@ -52,7 +44,7 @@ export type Identity = setmetatable<
 
 		completed_handshake: boolean,
 	},
-	{ __index: typeof(player_record) }
+	typeof(player_record)
 >
 
 function player_record.new(player_instance: Player?): Identity
@@ -63,7 +55,7 @@ function player_record.new(player_instance: Player?): Identity
 		is_loaded = false,
 
 		player_instance = player_instance,
-		id = table.remove(player_ids) :: PlayerId,
+		id = player_registry.get_player_id(player_instance),
 
 		processed_commands = {},
 		command_buffer = {},
@@ -84,17 +76,10 @@ function player_record.new(player_instance: Player?): Identity
 	}
 	setmetatable(self, player_record)
 
-	if player_instance then
-		player_instance:SetAttribute(PLAYER_ID_ATTRIBUTE_NAME, self.id)
-	end
-
 	return self
 end
 
-function player_record.destroy(self: Identity)
-	table.insert(player_ids, self.id)
-end
-
+@native
 function player_record.should_send_update(self: Identity, current_time: number): boolean
 	if self.is_bot or not self.completed_handshake then
 		return false
@@ -192,41 +177,38 @@ function player_record.look_vector(self: Identity): Vector3
 	return CFrame.fromEulerAnglesYXZ(pitch, yaw, 0).LookVector
 end
 
-local player_registry = {} :: { [PlayerId]: Identity }
-local player_connected = signal()
-local player_disconnected = signal()
+local records = {} :: { [PlayerId]: Identity }
+local record_created = signal()
+local record_destroyed = signal()
 
-Players.PlayerAdded:Connect(function(player: Player)
-	local new_record = player_record.new(player)
-	player_registry[new_record.id] = new_record
+if run_context.IS_SERVER then
+	player_registry.player_connected:connect(function(player: Player)
+		local new_record = player_record.new(player)
+		records[new_record.id] = new_record
 
-	player_connected:fire(new_record)
-end)
+		record_created:fire(new_record)
+	end)
 
-Players.PlayerRemoving:Connect(function(player: Player)
-	local player_id = player:GetAttribute(PLAYER_ID_ATTRIBUTE_NAME) :: number
-	player_registry[player_id]:destroy()
-	player_registry[player_id] = nil
+	player_registry.player_disconnected:connect(function(player: Player)
+		local player_id = player_registry.get_player_id(player) :: number
+		records[player_id] = nil
 
-	player_disconnected:fire(player_id)
-end)
-
-local player_records = {
-	player_registry = player_registry,
-	player_connected = player_connected,
-	player_disconnected = player_disconnected,
-}
-
-function player_records.get_player_id(player: Player): number
-	return player:GetAttribute(PLAYER_ID_ATTRIBUTE_NAME) :: number
+		record_destroyed:fire(player_id)
+	end)
 end
 
+local player_records = {
+	records = records,
+	record_created = record_created,
+	record_destroyed = record_destroyed,
+}
+
 function player_records.get_player_record(player: Player): Identity
-	return player_registry[player_records.get_player_id(player)]
+	return records[player_registry.get_player_id(player)]
 end
 
 function player_records.from_player_id(player_id: PlayerId): Identity
-	return player_registry[player_id]
+	return records[player_id]
 end
 
 return player_records

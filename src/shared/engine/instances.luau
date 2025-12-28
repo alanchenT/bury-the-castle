@@ -7,12 +7,13 @@ type Identity = {
 	handshake_event: RemoteEvent,
 	update_event: UnreliableRemoteEvent,
 	command_event: UnreliableRemoteEvent,
+	effects_event: UnreliableRemoteEvent,
 }
 
 -- Can adjust this later
 local PARENT = ReplicatedStorage
 
-if run_context.is_server then -- Create the events on the server
+if run_context.IS_SERVER then -- Create the events on the server
 	local handshake_remote = Instance.new("RemoteEvent")
 	handshake_remote.Name = constants.HANDSHAKE_REMOTE_NAME
 	handshake_remote.Parent = PARENT
@@ -25,15 +26,21 @@ if run_context.is_server then -- Create the events on the server
 	command_remote.Name = constants.COMMAND_REMOTE_NAME
 	command_remote.Parent = PARENT
 
+	local effects_remote = Instance.new("UnreliableRemoteEvent")
+	effects_remote.Name = constants.EFFECTS_REMOTE_NAME
+	effects_remote.Parent = PARENT
+
 	return {
 		handshake_event = handshake_remote,
 		update_event = update_remote,
 		command_event = command_remote,
+		effects_event = effects_remote,
 	} :: Identity
 else -- Wait for them on the client
 	return {
 		handshake_event = PARENT:WaitForChild(constants.HANDSHAKE_REMOTE_NAME),
 		update_event = PARENT:WaitForChild(constants.UPDATE_REMOTE_NAME),
 		command_event = PARENT:WaitForChild(constants.COMMAND_REMOTE_NAME),
+		effects_event = PARENT:WaitForChild(constants.EFFECTS_REMOTE_NAME),
 	} :: Identity
 end

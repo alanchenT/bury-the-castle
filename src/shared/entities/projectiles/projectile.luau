@@ -9,55 +9,25 @@ local schema = require("../projectiles")
 
 local charm = require("@pkg/charm")
 local atom = charm.atom
-
-type Entity = engine.Entity
-type PlayerId = engine.PlayerId
-type WorldModel = engine.WorldModel
-type Signal<T = any> = signal.Identity<T>
-
-type Atom<T> = charm.Atom<T>
+local effect = charm.effect
 
 type CustomPhysicalProperties = types.CustomPhysicalProperties
 type ProjectileModelDefinition = types.ProjectileModelDefinition
-type ProjectileDefinition = types.ProjectileDefinition
+export type ProjectileDefinition = types.ProjectileDefinition
+export type Identity = types.Identity
 
 local data_table = dt.new({
 	name = schema.projectile_type_field,
 	cframe = dt.cframe,
 	owned_by = dt.atom(dt.player_id),
+	scheduled_for_cleanup = dt.atom(dt.bool),
 })
 
 local projectile = {
-	class_name = "projectile",
 	data_table = data_table,
 }
-projectile.__index = projectile
 
-export type Identity = setmetatable<
-	{
-		name: string,
-		cframe: CFrame,
-		owned_by: Atom<PlayerId>,
-
-		physical_properties: CustomPhysicalProperties?,
-
-		model: WorldModel,
-
-		--- Which entity originally created the projectile
-		creator: Entity,
-
-		--- Which entity we consider currently owns the projectile
-		owner: Entity,
-
-		on_update: Signal,
-
-		touched: Signal<BasePart>,
-		touched_connection: RBXScriptConnection,
-	},
-	typeof(projectile)
->
-
-function projectile.new()
+function projectile.new(): Identity
 	local self = {
 		name = "",
 		cframe = CFrame.identity,
@@ -65,43 +35,81 @@ function projectile.new()
 
 		model = engine.world_model.new(),
 
-		on_update = signal(),
 		touched = signal(),
-	}
-	setmetatable(self, projectile)
 
-	return self
+		scheduled_for_cleanup = atom(false),
+	}
+
+	return self :: Identity
 end
 
-function projectile.init(self: Identity)
-	local definition = schema.definitions[self.name]
-	local model = schema.models[self.name]
+--- Bind a callback to change how the world model on the client responds to being scheduled for cleanup
+function projectile.init(self: Identity, cleanup_callback: () -> ()?)
+	local models = schema.models[self.name]
 
-	self.model:load(model)
+	self.model:load(models.default)
+	projectile.disable_collision_with_owner(self, 0.15)
 
-	if engine.is_server then
+	if engine.IS_SERVER then
 		self.model.primary_part:SetNetworkOwner()
 		self.model:set_anchored(false)
+
+		self.touched_connection = self.model.primary_part.Touched:Connect(function(other_part: BasePart)
+			-- Don't collide with ourselves or things we aren't supposed to
+			if
+				not PhysicsService:CollisionGroupsAreCollidable(
+					other_part.CollisionGroup,
+					self.model.primary_part.CollisionGroup
+				) or other_part:IsDescendantOf(self.model.primary_part)
+			then
+				return
+			end
+
+			self.touched:fire(other_part)
+		end)
 	end
 
 	-- Teleport the model to the starting CFrame
 	self.model:pivot_to(self.cframe)
 
-	local impl = schema.get_impl(definition.impl)
+	-- It's possible that projectiles are immediately scheduled for cleanup when
+	-- the client creates them, so using effect runs this immediately
+	effect(function()
+		local is_scheduled = self.scheduled_for_cleanup()
 
-	self.touched_connection = self.model.primary_part.Touched:Connect(function(other_part: BasePart)
-		-- Don't collide with ourselves or things we aren't supposed to
-		if
-			not PhysicsService:CollisionGroupsAreCollidable(
-				other_part.CollisionGroup,
-				self.model.primary_part.CollisionGroup
-			) or other_part:IsDescendantOf(self.model.primary_part)
-		then
+		if not is_scheduled then
 			return
 		end
 
-		self.touched:fire(other_part)
+		if cleanup_callback then
+			cleanup_callback()
+		else
+			self.model:set_anchored(true)
+			model_utils.set_interactable(self.model.instance, false)
+
+			-- No need to set transparency on the server since no one's gonna be seeing it anyways
+			if engine.IS_CLIENT then
+				model_utils.set_transparency(self.model.instance, 1)
+			end
+		end
 	end)
+end
+
+function projectile.set_owner(self: Identity, owner: any)
+	self.owner = owner
+	self.owned_by(self.owner.owned_by)
+end
+
+function projectile.size(self: Identity): Vector3
+	return self.model.instance:GetExtentsSize()
+end
+
+function projectile.trigger_touched(self: Identity, part: BasePart)
+	self.touched:fire(part)
+end
+
+function projectile.definition(self: Identity): ProjectileDefinition
+	return schema.definitions[self.name]
 end
 
 function projectile.mass(self: Identity): number
@@ -109,15 +117,18 @@ function projectile.mass(self: Identity): number
 end
 
 function projectile.disable_collision_with_owner(self: Identity, duration: number)
-	local owner_model = self.owner.model
+	if not self.owner then
+		return
+	end
 
+	local owner_model = self.owner.model
 	if not owner_model then
 		return
 	end
 
 	-- TODO: Figure this out
 	local constraints =
-		model_utils.create_no_collision_constraints(self.model.instance, owner_model.instance.primary_part)
+		model_utils.create_no_collision_constraints(self.model.instance, owner_model.instance.PrimaryPart)
 
 	task.delay(duration, function()
 		for i, constraint in constraints do
@@ -150,7 +161,6 @@ end
 
 function projectile.update(self: Identity)
 	self.cframe = self.model:get_pivot()
-	self.on_update:fire()
 end
 
 function projectile.client_update(self: Identity)

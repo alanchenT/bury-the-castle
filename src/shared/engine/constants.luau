@@ -4,6 +4,7 @@ return table.freeze({
 	UPDATE_REMOTE_NAME = "update",
 	COMMAND_REMOTE_NAME = "command",
 	HANDSHAKE_REMOTE_NAME = "handshake",
+	EFFECTS_REMOTE_NAME = "effects",
 
 	-- Server tick rate
 	UPDATE_RATE = 60,
@@ -13,11 +14,12 @@ return table.freeze({
 	NETWORK_UPDATE_RATE = 20,
 	NETWORK_DELTA_TIME = 1 / 20,
 
-	INTERPOLATION_DELAY = 0.05,
+	INTERPOLATION_DELAY = 1 / 20,
 
 	FULL_SNAPSHOT_HEADER_ID = 1,
 	DELTA_SNAPSHOT_HEADER_ID = 0,
 
+	-- Entity IDs start from 1
 	MAX_NETWORKED_ENTITIES = 2 ^ NETWORKED_ENTITY_ID_BITS,
 
 	-- Signals creation of new entity at the net index. Followed by a full snapshot

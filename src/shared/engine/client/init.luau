@@ -17,6 +17,8 @@ local networked_entities = world.networked_entities
 local latest_server_update_tick = 0
 local latest_server_update_time = 0
 
+local player_id = client_handshake()
+
 local function reconcile_networked_entity(client_mirror: Entity, server_data: Entity)
 	client_mirror.data_table.transformer.reconcile(server_data, client_mirror)
 end
@@ -40,8 +42,9 @@ instances.update_event.OnClientEvent:Connect(function(received_buffer: buffer)
 	for i, new_entity_id in new_entities do
 		-- Somehow, there's a networked entity occupying the slot
 		if networked_entities[new_entity_id] then
-			networked_entities[new_entity_id]:destroy()
-			networked_entities[new_entity_id] = nil
+			continue
+			-- networked_entities[new_entity_id]:destroy()
+			-- networked_entities[new_entity_id] = nil
 		end
 
 		local new_entity_data = state[new_entity_id]
@@ -73,8 +76,6 @@ instances.update_event.OnClientEvent:Connect(function(received_buffer: buffer)
 	})
 end)
 
-client_handshake()
-
 RunService.PostSimulation:Connect(function()
 	if not world:increment_tick() then
 		return
@@ -99,6 +100,8 @@ end)
 local client = {
 	insert = world.insert_local,
 	destroy = world.destroy_local,
+	player_id = player_id,
+	input_state = input.input_state,
 }
 
 return client

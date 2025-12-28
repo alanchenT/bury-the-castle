@@ -1,32 +1,21 @@
 --[[
     Wrapping a set of fields with a data table enables delta compression
 ]]
+local types = require("@self/types")
 local serdes = require("@self/serdes")
+local world = require("./world")
 
-export type Serdes<T = any, Input = any> = serdes.Serdes<T, Input>
-export type Field<T = any, Input = any> = Serdes<T, Input>
+export type Serdes<T = any, Input = T> = types.Serdes<T, Input>
+export type Field<T = any, Input = T> = Serdes<T, Input>
+export type Cursor = types.Cursor
+export type ReplicationContext = types.ReplicationContext
+export type FieldTransformer<Input = any, Output = any> = types.FieldTransformer<Input, Output>
+export type FieldFilter<T = any> = types.FieldFilter<T>
+export type DataTable<T = any> = types.DataTable<T>
+export type FieldOptions<T = any> = types.FieldOptions<T>
+export type FieldsDeclaration = types.FieldsDeclaration
 
-export type Cursor = serdes.Cursor
-
-export type ReplicationContext = serdes.ReplicationContext
-export type FieldTransformer<Input = any, Output = any> = serdes.FieldTransformer<Input, Output>
-export type FieldFilter<T = any> = serdes.FieldFilter<T>
-
-export type DataTable<T = any> = Field<T> & {
-	write_deltas: (cursor: Cursor, deltas: T) -> (),
-	read_deltas: (cursor: Cursor) -> T,
-
-	fields: { [string]: Field & DataTable },
-	field_order: { string },
-
-	is_cacheable: boolean,
-}
-
-export type FieldOptions<T = any> = {
-	transform: index<FieldTransformer, "transform">?,
-	reconcile: index<FieldTransformer, "reconcile">?,
-	filter: FieldFilter<T>?,
-}
+local FIELD_ORDER_KEY = "__field_order_override__"
 
 local dt = {
 	u8 = serdes.u8,
@@ -54,33 +43,61 @@ local dt = {
 
 	FAIL = nil,
 	PASS = newproxy(),
+
+	FIELD_ORDER = FIELD_ORDER_KEY,
 }
 
+local function get_comparator(order_override: { [string]: number }?): (string, string) -> boolean
+	return function(a: string, b: string): boolean
+		if order_override then
+			return (order_override[a] or -math.huge) < (order_override[b] or -math.huge)
+		else
+			return a < b
+		end
+	end
+end
+
 @native
-function dt.new<T>(fields: { [string]: Field & DataTable }): DataTable<T>
+function dt.new<T>(fields: FieldsDeclaration): DataTable<T>
+	local comparator = get_comparator(fields[FIELD_ORDER_KEY] :: any)
+
+	-- For building the base struct and bitfield serdes
+	-- We have to exclude the orders
+	local stripped_fields = {} :: { [string]: DataTable | Field }
+
 	local field_order = {} :: { string }
+
 	for field_name, field in fields do
+		if field_name == FIELD_ORDER_KEY then
+			continue
+		end
+
+		stripped_fields[field_name] = field
 		table.insert(field_order, field_name)
 	end
-	table.sort(field_order)
+	table.sort(field_order, comparator)
 
-	-- Create for full serdes
-	local struct = dt.struct(fields)
+	-- For full serdes
+	local struct = dt.struct(stripped_fields)
 
-	local bitfield = dt.bitfield(fields)
+	-- For delta bits
+	local bitfield = dt.bitfield(stripped_fields)
 	local write_bitfield, read_bitfield = bitfield.write, bitfield.read
 
 	-- Calls transformers for all children fields
 	@native
 	local function transform(data: any, target: any, dt_field_name: string?)
-		for field_name, value in data do
+		for i, field_name in field_order do
+			local value = data[field_name]
 			local field = fields[field_name]
-			if field == nil then
-				continue
-			end
-
 			local transformer = field.transformer
+
 			if transformer then
+				-- The field is nil, so don't transform
+				if value == nil and not transformer.transforms_nil then
+					continue
+				end
+
 				if dt.is_data_table(field) then
 					transformer.transform(value)
 				else
@@ -94,13 +111,15 @@ function dt.new<T>(fields: { [string]: Field & DataTable }): DataTable<T>
 
 	@native
 	local function reconcile(data: any, target: any, dt_field_name: string?)
-		for field_name, value in data do
-			local field = fields[field_name]
-			if field == nil then
+		for i, field_name in field_order do
+			local value = data[field_name]
+			if value == nil then
 				continue
 			end
 
+			local field = fields[field_name]
 			local transformer = field.transformer
+
 			if transformer then
 				if dt.is_data_table(field) then -- Recurse
 					transformer.reconcile(value, target[field_name])
@@ -108,7 +127,7 @@ function dt.new<T>(fields: { [string]: Field & DataTable }): DataTable<T>
 					transformer.reconcile(value, target, field_name)
 				end
 			else
-				target[field_name] = data[field_name]
+				target[field_name] = value
 			end
 		end
 	end
@@ -229,6 +248,10 @@ function dt.is_data_table(object: any): boolean
 	return object.fields ~= nil
 end
 
+function dt.orders(t: { [string]: number }): any
+	return t
+end
+
 local function compose_filters(field: Field, filter: FieldFilter)
 	if dt.is_data_table(field) then
 		local base_filter = field.filter :: FieldFilter
@@ -303,7 +326,23 @@ function dt.field<T>(base_field: Field<T>, options: FieldOptions<T>?): Field<T>
 end
 
 -- A reference to another networked entity
-function dt.entity_id() end
+local entity_transformer = {
+	transform = function(entity: world.Entity?)
+		if not entity then
+			return 0
+		end
+
+		return entity.id
+	end,
+
+	reconcile = function(id: number, target: any, field_name: string)
+		target[field_name] = if id == 0 then nil else world.networked_entities[id]
+	end,
+
+	transforms_nil = true,
+} :: FieldTransformer<world.Entity?, number>
+dt.entity_ref = dt.transform(dt.u16, entity_transformer) :: Field<number, world.Entity?>
+dt.entity_id = dt.u16
 
 -- TODO: Better types
 local atom_transformer = {
@@ -329,14 +368,22 @@ function dt.filter_player<T>(field: Field<T>, player_id_key: string?)
 end
 
 function dt.extend<T, U>(parent_dt: DataTable<T>, child_dt: DataTable<U>): DataTable<T & U>
-	local combined_fields = {}
+	local combined_fields = {} :: FieldsDeclaration
 
 	for field_name, field in parent_dt.fields do
 		combined_fields[field_name] = field
 	end
 
 	for field_name, field in child_dt.fields do
-		if dt.is_data_table(field) then
+		if field_name == FIELD_ORDER_KEY then
+			if combined_fields[FIELD_ORDER_KEY] then
+				for k, v in field do
+					combined_fields[FIELD_ORDER_KEY][k] = v
+				end
+			else
+				combined_fields[FIELD_ORDER_KEY] = field
+			end
+		elseif dt.is_data_table(field) then
 			local parent_field = parent_dt[field_name]
 			combined_fields[field_name] = dt.extend(parent_field, field)
 		else

@@ -1,10 +1,9 @@
 local types = require("./types")
 local constants = require("./constants")
-local table_utils = require("@utils/table_utils")
 local snapshot_buffer = require("./snapshot_buffer")
 
-type Entity = types.Entity
-type EntityId = types.EntityId
+export type Entity = types.Entity
+export type EntityId = types.EntityId
 type State = types.State
 type Tick = types.Tick
 type Snapshot = types.Snapshot
@@ -102,12 +101,25 @@ function world.latest_snapshot_tick(): Tick
 	return if latest then latest.tick else 1
 end
 
+local function deep_copy(tbl: { [string]: any })
+	local copy = table.clone(tbl)
+
+	for key, value in tbl do
+		if type(value) == "table" and not value.class_name then
+			-- ONLY recurse if the table is NOT another entity
+			copy[key] = deep_copy(value)
+		end
+	end
+
+	return copy
+end
+
 --[[
 	If we wish to store any objects that require special treatment (i.e. atoms),
 	we have to run the transformer to convert the objects into a serializable format
 ]]
 local function copy_entity(entity: Entity): Entity
-	local copy = table_utils.deep_copy(entity) -- Raw copy of fields
+	local copy = deep_copy(entity) -- Raw copy of fields
 	entity.data_table.transformer.transform(copy) -- Convert special objects to primitives
 
 	setmetatable(copy, getmetatable(entity))

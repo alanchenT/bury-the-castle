@@ -1,30 +1,30 @@
 local inputs = {
-	MOUSE1 = true,
-	MOUSE2 = true,
-	MOUSE3 = true,
+	mouse_1 = true,
+	mouse_2 = true,
+	mouse_3 = true,
 
-	SPACE = true,
+	space = true,
 
-	W = true,
-	A = true,
-	S = true,
-	D = true,
+	w = true,
+	a = true,
+	s = true,
+	d = true,
 
-	E = true,
-	R = true,
-	F = true,
+	e = true,
+	r = true,
+	f = true,
 
-	Z = true,
-	X = true,
-	C = true,
+	z = true,
+	x = true,
+	c = true,
 
-	V = true,
+	v = true,
 
-	M = true,
-	N = true,
-	L = true,
-	COMMA = true,
-	PERIOD = true,
+	m = true,
+	n = true,
+	l = true,
+	comma = true,
+	period = true,
 
 	["1"] = true,
 	["2"] = true,
@@ -37,36 +37,36 @@ local inputs = {
 	["9"] = true,
 	["0"] = true,
 
-	INVALID = true,
+	invalid = true,
 }
 
 local default_keyboard_bindings = {
-	[Enum.KeyCode.MouseLeftButton] = "MOUSE1",
-	[Enum.KeyCode.MouseRightButton] = "MOUSE2",
-	[Enum.KeyCode.MouseMiddleButton] = "MOUSE3",
-	[Enum.KeyCode.Space] = "SPACE",
+	[Enum.KeyCode.MouseLeftButton] = "mouse_1",
+	[Enum.KeyCode.MouseRightButton] = "mouse_2",
+	[Enum.KeyCode.MouseMiddleButton] = "mouse_3",
+	[Enum.KeyCode.Space] = "space",
 
-	[Enum.KeyCode.R] = "R",
-	[Enum.KeyCode.F] = "F",
-	[Enum.KeyCode.E] = "E",
+	[Enum.KeyCode.R] = "r",
+	[Enum.KeyCode.F] = "f",
+	[Enum.KeyCode.E] = "e",
 
-	[Enum.KeyCode.Z] = "Z",
-	[Enum.KeyCode.X] = "X",
-	[Enum.KeyCode.C] = "C",
+	[Enum.KeyCode.Z] = "z",
+	[Enum.KeyCode.X] = "x",
+	[Enum.KeyCode.C] = "c",
 
-	[Enum.KeyCode.V] = "V",
+	[Enum.KeyCode.V] = "v",
 
 	-- UI inputs
-	[Enum.KeyCode.M] = "M",
-	[Enum.KeyCode.N] = "N",
-	[Enum.KeyCode.L] = "L",
-	[Enum.KeyCode.Period] = "PERIOD",
-	[Enum.KeyCode.Comma] = "COMMA",
+	[Enum.KeyCode.M] = "m",
+	[Enum.KeyCode.N] = "n",
+	[Enum.KeyCode.L] = "l",
+	[Enum.KeyCode.Period] = "period",
+	[Enum.KeyCode.Comma] = "comma",
 
-	[Enum.KeyCode.W] = "W",
-	[Enum.KeyCode.A] = "A",
-	[Enum.KeyCode.S] = "S",
-	[Enum.KeyCode.D] = "D",
+	[Enum.KeyCode.W] = "w",
+	[Enum.KeyCode.A] = "a",
+	[Enum.KeyCode.S] = "s",
+	[Enum.KeyCode.D] = "d",
 
 	[Enum.KeyCode.One] = "1",
 	[Enum.KeyCode.Two] = "2",

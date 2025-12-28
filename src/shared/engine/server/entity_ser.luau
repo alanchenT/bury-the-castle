@@ -22,7 +22,7 @@ type EntityId = types.EntityId
 type PlayerId = types.PlayerId
 type Entity = types.Entity
 type EntityMetatable = types.EntityMetatable
-type DataTable = types.DataTable
+type DataTable = dt.DataTable
 type ReplicationContext = dt.ReplicationContext
 
 export type SendData = {

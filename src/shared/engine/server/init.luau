@@ -15,12 +15,12 @@ type Snapshot = types.Snapshot
 
 local networked_entity_snapshots = world.networked_entity_snapshots
 
-player_records.player_connected:connect(function(record: PlayerRecord)
+player_records.record_created:connect(function(record: PlayerRecord)
 	network_send.player_added(record.id, record.player_instance :: Player)
 	server_handshake(record)
 end)
 
-player_records.player_disconnected:connect(function(player_id: PlayerId)
+player_records.record_destroyed:connect(function(player_id: PlayerId)
 	network_send.player_removing(player_id)
 end)
 
@@ -51,7 +51,7 @@ RunService.PostSimulation:Connect(function(delta_time: number)
 	networked_entity_snapshots:remove_expired()
 
 	-- Serialize snapshots for players
-	for player_id, player_record in player_records.player_registry do
+	for player_id, player_record in player_records.records do
 		player_record:process_commands()
 
 		if not player_record:should_send_update(world.clock_time) then

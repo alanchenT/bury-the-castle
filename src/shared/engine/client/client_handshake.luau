@@ -1,13 +1,18 @@
+local types = require("@engine/types")
 local instances = require("../instances")
 local world = require("../world")
 
-local function client_handshake()
-	instances.handshake_event.OnClientEvent:Once(function(player_id: number)
-		instances.handshake_event:FireServer(player_id)
-		print(`Player ID: {player_id}`)
+type PlayerId = types.PlayerId
 
-		world.active = true
-	end)
+local function client_handshake(): PlayerId
+	local player_id: PlayerId = instances.handshake_event.OnClientEvent:Wait()
+
+	instances.handshake_event:FireServer(player_id)
+	print(`[Client Handshake]: Our player ID is {player_id}`)
+
+	world.active = true
+
+	return player_id
 end
 
 return client_handshake

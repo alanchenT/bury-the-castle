@@ -10,7 +10,7 @@ export type Cursor = {
 }
 
 -- ADDONS
--- The module does not implemenet these, but I moved the definitions here so I don't have to cast everything in the DT module
+-- The module does not implement these, but I moved the definitions here so I don't have to cast everything in the DT module
 
 export type FieldTransformer<Input = any, Output = any> = {
 	--- Extract the serializable value from the entity field
@@ -21,7 +21,10 @@ export type FieldTransformer<Input = any, Output = any> = {
 
 		field_name is provided for non-DT fields (so you can do target[field_name] = ... in the function)
 	]=]
-	reconcile: (value: Output, target: any, field_name: string?) -> Input?,
+	reconcile: (value: Output, target: any, field_name: string?) -> (),
+
+	--- By default, transform ignores nil values. Setting this to true will disable that.
+	transforms_nil: true?,
 }
 
 export type ReplicationContext = {
@@ -39,7 +42,7 @@ export type ReplicationContext = {
 -- Return nil if the field should not be replicated in the given context
 export type FieldFilter<T = any> = (context: ReplicationContext, field_name: string?) -> any?
 
-export type Serdes<T, Input = any> = {
+export type Serdes<T, Input = T> = {
 	write: (cursor: Cursor, value: T) -> (),
 	read: (cursor: Cursor) -> T,
 	optional: boolean?,
@@ -1334,7 +1337,7 @@ local function array_serdes<T>(element_serdes: Serdes<T>): Serdes<{ T }>
 end
 
 local map_serdes_cache = {}
-local function map_serdes<K, V>(key_serdes: Serdes<K>, value_serdes: Serdes<V>): Serdes<{ [K]: V }>
+local function map_serdes<K, IK, V, IV>(key_serdes: Serdes<K, IK>, value_serdes: Serdes<V, IV>): Serdes<{ [IK]: IV }>
 	if map_serdes_cache[key_serdes] and map_serdes_cache[key_serdes][value_serdes] then
 		return map_serdes_cache[key_serdes][value_serdes]
 	end
@@ -1436,13 +1439,32 @@ local function cframe_serdes(position_serdes: Serdes<number>, position_scale: nu
 				buffer.writeu8(cursor.buff, pos, 0)
 				pos += 1
 
-				buffer.writeu16(cursor.buff, pos, math.map(rot_x, -PI, PI, 0, 2 ^ 16 - 1))
+				local qx, qy, qz
+				local axis, angle = value:ToAxisAngle()
+				axis = axis.Magnitude > 1e-5 and axis.Unit or Vector3.xAxis
+
+				local ha = angle / 2
+				local sha = math.sin(ha)
+
+				local x = sha * axis.X
+				local y = sha * axis.Y
+				local z = sha * axis.Z
+				local w = math.cos(ha)
+
+				local length = math.sqrt(x * x + y * y + z * z + w * w)
+				if length < 1e-5 then
+					qx, qy, qz = 0, 0, 0
+				else
+					qx, qy, qz = x / length, y / length, z / length
+				end
+
+				buffer.writei16(cursor.buff, pos, math.floor(qx * (2 ^ 15 - 1) + 0.5))
 				pos += 2
 
-				buffer.writeu16(cursor.buff, pos, math.map(rot_y, -PI, PI, 0, 2 ^ 16 - 1))
+				buffer.writei16(cursor.buff, pos, math.floor(qy * (2 ^ 15 - 1) + 0.5))
 				pos += 2
 
-				buffer.writeu16(cursor.buff, pos, math.map(rot_z, -PI, PI, 0, 2 ^ 16 - 1))
+				buffer.writei16(cursor.buff, pos, math.floor(qz * (2 ^ 15 - 1) + 0.5))
 				cursor.pos = pos + 2
 			end
 
@@ -1464,26 +1486,21 @@ local function cframe_serdes(position_serdes: Serdes<number>, position_scale: nu
 			else
 				local buff, pos = cursor.buff, cursor.pos
 
-				local q_x = math.map(buffer.readu16(buff, pos), 0, 2 ^ 16 - 1, -PI, PI)
+				local qx = buffer.readi16(buff, pos) / (2 ^ 15 - 1)
 				pos += 2
 
-				local q_y = math.map(buffer.readu16(buff, pos), 0, 2 ^ 16 - 1, -PI, PI)
+				local qy = buffer.readi16(buff, pos) / (2 ^ 15 - 1)
 				pos += 2
 
-				local q_z = math.map(buffer.readu16(buff, pos), 0, 2 ^ 16 - 1, -PI, PI)
+				local qz = buffer.readi16(buff, pos) / (2 ^ 15 - 1)
 				cursor.pos = pos + 2
 
-				local w = math.sqrt(1 - math.clamp(q_x * q_x + q_y * q_y + q_z * q_z, 0, 1))
+				local w = math.sqrt(math.max(0, 1 - qx * qx - qy * qy - qz * qz))
 
-				return CFrame.new(
-					position_read(cursor) / scale,
-					position_read(cursor) / scale,
-					position_read(cursor) / scale,
-					q_x,
-					q_y,
-					q_z,
-					w
-				)
+				local x, y, z =
+					position_read(cursor) / scale, position_read(cursor) / scale, position_read(cursor) / scale
+
+				return CFrame.new(x, y, z, qx, qy, qz, w)
 			end
 		end,
 	}

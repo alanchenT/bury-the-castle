@@ -35,4 +35,25 @@ function model_utils.set_collision_group(model: Model, collision_group: string):
 	end
 end
 
+function model_utils.set_interactable(model: Model, state: boolean)
+	for i, descendant in model:GetDescendants() do
+		if not descendant:IsA("BasePart") then
+			continue
+		end
+
+		descendant.CanCollide = state
+		descendant.CanTouch = state
+		descendant.CanQuery = state
+	end
+end
+
+--- Unlike world_model's set_transparency, this does not care about any attributes
+function model_utils.set_transparency(model: Model, transparency: number)
+	for i, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Transparency = transparency
+		end
+	end
+end
+
 return model_utils

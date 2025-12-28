@@ -7,8 +7,8 @@ local table_utils = require("@utils/table_utils")
 type EntityId = types.EntityId
 type Entity = types.Entity
 type EntityMetatable = types.EntityMetatable
-type DataTable = types.DataTable
-type Cursor = types.Cursor
+type DataTable = dt.DataTable
+type Cursor = dt.Cursor
 
 type EntityMessageType = "new" | "full" | "delete" | "delta"
 

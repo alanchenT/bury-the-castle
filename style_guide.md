@@ -20,4 +20,15 @@ From top to bottom,
 7. Connections or bindings to Roblox signals (e.g., `RunService.PostSimulation`)
 8. Run anything else needed to "initialize" the module
 9. If applicable, OOP class definition and implementation
-    - The `Identity` type should be defined immediately after the metatable's declaration
+    - If not defined in an external `types.luau` file, the `Identity` type should be defined immediately after the metatable's declaration
+
+## Type forwarding
+Types do not have to be forwarded if they are used only to define another type.
+
+```luau
+local types = require("../types")
+
+type MyType = types.Type<number> -- fine
+
+local function foo(bar: types.Kind) end -- not fine
+```
