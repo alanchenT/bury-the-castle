@@ -20,7 +20,7 @@ local is_close = require("@utils/is_close")
 
 type EntityId = types.EntityId
 type PlayerId = types.PlayerId
-type Entity = types.Entity
+type EntityInternal = types.EntityInternal
 type EntityMetatable = types.EntityMetatable
 type DataTable = dt.DataTable
 type ReplicationContext = dt.ReplicationContext
@@ -44,7 +44,7 @@ end
 local entity_ser = {}
 
 @native
-function entity_ser.generate_full_context(entity: Entity, player_id: PlayerId): ReplicationContext
+function entity_ser.generate_full_context(entity: EntityInternal, player_id: PlayerId): ReplicationContext
 	local entity_metatable = getmetatable(entity)
 	local fields = entity_metatable.data_table.fields
 
@@ -125,7 +125,11 @@ local function generate_deltas_recursive(
 	return delta_table
 end
 
-function entity_ser.generate_delta_context(entity: Entity, past: Entity, player_id: PlayerId): ReplicationContext
+function entity_ser.generate_delta_context(
+	entity: EntityInternal,
+	past: EntityInternal,
+	player_id: PlayerId
+): ReplicationContext
 	local entity_metatable = getmetatable(entity)
 
 	local deltas = generate_deltas_recursive(entity, past, entity_metatable.data_table)
@@ -157,7 +161,7 @@ function entity_ser.serialize_deltas(context: ReplicationContext): buffer
 end
 
 @native
-function entity_ser.serialize_deletion(deleted_entity: Entity): buffer
+function entity_ser.serialize_deletion(deleted_entity: EntityInternal): buffer
 	local b = buffer.create(2)
 	buffer.writeu16(b, 0, deleted_entity.id + constants.DELETE_ENTITY_MASK)
 	return b

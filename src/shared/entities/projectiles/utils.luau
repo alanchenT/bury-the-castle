@@ -1,4 +1,3 @@
-local engine = require("@engine")
 local assets = require("@engine/assets")
 local types = require("./types")
 
@@ -7,10 +6,6 @@ type ProjectileModelDefinition = types.ProjectileModelDefinition
 type ProjectileDefinition = types.ProjectileDefinition
 
 local STAGING_CFRAME = CFrame.new(1e5, 1e5, 1e5)
-
-local cached_models_folder = Instance.new("Folder")
-cached_models_folder.Name = "cached_projectile_models"
-cached_models_folder.Parent = if engine.IS_CLIENT then workspace else workspace.CurrentCamera
 
 local utils = {}
 
@@ -74,68 +69,47 @@ function utils.set_mass(model: Model, desired_mass: number)
 	end
 end
 
-function utils.stage_models(definition: ProjectileDefinition): { [string]: Model }
-	local models = definition.models
-
-	local staged_models = {}
-	local aliases_to_resolve = {}
-
-	for alias, model_definition in models do
-		-- If we use a string, we're aliasing another definition
-		if type(model_definition) == "string" then
-			aliases_to_resolve[alias] = model_definition
-			continue
-		end
-
-		local model_asset = assets.model(model_definition.name)
-		assert(model_asset, `Couldn't find model for projectile: "{model_definition.name}"`)
-
-		local model = model_asset.instance:Clone()
-
-		if model_definition.size then
-			model:ScaleTo((model_definition.size / model_asset.extents_size).Magnitude)
-		end
-
-		if model_definition.scale then
-			model:ScaleTo(model:GetScale() * model_definition.scale)
-		end
-
-		if definition.mass then
-			utils.set_mass(model, definition.mass)
-		end
-
-		local primary_part = model.PrimaryPart :: BasePart
-
-		local com_attachment = Instance.new("Attachment")
-		com_attachment.Name = "com_attachment"
-		com_attachment.Parent = primary_part
-
-		primary_part.Anchored = true
-		primary_part.CollisionGroup = definition.collision_group or "Projectile"
-		model:PivotTo(STAGING_CFRAME)
-
-		if definition.fluid_forces then
-			primary_part.EnableFluidForces = definition.fluid_forces
-		end
-
-		if definition.custom_physical_properties then
-			utils.apply_physical_properties(primary_part, definition.custom_physical_properties)
-		end
-
-		if definition.gravity_scale then
-			utils.set_gravity_scale(primary_part, definition.gravity_scale)
-		end
-
-		model.Parent = cached_models_folder
-
-		staged_models[alias] = model
+function utils.apply_definition_to_model(definition: ProjectileDefinition, model_alias: string, model: Model)
+	local model_definition = definition.models[model_alias]
+	if type(model_definition) == "string" then
+		return
 	end
 
-	for alias, referenced_alias in aliases_to_resolve do
-		staged_models[alias] = staged_models[referenced_alias]
+	local model_asset = assets.model(model_definition.name)
+
+	if model_definition.size then
+		model:ScaleTo((model_definition.size / model_asset.extents_size).Magnitude)
 	end
 
-	return staged_models
+	if model_definition.scale then
+		model:ScaleTo(model:GetScale() * model_definition.scale)
+	end
+
+	if definition.mass then
+		utils.set_mass(model, definition.mass)
+	end
+
+	local primary_part = model.PrimaryPart :: BasePart
+
+	local com_attachment = Instance.new("Attachment")
+	com_attachment.Name = "com_attachment"
+	com_attachment.Parent = primary_part
+
+	primary_part.Anchored = true
+	primary_part.CollisionGroup = definition.collision_group or "projectile"
+	model:PivotTo(STAGING_CFRAME)
+
+	if definition.fluid_forces then
+		primary_part.EnableFluidForces = definition.fluid_forces
+	end
+
+	if definition.custom_physical_properties then
+		utils.apply_physical_properties(primary_part, definition.custom_physical_properties)
+	end
+
+	if definition.gravity_scale then
+		utils.set_gravity_scale(primary_part, definition.gravity_scale)
+	end
 end
 
 return utils

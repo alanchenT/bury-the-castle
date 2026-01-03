@@ -7,17 +7,20 @@ export type Projectile = types.Identity
 type ProjectileDefinition = types.ProjectileDefinition
 type ProjectileSchema = load_schema.Schema<ProjectileDefinition>
 
-local base_schema = load_schema(script) :: ProjectileSchema
+local base_schema: ProjectileSchema = load_schema(script, {
+	process_model = utils.apply_definition_to_model,
+	default_impl = "projectile",
+})
 
-local models = {} :: { [string]: { default: Model, [string]: Model } }
+-- local models = {} :: { [string]: { default: Model, [string]: Model } }
 
-for projectile_name, definition in base_schema.definitions do
-	models[projectile_name] = utils.stage_models(definition)
-end
+-- for projectile_name, definition in base_schema.definitions do
+-- 	models[projectile_name] = utils.stage_models(definition)
+-- end
 
 local schema = {
 	definitions = base_schema.definitions,
-	models = models,
+	models = base_schema.models,
 
 	get_impl = base_schema.get_impl,
 

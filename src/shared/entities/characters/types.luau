@@ -20,6 +20,11 @@ export type PlayerClassDefinition = {
 	inventory_slots: {
 		[string]: Input,
 	},
+
+	models: {
+		default: CharacterModelDefinition,
+		[string]: string | CharacterModelDefinition,
+	}?,
 }
 
 -- Item interface defined here to avoid circular dependency
@@ -31,13 +36,11 @@ export type ItemActivationEvent = {
 }
 
 export type ModelAttachOption = "right_hand" | "left_hand" | "torso"
-
-export type Item = {
-	-- Given by the metatable
-	is_a: { [string]: true },
-
+export type Item = engine.Entity & {
 	name: string,
 	owner: Identity?,
+	owned_by: PlayerId?,
+
 	is_active: boolean,
 	has_model: boolean,
 	model: WorldModel,
@@ -58,8 +61,35 @@ export type InventorySlot = {
 
 export type Inventory = { [SlotName]: InventorySlot }
 
-export type Identity = {
-	owned_by: PlayerId,
+export type CharacterModelDefinition = {
+	name: string,
+	appearance_id: number?,
+	scale: number?,
+}
+
+export type CharacterDefinition = {
+	name: string,
+	impl: string,
+
+	inherits_from: string?,
+
+	health: number,
+	max_health: number,
+
+	player_class: PlayerClass?,
+
+	inventory_slots: {
+		[SlotName]: engine.Input,
+	},
+
+	models: {
+		default: CharacterModelDefinition,
+		[string]: string | CharacterModelDefinition,
+	},
+}
+
+export type Identity = engine.Entity & {
+	name: string,
 
 	health: Atom<number>,
 	max_health: Atom<number>,
@@ -74,6 +104,8 @@ export type Identity = {
 
 	cframe: CFrame,
 	look_vector: Vector3,
+
+	player_record: engine.PlayerRecord?,
 }
 
 return nil

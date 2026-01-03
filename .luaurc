@@ -10,6 +10,7 @@
         "engine": "./src/shared/engine",
         "entities": "./src/shared/entities",
         "utils": "./src/shared/utils",
-        "ui": "./src/client/ui"
+        "ui": "./src/client/ui",
+        "client": "./src/client"
     }
 }

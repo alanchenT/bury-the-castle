@@ -95,13 +95,14 @@ end
 function inventory.add_item_to_slot(self: Character, item: Item, slot_name: SlotName)
 	local slot = self.inventory[slot_name]
 	assert(slot, `Tried to add item to non-existent slot {slot_name}`)
-
+	engine.insert(item)
 	slot.item = item
 end
 
 function inventory.add_item(self: Character, item: Item): SlotName
 	local slot_name = schema.get_slot_for_item(item, self.player_class())
 	self.inventory[slot_name].item = item
+	engine.insert(item)
 	return slot_name
 end
 

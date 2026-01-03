@@ -18,29 +18,31 @@ export type DemomanRightArmDefinition = item.ItemDefinition & {
 local demoman_right_arm = {
 	class_name = "demoman_right_arm",
 
+	is_a = {
+		item = true,
+	},
+
 	data_table = dt.extend(
 		item.data_table,
 		dt.new({
 			throw_timer = timer.timer_field,
 		})
 	),
+
+	prediction_table = {
+		throw_timer = timer.mispredict_evaluator,
+	},
 }
 demoman_right_arm.__index = demoman_right_arm
 
-export type Identity = setmetatable<Item & {
+export type Identity = Item & {
 	throw_timer: Timer,
 	projectile_to_throw: ThrowableProjectile?,
-}, typeof(demoman_right_arm)>
+}
 
 function demoman_right_arm.new(): Identity
-	local self = setmetatable(item.new("demoman_right_arm"), demoman_right_arm) :: Identity
-
-	return self
-end
-
-function demoman_right_arm.init(self: Identity)
-	local definition = item.definition(self) :: DemomanRightArmDefinition
-	self.throw_timer = timer.new(definition.throw_cooldown)
+	local self = engine.set_class(item.new(), demoman_right_arm) :: Identity
+	self.throw_timer = timer.new()
 
 	self.on_set_active:connect(function(activation_event)
 		item.on_set_active(self, activation_event)
@@ -55,12 +57,19 @@ function demoman_right_arm.init(self: Identity)
 		local item = activation_event.item
 
 		-- We can't throw this thing
-		if not item.is_a[throwable_projectile.class_name] then
+		if not engine.is_a(item, throwable_projectile.class_name) then
 			return
 		end
 
 		self.projectile_to_throw = activation_event.item :: ThrowableProjectile
 	end)
+
+	return self
+end
+
+function demoman_right_arm.init(self: Identity)
+	local definition = item.definition(self) :: DemomanRightArmDefinition
+	self.throw_timer:set_duration(definition.throw_cooldown)
 
 	self.on_input:connect(function(input_event)
 		if not self.is_active then
@@ -73,9 +82,7 @@ function demoman_right_arm.init(self: Identity)
 				return
 			end
 
-			self.throw_timer:start()
-
-			self:spawn_bomb()
+			demoman_right_arm.spawn_bomb(self)
 		end
 	end)
 
@@ -87,7 +94,7 @@ function demoman_right_arm.update(self: Identity)
 end
 
 function demoman_right_arm.client_update(self: Identity)
-	self.throw_timer:update()
+	--self.throw_timer:update()
 end
 
 function demoman_right_arm.destroy(self: Identity)
@@ -95,13 +102,21 @@ function demoman_right_arm.destroy(self: Identity)
 end
 
 function demoman_right_arm.spawn_bomb(self: Identity)
-	if self.owner == nil then
+	if not self.owner then
 		return
 	end
 
-	if self.projectile_to_throw == nil then
+	if not self.projectile_to_throw then
 		return
 	end
+
+	if not throwable_projectile.can_throw(self.projectile_to_throw) then
+		return
+	end
+
+	self.throw_timer:start()
+	-- Deduct item values
+	throwable_projectile.throw(self.projectile_to_throw)
 
 	if engine.IS_CLIENT then
 		return
@@ -109,7 +124,7 @@ function demoman_right_arm.spawn_bomb(self: Identity)
 
 	local spawn_result = projectile_spawner.determine_spawn_position(self)
 
-	local new_projectile = self.projectile_to_throw:create_projectile()
+	local new_projectile = throwable_projectile.create_projectile(self.projectile_to_throw)
 	engine.insert(new_projectile)
 
 	local raycast_result = spawn_result.raycast_result

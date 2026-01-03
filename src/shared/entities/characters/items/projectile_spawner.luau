@@ -22,9 +22,6 @@ function projectile_spawner.determine_spawn_position(self: Item, offset: Vector3
 		return result
 	end
 
-	--local player_record = player_records.from_player_id(self.owner.owned_by)
-	--local look_vector = player_record:look_vector()
-
 	local look_vector = self.owner.look_vector
 	result.look_vector = look_vector
 

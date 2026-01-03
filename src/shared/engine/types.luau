@@ -11,6 +11,7 @@ export type ClassName = string
 export type EntityId = number
 export type Tick = number
 export type PlayerId = number
+export type CommandId = number
 
 export type SnapshotType = "full" | "delta"
 
@@ -20,7 +21,7 @@ export type Snapshot = {
 	state: State,
 }
 
-export type State = { [EntityId]: Entity }
+export type State = { [EntityId]: EntityInternal }
 
 export type EntityMetatable<T = any> = {
 	__index: EntityMetatable<T>,
@@ -30,6 +31,7 @@ export type EntityMetatable<T = any> = {
 	is_local: boolean,
 
 	data_table: DataTable<T>,
+	prediction_table: PredictionTable?,
 
 	-- [Server, Client] Constructor, for initializing fields to default values and creating objects
 	-- NETWORKED CONSTRUCTORS MUST NOT TAKE ANY PARAMETERS. IF THEY DO, DON'T EXPECT THEM TO WORK ON THE CLIENT
@@ -56,7 +58,12 @@ export type EntityFields = {
 	[string]: any,
 }
 
-export type Entity<T = any> = setmetatable<EntityFields, EntityMetatable<T>>
+--- Return false if a mispredict occur; true if we're fine
+export type MispredictEvaluator<T = any> = (predicted: T, actual: T) -> boolean
+
+export type PredictionTable = {
+	[string]: true | PredictionTable | MispredictEvaluator,
+}
 
 export type Effect<T = any> = {
 	class_name: ClassName,
@@ -66,36 +73,14 @@ export type Effect<T = any> = {
 	init: (self: T) -> (),
 }
 
-export type Entity2<T = any> = T & {
-	id: EntityId, -- Networked ID
-	local_id: EntityId, -- Local ID, not replicated
-
-	is_local: boolean,
-
+export type Entity = {
+	-- Net ID
+	id: EntityId,
 	-- Which player can predict this entity or just who it "belongs" to (e.g., who created it)
 	owned_by: PlayerId?,
-
-	-- Allow iteration through entity fields
-	[string]: any,
-
-	class_name: ClassName,
-	is_a: { [ClassName]: true },
-	data_table: DataTable<T>,
-
-	new: () -> Entity2<T>,
-
-	-- [Server, Client] Called when entity is inserted into the world
-	init: (self: Entity2<T>) -> (),
-
-	-- [Server] Update loop
-	update: (self: Entity2<T>) -> (),
-
-	-- [Client] Update loop
-	client_update: (self: Entity2<T>) -> (),
-
-	-- [Server, Client] Called when entity is removed from the world
-	destroy: (self: Entity2<T>) -> (),
 }
+
+export type EntityInternal = setmetatable<Entity & { [string]: any }, EntityMetatable>
 
 --[[
 export type function DeepMerge(t1: type, t2: type): type

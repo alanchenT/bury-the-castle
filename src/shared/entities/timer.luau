@@ -26,13 +26,13 @@ timer.timer_field = dt.transform(dt.u8, {
 	end,
 
 	reconcile = function(value: number, target: any, field_name: string?)
-		--[[
-		if math.abs(target[field_name].progress - value) > MAX_PROGRESS * 0.1 then
-			target[field_name].progress = value
-		end
-		]]
+		target[field_name].progress = value
 	end,
 })
+
+timer.mispredict_evaluator = function(predicted: number, actual: number): boolean
+	return math.abs(predicted - actual) > 1
+end
 
 export type Identity = setmetatable<{
 	duration: Selector<number>,
@@ -46,10 +46,7 @@ export type Identity = setmetatable<{
 }, typeof(timer)>
 
 function timer.new(duration: number?): Identity
-	local duration_atom = computed(function()
-		return duration or 0
-	end)
-
+	local duration_atom = atom(duration or 0)
 	local start_time_atom = atom(0)
 
 	local self = {
@@ -119,9 +116,17 @@ function timer.reset(self: Identity)
 	})
 end
 
+function timer.progress_ratio(self: Identity): number
+	return self.progress / MAX_PROGRESS
+end
+
 function timer.set_progress(self: Identity, ratio: number)
 	local old_progress = self.progress
 	self.progress = math.clamp(ratio * MAX_PROGRESS, 0, MAX_PROGRESS)
+end
+
+function timer.set_duration(self: Identity, duration: number)
+	self.duration(duration)
 end
 
 return timer

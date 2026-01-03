@@ -5,6 +5,7 @@ return table.freeze({
 	COMMAND_REMOTE_NAME = "command",
 	HANDSHAKE_REMOTE_NAME = "handshake",
 	EFFECTS_REMOTE_NAME = "effects",
+	REMOTE_FOLDER_NAME = "engine_remotes",
 
 	-- Server tick rate
 	UPDATE_RATE = 60,
@@ -15,6 +16,9 @@ return table.freeze({
 	NETWORK_DELTA_TIME = 1 / 20,
 
 	INTERPOLATION_DELAY = 1 / 20,
+
+	-- TODO: WTF is this???
+	RESYNC_THRESHOLD = 3 / 60,
 
 	FULL_SNAPSHOT_HEADER_ID = 1,
 	DELTA_SNAPSHOT_HEADER_ID = 0,

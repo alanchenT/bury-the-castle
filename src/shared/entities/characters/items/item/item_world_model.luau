@@ -53,7 +53,7 @@ local item_world_model = {}
 
 -- Loads the model into the item's world_model (so the model will be cloned)
 function item_world_model.init(self: Item, model: Model)
-	local clone = self.model:load(model)
+	local clone = self.model:load_clone_of(model)
 
 	if not clone:FindFirstChild(HANDLE_PART_NAME) then
 		self.model.primary_part = create_handle(self.model)

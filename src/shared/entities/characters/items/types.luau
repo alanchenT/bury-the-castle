@@ -53,6 +53,11 @@ export type ItemDefinition = {
 	}?,
 }
 
+export type ItemConstructorParams = {
+	name: string,
+	owner: any,
+}
+
 export type ItemActivationEvent = character_types.ItemActivationEvent
 export type Identity = character_types.Item
 

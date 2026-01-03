@@ -4,6 +4,8 @@ local animator = require("@self/animator")
 local world = require("./world")
 local snapshot_buffer = require("./snapshot_buffer")
 
+type EntityId = types.EntityId
+type Entity = types.Entity
 type Tick = types.Tick
 type LimbInfo = animator.LimbInfo
 type SnapshotBuffer = snapshot_buffer.Identity
@@ -14,26 +16,55 @@ type Pose = {
 }
 
 local LOCK_TRANSPARENCY_ATTRIBUTE = "lock_transparency"
+local ENTITY_ID_ATTRIBUTE = "entity_id"
 
 -- Why Lighting?
 local LOCKED_MODEL_PARENT = game:GetService("Lighting")
 
-local active_world_models: Folder
-active_world_models = Instance.new("Folder")
-active_world_models.Parent = if run_context.IS_CLIENT then workspace else workspace.CurrentCamera
-active_world_models.Name = "active_world_models"
+local client_active_world_models: Folder
+if run_context.IS_SERVER then
+	client_active_world_models = Instance.new("Folder")
+	client_active_world_models.Name = "active_world_models"
+	client_active_world_models.Parent = workspace
+else
+	client_active_world_models = workspace:WaitForChild("active_world_models") :: Folder
+end
+
+local server_active_world_models: Folder
+if run_context.IS_SERVER then
+	server_active_world_models = Instance.new("Folder")
+	server_active_world_models.Name = "active_world_models"
+	server_active_world_models.Parent = workspace.CurrentCamera
+end
+
+local replicated_world_models: Folder
+if run_context.IS_SERVER then
+	replicated_world_models = Instance.new("Folder")
+	replicated_world_models.Name = "replicated_world_models"
+	replicated_world_models.Parent = workspace
+else
+	replicated_world_models = workspace:WaitForChild("replicated_world_models") :: Folder
+end
+
+local active_world_models = if run_context.IS_CLIENT then client_active_world_models else server_active_world_models
 
 local world_model_registry = {} :: { [number]: Identity }
 local world_model_registry_id = 1
 
 local world_model = {
 	LOCK_TRANSPARENCY_ATTRIBUTE = LOCK_TRANSPARENCY_ATTRIBUTE,
+	ENTITY_ID_ATTRIBUTE = ENTITY_ID_ATTRIBUTE,
+	LOCKED_MODEL_PARENT = LOCKED_MODEL_PARENT,
+
+	CLIENT_WORLD_MODELS = client_active_world_models,
+
 	registry = world_model_registry,
 }
 world_model.__index = world_model
 
 export type Identity = setmetatable<
 	{
+		entity_id: EntityId,
 		-- Live transform
 		transform: CFrame,
 		limb_transforms: { [string]: CFrame },
@@ -53,13 +84,22 @@ export type Identity = setmetatable<
 		is_simulated: boolean,
 		should_interpolate: boolean,
 
+		-- Should the model be placed in the replicated world models folder?
+		is_replicated: boolean,
+
 		transparency: number,
 	},
-	{ __index: typeof(world_model) }
+	typeof(world_model)
 >
+
+function world_model.get_model(entity: Entity): Identity?
+	return (entity :: any).model
+end
 
 function world_model.new(model: Model?): Identity
 	local self = setmetatable({
+		entity_id = 0,
+
 		transform = CFrame.identity,
 		limb_transforms = {},
 
@@ -69,6 +109,7 @@ function world_model.new(model: Model?): Identity
 		deadline = math.huge,
 		is_simulated = false,
 		should_interpolate = true,
+		is_replicated = false,
 
 		transparency = 0,
 	}, world_model) :: Identity
@@ -87,23 +128,43 @@ function world_model.animating() end
 
 function world_model.set_limb_info(self: Identity, limb_info: LimbInfo) end
 
+function world_model.set_entity_id(self: Identity, entity: any)
+	self.entity_id = entity.id
+end
+
+function world_model.get_active_parent(self: Identity): Folder
+	return if self.is_replicated then replicated_world_models else active_world_models
+end
+
+function world_model.load_clone_of(self: Identity, model: Model)
+	local clone = model:Clone()
+	self:load(clone)
+	return clone
+end
+
 function world_model.load(self: Identity, model: Model)
 	if self:is_loaded() then
 		self.instance:Destroy()
 	end
 
-	local clone = model:Clone()
-	clone.Parent = active_world_models
-
-	self.instance = clone
-	self.primary_part = clone.PrimaryPart :: BasePart
+	self:set_model(model)
+	model.Parent = self:get_active_parent()
 
 	if run_context.IS_SERVER then
 		self.primary_part.Anchored = false
-		self.primary_part:SetNetworkOwner(nil)
 	end
 
-	return clone
+	if run_context.IS_CLIENT and not self.is_replicated then
+		self.primary_part.CanCollide = false
+	end
+end
+
+-- Does not reparent or change network owner
+function world_model.set_model(self: Identity, model: Model)
+	model:SetAttribute(ENTITY_ID_ATTRIBUTE, self.entity_id)
+
+	self.instance = model
+	self.primary_part = model.PrimaryPart :: BasePart
 end
 
 function world_model.is_loaded(self: Identity): boolean
@@ -124,7 +185,7 @@ end
 
 function world_model.update_history(self: Identity, tick: Tick, pose: Pose)
 	self.pose_history:insert({
-		creation_time = world.clock_time,
+		creation_time = world.networked_entity_snapshots:from_tick(tick).creation_time,
 		tick = tick,
 		transform = pose.transform,
 		limb_transforms = pose.limb_transforms,
@@ -217,7 +278,7 @@ function world_model.lock(self: Identity, state: boolean)
 	if state then
 		self.instance.Parent = LOCKED_MODEL_PARENT
 	else
-		self.instance.Parent = active_world_models
+		self.instance.Parent = self:get_active_parent()
 	end
 end
 

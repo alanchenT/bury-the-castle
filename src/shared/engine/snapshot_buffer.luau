@@ -2,7 +2,8 @@ local types = require("./types")
 
 type Tick = types.Tick
 
-type BaseSnapshot = {
+-- Bounded generics would be a godsend
+export type BaseSnapshot = {
 	creation_time: number,
 	tick: Tick,
 }
@@ -35,7 +36,7 @@ function snapshot_buffer.insert(self: Identity, snapshot: BaseSnapshot): ()
 	self.snapshot_tick_map[snapshot.tick] = snapshot
 end
 
-function snapshot_buffer.remove_expired<T>(self: Identity): ()
+function snapshot_buffer.remove_expired(self: Identity): ()
 	local current_time = workspace:GetServerTimeNow()
 
 	while true do

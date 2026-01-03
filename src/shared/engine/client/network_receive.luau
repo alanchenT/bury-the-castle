@@ -4,9 +4,6 @@ local entity_des = require("./entity_des")
 local snapshot_buffer = require("../snapshot_buffer")
 
 type EntityId = types.EntityId
-type Tick = types.Tick
-type Entity = types.Entity
-type State = types.State
 type SnapshotType = types.SnapshotType
 type Snapshot = types.Snapshot
 type SnapshotBuffer = snapshot_buffer.Identity
@@ -16,23 +13,27 @@ export type SnapshotMetadata =
 	{
 		id: number,
 		total: number,
-		server_time: number,
 
 		type: "delta",
-		server_tick: Tick,
-		comparison_tick: Tick,
+		server_time: number,
+
+		server_tick: types.Tick,
+		comparison_tick: types.Tick,
+
+		latest_applied_command_id: types.CommandId,
 	}
 	| {
 		id: number,
 		total: number,
-		server_time: number,
 
 		type: "full",
-		server_tick: Tick,
+		server_time: number,
+
+		server_tick: types.Tick,
 	}
 
 export type DeserializedSnapshot = {
-	state: State,
+	state: types.State,
 	new_entities: { EntityId },
 	deleted_entities: { EntityId },
 }
@@ -64,6 +65,9 @@ local function deserialize_metadata(cursor: Cursor): SnapshotMetadata
 		local comparison_tick = buffer.readu32(snapshot_buffer, cursor.pos)
 		cursor.pos += 4
 
+		local latest_applied_command_id = buffer.readu32(snapshot_buffer, cursor.pos)
+		cursor.pos += 4
+
 		return {
 			id = id,
 			total = total_packets_expected,
@@ -72,6 +76,8 @@ local function deserialize_metadata(cursor: Cursor): SnapshotMetadata
 			type = "delta",
 			server_tick = server_tick,
 			comparison_tick = comparison_tick,
+
+			latest_applied_command_id = latest_applied_command_id,
 		}
 	else
 		return {

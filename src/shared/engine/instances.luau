@@ -10,25 +10,31 @@ type Identity = {
 	effects_event: UnreliableRemoteEvent,
 }
 
--- Can adjust this later
-local PARENT = ReplicatedStorage
+local REMOTES_PARENT: Folder
+if run_context.IS_SERVER then
+	REMOTES_PARENT = Instance.new("Folder")
+	REMOTES_PARENT.Name = constants.REMOTE_FOLDER_NAME
+	REMOTES_PARENT.Parent = ReplicatedStorage
+else
+	REMOTES_PARENT = ReplicatedStorage:WaitForChild(constants.REMOTE_FOLDER_NAME) :: Folder
+end
 
 if run_context.IS_SERVER then -- Create the events on the server
 	local handshake_remote = Instance.new("RemoteEvent")
 	handshake_remote.Name = constants.HANDSHAKE_REMOTE_NAME
-	handshake_remote.Parent = PARENT
+	handshake_remote.Parent = REMOTES_PARENT
 
 	local update_remote = Instance.new("UnreliableRemoteEvent")
 	update_remote.Name = constants.UPDATE_REMOTE_NAME
-	update_remote.Parent = PARENT
+	update_remote.Parent = REMOTES_PARENT
 
 	local command_remote = Instance.new("UnreliableRemoteEvent")
 	command_remote.Name = constants.COMMAND_REMOTE_NAME
-	command_remote.Parent = PARENT
+	command_remote.Parent = REMOTES_PARENT
 
 	local effects_remote = Instance.new("UnreliableRemoteEvent")
 	effects_remote.Name = constants.EFFECTS_REMOTE_NAME
-	effects_remote.Parent = PARENT
+	effects_remote.Parent = REMOTES_PARENT
 
 	return {
 		handshake_event = handshake_remote,
@@ -38,9 +44,9 @@ if run_context.IS_SERVER then -- Create the events on the server
 	} :: Identity
 else -- Wait for them on the client
 	return {
-		handshake_event = PARENT:WaitForChild(constants.HANDSHAKE_REMOTE_NAME),
-		update_event = PARENT:WaitForChild(constants.UPDATE_REMOTE_NAME),
-		command_event = PARENT:WaitForChild(constants.COMMAND_REMOTE_NAME),
-		effects_event = PARENT:WaitForChild(constants.EFFECTS_REMOTE_NAME),
+		handshake_event = REMOTES_PARENT:WaitForChild(constants.HANDSHAKE_REMOTE_NAME),
+		update_event = REMOTES_PARENT:WaitForChild(constants.UPDATE_REMOTE_NAME),
+		command_event = REMOTES_PARENT:WaitForChild(constants.COMMAND_REMOTE_NAME),
+		effects_event = REMOTES_PARENT:WaitForChild(constants.EFFECTS_REMOTE_NAME),
 	} :: Identity
 end

@@ -4,6 +4,7 @@ local signal = require("@utils/signal")
 local charm = require("@pkg/charm")
 
 type Entity = engine.Entity
+type EntityId = engine.EntityId
 type PlayerId = engine.PlayerId
 type WorldModel = engine.WorldModel
 type Signal<T = any> = signal.Identity<T>
@@ -30,6 +31,8 @@ export type ProjectileDefinition = {
 	display_name: string,
 	impl: string,
 
+	inherits_from: string?,
+
 	models: {
 		default: ProjectileModelDefinition,
 		[string]: string | ProjectileModelDefinition,
@@ -44,10 +47,14 @@ export type ProjectileDefinition = {
 	mass: number?,
 }
 
-export type Identity = {
+export type Identity = engine.Entity & {
 	name: string,
+	definition: any,
+
+	--- The value of workspace:GetServerTimeNow(), set on init
+	creation_time: number,
+
 	cframe: CFrame,
-	owned_by: Atom<PlayerId>,
 
 	physical_properties: CustomPhysicalProperties?,
 
@@ -57,13 +64,13 @@ export type Identity = {
 	creator: Entity,
 
 	--- Which entity we consider currently owns the projectile
-	owner: Entity,
+	owner: Atom<Entity?>,
 
 	touched: Signal<BasePart>,
 	touched_connection: RBXScriptConnection,
 
 	--- Signals to the client that the projectile is about to be destroyed, so it can hide the model
-	--- instead of immediately deleting it. This way, effects such as trails or particles won't
+	--- instead of immediately deleting it. This way, effects such as trails or particles on the projectilee's model won't
 	--- abruptly disappear but have time to fade out
 	scheduled_for_cleanup: Atom<boolean>,
 }

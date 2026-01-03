@@ -20,7 +20,7 @@ export type Identity = setmetatable<{
 	scale: number,
 }, typeof(explosion)>
 
-function explosion.new()
+function explosion.new(): Identity
 	local self = {
 		asset = "",
 		cframe = CFrame.identity,

@@ -3,14 +3,17 @@ local RunService = game:GetService("RunService")
 local constants = require("../constants")
 local world = require("../world")
 local world_model = require("../world_model")
-local input = require("./input")
+local client_input = require("./client_input")
 
 type WorldModel = world_model.Identity
+
+local bulk_move_primary_parts = table.create(1024) :: { BasePart }
+local bulk_move_cframes = table.create(1024) :: { CFrame }
 
 local unloading_models = {} :: { WorldModel }
 
 RunService.PreRender:Connect(function(delta_time)
-	if not input.latest_command then
+	if not client_input.has_latest_command() then
 		return
 	end
 

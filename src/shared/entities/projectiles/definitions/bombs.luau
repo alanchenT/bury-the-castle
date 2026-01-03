@@ -25,12 +25,32 @@ local bombs = {
 		gravity_scale = 0.5,
 		mass = 5,
 		fuse = 20,
+
+		knockback_properties = {
+			base_value = 400,
+			distance_modifiers = {
+				{ min = 0.75, max = 1.35, min_distance = 12, max_distance = 5 },
+			},
+		},
+
+		explosion_damage_properties = {
+			base_damage = 100,
+			damage_type = { blast = 1 },
+
+			distance_modifiers = {
+				{ origin = "owner", min = 0.5, max = 1.35, min_distance = 240, max_distance = 30 },
+				{ min = 0.5, max = 1.35, min_distance = 12, max_distance = 5 },
+			},
+		},
+
+		blast_radius = 15,
 	},
 
 	square_bomb = {
 		name = "square_bomb",
 		display_name = "Square Bomb",
-		impl = "bomb",
+
+		inherits_from = "bomb",
 
 		models = {
 			default = {
@@ -46,15 +66,14 @@ local bombs = {
 			friction_weight = 95,
 		},
 
-		gravity_scale = 0.5,
 		mass = 8,
-		fuse = 20,
 	},
 
 	mini_bomb = {
 		name = "mini_bomb",
 		display_name = "Mini Bomb",
-		impl = "bomb",
+
+		inherits_from = "bomb",
 
 		models = {
 			default = {
@@ -71,15 +90,23 @@ local bombs = {
 			friction_weight = 40,
 		},
 
-		gravity_scale = 0.5,
 		mass = 1,
 		fuse = 15,
+
+		knockback_properties = {
+			base_value = 200,
+		},
+
+		explosion_damage_properties = {
+			base_damage = 50,
+		},
 	},
 
 	bouncy_bomb = {
 		name = "bouncy_bomb",
 		display_name = "Bouncy Bomb",
-		impl = "bomb",
+
+		inherits_from = "bomb",
 
 		models = {
 			default = {
@@ -95,9 +122,11 @@ local bombs = {
 			friction_weight = 1,
 		},
 
-		gravity_scale = 0.5,
 		mass = 1,
-		fuse = 20,
+
+		explosion_damage_properties = {
+			base_damage = 80,
+		},
 	},
 }
 

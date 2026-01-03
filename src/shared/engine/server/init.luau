@@ -9,6 +9,7 @@ local server_handshake = require("@self/server_handshake")
 local entity_ids = require("@self/entity_ids")
 
 type Entity = types.Entity
+type EntityInternal = types.EntityInternal
 type PlayerRecord = player_records.Identity
 type PlayerId = types.PlayerId
 type Snapshot = types.Snapshot
@@ -39,6 +40,11 @@ RunService.PostSimulation:Connect(function(delta_time: number)
 		return
 	end
 
+	-- Handle input
+	for player_id, player_record in player_records.records do
+		player_record:process_commands()
+	end
+
 	-- Call update functions on entities
 	world.update(world.local_entities)
 	world.update(world.networked_entities)
@@ -52,8 +58,6 @@ RunService.PostSimulation:Connect(function(delta_time: number)
 
 	-- Serialize snapshots for players
 	for player_id, player_record in player_records.records do
-		player_record:process_commands()
-
 		if not player_record:should_send_update(world.clock_time) then
 			continue
 		end
@@ -77,10 +81,11 @@ world.active = true
 
 local server = {}
 
-function server.insert(entity: Entity)
+function server.insert(entity: Entity): number
+	entity = entity :: EntityInternal
 	if entity.is_local then
 		world.insert_local(entity)
-		return
+		return 0
 	end
 
 	local id = entity_ids.get()
@@ -88,9 +93,13 @@ function server.insert(entity: Entity)
 	world.networked_entities[id] = entity
 
 	entity:init()
+
+	return id
 end
 
 function server.destroy(entity: Entity)
+	entity = entity :: EntityInternal
+
 	if entity.is_local then
 		world.destroy_local(entity)
 		return

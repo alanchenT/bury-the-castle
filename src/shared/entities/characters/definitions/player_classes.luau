@@ -1,12 +1,22 @@
 local player_classes = {
 	none = {
+		name = "none",
+
 		health = 100,
 		max_health = 100,
 
 		inventory_slots = {},
+
+		models = {
+			default = {
+				name = "rigs/base_r15_rig",
+			},
+		},
 	},
 
 	demoman = {
+		name = "demoman",
+
 		health = 150,
 		max_health = 150,
 
@@ -18,14 +28,22 @@ local player_classes = {
 			bomb_3 = "3",
 			bomb_4 = "4",
 
-			utility_1 = "E",
-			utility_2 = "R",
-			utility_3 = "F",
-			utility_4 = "Z",
+			utility_1 = "e",
+			utility_2 = "r",
+			utility_3 = "f",
+			utility_4 = "z",
+		},
+
+		models = {
+			default = {
+				name = "rigs/red_demoman",
+			},
 		},
 	},
 
 	alchemist = {
+		name = "alchemist",
+
 		health = 120,
 		max_health = 120,
 
@@ -34,14 +52,16 @@ local player_classes = {
 			secondary = "2",
 			melee = "3",
 
-			utility_1 = "E",
-			utility_2 = "R",
-			utility_3 = "F",
-			utility_4 = "Z",
+			utility_1 = "e",
+			utility_2 = "r",
+			utility_3 = "f",
+			utility_4 = "z",
 		},
 	},
 
 	medic = {
+		name = "medic",
+
 		health = 150,
 		max_health = 150,
 
@@ -53,9 +73,9 @@ local player_classes = {
 			syringe_1 = "invalid",
 			syringe_2 = "invalid",
 
-			linker = "E",
-			special = "R",
-			supercharge = "F",
+			linker = "e",
+			special = "r",
+			supercharge = "f",
 		},
 	},
 }

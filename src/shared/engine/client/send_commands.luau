@@ -1,7 +1,7 @@
 local constants = require("../constants")
 local command = require("../command")
 local instances = require("../instances")
-local input = require("./input")
+local client_input = require("./client_input")
 
 type Command = command.Command
 
@@ -12,7 +12,7 @@ local unsent_commands = {} :: { Command }
 local next_command_send_time = 0
 
 local function send_commands(latest_server_update_tick: number)
-	table.insert(unsent_commands, input.latest_command)
+	table.insert(unsent_commands, client_input.latest_command)
 
 	if workspace:GetServerTimeNow() < next_command_send_time then
 		return
@@ -36,7 +36,7 @@ local function send_commands(latest_server_update_tick: number)
 	writer.pos += 4
 
 	-- Then each command
-	for i, queued_command in unsent_commands do
+	for _, queued_command in unsent_commands do
 		command.serdes.write(writer, queued_command)
 	end
 

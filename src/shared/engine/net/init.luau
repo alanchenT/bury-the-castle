@@ -1,1 +1,3 @@
-return {}
+local net = {}
+
+return net

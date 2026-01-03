@@ -1,5 +1,3 @@
-local Players = game:GetService("Players")
-
 local run_context = require("@shared/run_context")
 local types = require("../types")
 local command = require("../command")
@@ -113,6 +111,7 @@ function player_record.deserialize_commands(self: Identity, received_buffer: buf
 
 		-- This is dumb
 		table.insert(self.command_buffer, new_command :: Command)
+
 		commands_received += 1
 	end
 

@@ -1,9 +1,11 @@
 local types = require("./types")
 local constants = require("./constants")
 local snapshot_buffer = require("./snapshot_buffer")
+local entity_utils = require("./entity_utils")
 
 export type Entity = types.Entity
 export type EntityId = types.EntityId
+type EntityInternal = types.EntityInternal
 type State = types.State
 type Tick = types.Tick
 type Snapshot = types.Snapshot
@@ -70,7 +72,9 @@ function world.from_net_id(id: EntityId): Entity
 	return networked_entities[id]
 end
 
-function world.insert_local(entity: Entity)
+function world.insert_local(entity: Entity): number
+	entity = entity :: EntityInternal
+
 	local is_local = entity.is_local
 	assert(is_local, "Entity is not local!")
 
@@ -80,9 +84,13 @@ function world.insert_local(entity: Entity)
 	local_entities[entity.id] = entity
 
 	entity:init()
+
+	return entity.id
 end
 
 function world.destroy_local(entity: Entity)
+	entity = entity :: EntityInternal
+
 	local is_local = entity.is_local
 	assert(is_local, "Entity is not local!")
 
@@ -101,37 +109,11 @@ function world.latest_snapshot_tick(): Tick
 	return if latest then latest.tick else 1
 end
 
-local function deep_copy(tbl: { [string]: any })
-	local copy = table.clone(tbl)
-
-	for key, value in tbl do
-		if type(value) == "table" and not value.class_name then
-			-- ONLY recurse if the table is NOT another entity
-			copy[key] = deep_copy(value)
-		end
-	end
-
-	return copy
-end
-
---[[
-	If we wish to store any objects that require special treatment (i.e. atoms),
-	we have to run the transformer to convert the objects into a serializable format
-]]
-local function copy_entity(entity: Entity): Entity
-	local copy = deep_copy(entity) -- Raw copy of fields
-	entity.data_table.transformer.transform(copy) -- Convert special objects to primitives
-
-	setmetatable(copy, getmetatable(entity))
-
-	return copy
-end
-
 local function copy_state(entity_table: State): State
 	local state = {}
 
 	for id, entity in entity_table do
-		state[id] = copy_entity(entity)
+		state[id] = entity_utils.copy_entity(entity)
 	end
 
 	return state

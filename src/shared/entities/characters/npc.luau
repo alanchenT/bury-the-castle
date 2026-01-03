@@ -1,37 +1,40 @@
 local engine = require("@engine")
 local dt = engine.dt
+local character = require("./character")
 
 local npc = {
 	class_name = "npc",
-	data_table = dt.new({
-		cframe = dt.cframe,
-		look_pitch = dt.f32,
-		look_yaw = dt.f32,
-	}),
+
+	is_a = {
+		character = true,
+	},
+
+	data_table = character.data_table,
 }
 npc.__index = npc
 
-export type Npc = setmetatable<{
-	cframe: CFrame,
-	look_pitch: number,
-	look_yaw: number,
-}, typeof(npc)>
+export type Identity = character.Identity
 
-function npc.new(): Npc
-	local self = {
-		cframe = CFrame.identity,
-		look_pitch = 0,
-		look_yaw = 0,
-	}
-	setmetatable(self, npc)
+function npc.new(): Identity
+	local self = engine.set_class(character.new(), npc) :: Identity
 
 	return self
 end
 
-function npc.update(self: Npc) end
+function npc.init(self: Identity)
+	character.init(self)
+end
 
-function npc.client_update(self: Npc) end
+function npc.update(self: Identity)
+	character.update(self)
+end
 
-function npc.destroy(self: Npc) end
+function npc.client_update(self: Identity)
+	character.client_update(self)
+end
+
+function npc.destroy(self: Identity)
+	character.destroy(self)
+end
 
 return npc

@@ -8,6 +8,7 @@ local item_world_model = require("@self/item_world_model")
 
 type Input = engine.Input
 type Character = character_types.Identity
+type InventorySlot = character_types.InventorySlot
 export type ModelMotorOffsetData = types.ModelMotorOffsetData
 export type ItemActivationEvent = types.ItemActivationEvent
 export type ItemDefinition = types.ItemDefinition
@@ -22,12 +23,13 @@ local item = {
 	data_table = data_table,
 }
 
-function item.new(name: string?): Identity
+function item.new(): Identity
 	local self = {
-		name = name or "",
+		name = "",
 		owner = nil,
-		is_active = false,
+		owned_by = nil,
 
+		is_active = false,
 		has_model = false,
 
 		model = engine.world_model.new(),
@@ -44,7 +46,7 @@ function item.new(name: string?): Identity
 end
 
 function item.init(self: Identity)
-	item.set_owner(self)
+	item.set_owner(self, self.owner)
 end
 
 function item.update(self: Identity) end
@@ -59,6 +61,20 @@ function item.definition<T>(self: Identity): T
 	return schema.definitions[self.name]
 end
 
+function item.get_slot(self: Identity): InventorySlot?
+	if not self.owner then
+		return nil
+	end
+
+	for slot_name, slot in self.owner.inventory do
+		if slot.item == self then
+			return slot
+		end
+	end
+
+	return nil
+end
+
 function item.load_model(self: Identity, model: Model)
 	item_world_model.init(self, model)
 end
@@ -66,6 +82,7 @@ end
 function item.set_owner(self: Identity, owner: Character?)
 	if owner ~= nil then
 		self.owner = owner
+		self.owned_by = owner.owned_by
 	end
 
 	if self.owner == nil then
@@ -91,6 +108,7 @@ end
 
 function item.remove_owner(self: Identity)
 	self.owner = nil
+	self.owned_by = nil
 
 	-- Always set inactive when there's no characer
 	self.on_set_active:fire({

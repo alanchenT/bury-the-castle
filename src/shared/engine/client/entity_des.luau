@@ -5,7 +5,7 @@ local entity_metadata = require("../entity_metadata")
 local table_utils = require("@utils/table_utils")
 
 type EntityId = types.EntityId
-type Entity = types.Entity
+type EntityInternal = types.EntityInternal
 type EntityMetatable = types.EntityMetatable
 type DataTable = dt.DataTable
 type Cursor = dt.Cursor
@@ -43,7 +43,7 @@ function entity_des.deserialize_entity_id(cursor: Cursor): (number, EntityMessag
 	return entity_id, "delta"
 end
 
-function entity_des.deserialize_full(cursor: Cursor): Entity
+function entity_des.deserialize_full(cursor: Cursor): EntityInternal
 	local class_id = buffer.readu16(cursor.buff, cursor.pos)
 	cursor.pos += 2
 
@@ -56,16 +56,16 @@ function entity_des.deserialize_full(cursor: Cursor): Entity
 	return deserialized_entity
 end
 
-function entity_des.deserialize_deltas(cursor: Cursor, past_entity: Entity): { [string]: any }
+function entity_des.deserialize_deltas(cursor: Cursor, past_entity: EntityInternal): { [string]: any }
 	local deltas = past_entity.data_table.read_deltas(cursor)
 	return deltas
 end
 
 local function apply_deltas_to_entity_recursive(
-	target: Entity,
+	target: EntityInternal,
 	deltas: { [string]: any },
 	data_table: DataTable
-): Entity
+): EntityInternal
 	local fields = data_table.fields
 
 	for field_name, value in deltas do
@@ -81,7 +81,7 @@ local function apply_deltas_to_entity_recursive(
 	return target
 end
 
-function entity_des.apply_deltas_to_entity(past_entity: Entity, deltas: { [string]: any }): Entity
+function entity_des.apply_deltas_to_entity(past_entity: EntityInternal, deltas: { [string]: any }): EntityInternal
 	return apply_deltas_to_entity_recursive(table_utils.deep_copy(past_entity), deltas, past_entity.data_table)
 end
 

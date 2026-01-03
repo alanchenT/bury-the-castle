@@ -7,13 +7,14 @@ local entity_ids = require("./entity_ids")
 
 type EntityId = types.EntityId
 type Tick = types.Tick
+type CommandId = types.CommandId
 type PlayerId = types.PlayerId
-type Entity = types.Entity
+type EntityInternal = types.EntityInternal
 type Snapshot = types.Snapshot
 
 type BufferSendQueue = buffer_send_queue.Identity
 
-local UNRELIABLE_BUFFER_MAXIMUM_SIZE = 970 -- Unreliable packets have 1000 byte size limit
+local UNRELIABLE_BUFFER_MAXIMUM_SIZE = 980 -- Unreliable packets have 1000 byte size limit
 local ENTITY_BUFFER_CACHE_MAXIMUM_TICK_LIFETIME = constants.UPDATE_RATE -- In ticks (so 1 second)
 local EMPTY_BUFFER = buffer.create(0)
 
@@ -100,7 +101,7 @@ local function get_full_snapshot_metadata_buffer(server_tick: Tick): buffer
 end
 
 @native
-local function serialize_entity_new(entity: Entity, server_tick: Tick, send_queue: BufferSendQueue)
+local function serialize_entity_new(entity: EntityInternal, server_tick: Tick, send_queue: BufferSendQueue)
 	local cached_buffer = get_cached_entity_buffer(entity.id, server_tick, NEW_ENTITY_CACHE_ID)
 
 	if cached_buffer then -- We already serialized this for a previous player, so use the cached buffer instead
@@ -118,7 +119,7 @@ end
 
 -- Pretty much identical to serialize_entity_new
 @native
-local function serialize_entity_full(entity: Entity, server_tick: Tick, send_queue: BufferSendQueue)
+local function serialize_entity_full(entity: EntityInternal, server_tick: Tick, send_queue: BufferSendQueue)
 	local cached_buffer = get_cached_entity_buffer(entity.id, server_tick, FULL_ENTITY_CACHE_ID)
 
 	if cached_buffer then -- We already serialized this for a previous player, so use the cached buffer instead
@@ -154,8 +155,8 @@ end
 
 @native
 local function serialize_entity_deltas(
-	entity: Entity,
-	comparison_entity: Entity,
+	entity: EntityInternal,
+	comparison_entity: EntityInternal,
 	server_tick: Tick,
 	comparison_tick: Tick,
 	send_queue: BufferSendQueue
@@ -194,14 +195,19 @@ local function serialize_entity_deltas(
 end
 
 @native
-local function get_delta_snapshot_metadata_buffer(server_tick: Tick, comparison_tick: Tick): buffer
+local function get_delta_snapshot_metadata_buffer(
+	server_tick: Tick,
+	comparison_tick: Tick,
+	command_id: CommandId
+): buffer
 	local server_time = workspace:GetServerTimeNow()
 
-	local metadata = buffer.create(1 + 8 + 4 + 4)
+	local metadata = buffer.create(1 + 8 + 4 + 4 + 4)
 	buffer.writeu8(metadata, 0, constants.DELTA_SNAPSHOT_HEADER_ID)
 	buffer.writef64(metadata, 1, server_time)
 	buffer.writeu32(metadata, 1 + 8, server_tick)
 	buffer.writeu32(metadata, 1 + 8 + 4, comparison_tick)
+	buffer.writeu32(metadata, 1 + 8 + 4 + 4, command_id)
 
 	return metadata
 end
@@ -212,7 +218,14 @@ local function serialize_delta_snapshot(player_id: number, current: Snapshot, co
 	local comparison_tick, comparison_entities = comparison.tick, comparison.state
 	local send_queue = player_send_queues[player_id]
 
-	set_metadata_buffer(send_queue, get_delta_snapshot_metadata_buffer(server_tick, comparison_tick))
+	set_metadata_buffer(
+		send_queue,
+		get_delta_snapshot_metadata_buffer(
+			server_tick,
+			comparison_tick,
+			send_queue.player_record.latest_applied_command_id
+		)
+	)
 
 	for entity_id, entity in entities do
 		if is_entity_new(entity_id, send_queue) then
